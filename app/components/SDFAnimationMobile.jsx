@@ -115,23 +115,67 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     `;
 
     const chunkVertexShader = /* glsl */`
-        attribute vec3 aLetterPos;
-        attribute vec3 aLetterNormal;
-        uniform float uMorph;
         varying vec3 vNormal;
+        varying vec3 vLocalPos;
         void main() {
-            vec3 morphedPos = mix(position, aLetterPos, uMorph);
-            vec3 morphedNorm = normalize(mix(normal, aLetterNormal, uMorph));
-            vNormal = normalize(normalMatrix * morphedNorm);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(morphedPos, 1.0);
+            vLocalPos = position;
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
+        varying vec3 vLocalPos;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
+        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B surface mask
+        uniform float uActiveLetter;      // 0.0 = R, 1.0 = G, 2.0 = B
+
+        float sdSeg(vec2 p, vec2 a, vec2 b) {
+            vec2 pa = p - a, ba = b - a;
+            float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+            return length(pa - ba * h);
+        }
+
+        float sdArc(vec2 p, vec2 c, vec2 rad, float a0, float a1) {
+            float best = 1e5;
+            vec2 prev = c + vec2(cos(a0), sin(a0)) * rad;
+            for (int i = 1; i <= 20; i++) {
+                float a = a0 + (a1 - a0) * (float(i) / 20.0);
+                vec2 cur = c + vec2(cos(a), sin(a)) * rad;
+                best = min(best, sdSeg(p, prev, cur));
+                prev = cur;
+            }
+            return best;
+        }
+
+        float sdLetterR(vec2 p) {
+            float dStem = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+            float dTop  = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.02, 0.40));
+            float dMid  = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
+            float dBowl = sdArc(p, vec2(-0.02, 0.21), vec2(0.24, 0.19), 1.5707963, -1.5707963);
+            float dLeg  = sdSeg(p, vec2(-0.03, 0.02), vec2(0.26, -0.40));
+            return min(min(min(dStem, dTop), dMid), min(dBowl, dLeg)) - 0.072;
+        }
+
+        float sdLetterG(vec2 p) {
+            float dArc  = sdArc(p, vec2(0.02, 0.0), vec2(0.30, 0.40), 0.62, 5.73);
+            float dBar  = sdSeg(p, vec2(0.03, -0.04), vec2(0.30, -0.04));
+            float dDrop = sdSeg(p, vec2(0.30, -0.04), vec2(0.30, -0.22));
+            return min(min(dArc, dBar), dDrop) - 0.072;
+        }
+
+        float sdLetterB(vec2 p) {
+            float dStem  = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+            float dTop   = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.03, 0.40));
+            float dMid   = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
+            float dBot   = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.02, -0.40));
+            float dUpper = sdArc(p, vec2(-0.03, 0.21), vec2(0.22, 0.19), 1.5707963, -1.5707963);
+            float dLower = sdArc(p, vec2(-0.02, -0.19), vec2(0.25, 0.21), 1.5707963, -1.5707963);
+            return min(min(min(dStem, dTop), min(dMid, dBot)), min(dUpper, dLower)) - 0.072;
+        }
 
         void main() {
             vec3 normalColor = vNormal * 0.5 + 0.5;
@@ -140,8 +184,40 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             float edgeFalloff = pow(1.0 - max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0), 2.0);
             mutedTone += vec3(0.02, 0.03, 0.05) * edgeFalloff;
 
-            vec3 finalColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
-            gl_FragColor = vec4(finalColor, 1.0);
+            vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
+
+            if (uContactLetterMode > 0.01) {
+                // Convert local Mandelbulb coordinates into upright screen-space (sx, sy)
+                // (group.rotation.z is PI/2 in contact mode, so local (x, y) -> screen (-y, x))
+                vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
+
+                float d = 1.0;
+                vec3 letterAccent = vec3(1.0, 0.14, 0.2);
+                if (uActiveLetter < 0.5) {
+                    d = sdLetterR(sp);
+                    letterAccent = vec3(1.0, 0.14, 0.2);       // Red R
+                } else if (uActiveLetter < 1.5) {
+                    d = sdLetterG(sp);
+                    letterAccent = vec3(0.12, 0.95, 0.38);     // Green G
+                } else {
+                    d = sdLetterB(sp);
+                    letterAccent = vec3(0.12, 0.48, 1.0);      // Luminous Blue B
+                }
+
+                // Crisp inside mask + soft radial aura right along the letter boundary
+                float insideMask = 1.0 - smoothstep(-0.015, 0.022, d);
+                float rimGlow = exp(-max(d, 0.0) * 16.0) * 0.35;
+
+                // Keep the whole Mandelbulb visible but dimmed as a dark sculptural backdrop
+                vec3 dimFractalBase = mutedTone * 0.24;
+                vec3 litFractalSurface = letterAccent * (1.15 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
+                vec3 contactColor = mix(dimFractalBase + letterAccent * rimGlow, litFractalSurface, insideMask);
+
+                gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
+                return;
+            }
+
+            gl_FragColor = vec4(standardColor, 1.0);
         }
     `;
 
@@ -159,7 +235,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             return { scale: base * (mobile ? 0.88 : 1.25), x: mobile ? 0 : w * 0.25, y: mobile ? h * 0.04 : h * 0.06, rotationZ: Math.PI / 2 };
         }
         if (nextMode === 'contact') {
-            return { scale: base * (mobile ? 0.62 : 0.58), x: mobile ? 0 : w * 0.39, y: mobile ? h * 0.08 : 0, rotationZ: Math.PI / 2 };
+            return { scale: base * (mobile ? 0.78 : 0.58), x: mobile ? 0 : w * 0.39, y: mobile ? h * 0.08 : 0, rotationZ: Math.PI / 2 };
         }
         if (nextMode === 'about') {
             return { scale: base * (mobile ? 0.8 : 0.62), x: mobile ? 0 : w * 0.38, y: mobile ? h * 0.02 : 0, rotationZ: Math.PI / 2 };
@@ -474,159 +550,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('resize', onWindowResize);
     }
 
-    // Evaluates exact 2D signed distance to crisp block letterforms 'R', 'G', 'B' in upright screen space
-    function sdSegment2D(px, py, ax, ay, bx, by) {
-        const pax = px - ax, pay = py - ay;
-        const bax = bx - ax, bay = by - ay;
-        const h = Math.max(0, Math.min(1, (pax * bax + pay * bay) / (bax * bax + bay * bay)));
-        return Math.hypot(pax - bax * h, pay - bay * h);
-    }
-
-    function sdArc2D(px, py, cx, cy, rx, ry, a0, a1, samples = 24) {
-        let best = Infinity;
-        let prevX = cx + Math.cos(a0) * rx;
-        let prevY = cy + Math.sin(a0) * ry;
-        for (let i = 1; i <= samples; i++) {
-            const a = a0 + ((a1 - a0) * i) / samples;
-            const nx = cx + Math.cos(a) * rx;
-            const ny = cy + Math.sin(a) * ry;
-            const d = sdSegment2D(px, py, prevX, prevY, nx, ny);
-            if (d < best) best = d;
-            prevX = nx;
-            prevY = ny;
-        }
-        return best;
-    }
-
-    function sdLetter2D(sx, sy, colorIdx) {
-        const strokeR = 0.088;
-        if (colorIdx === 0) {
-            // 'R': vertical stem + upper bowl + diagonal leg
-            const dStem = sdSegment2D(sx, sy, -0.28, -0.52, -0.28, 0.52);
-            const dTop = sdSegment2D(sx, sy, -0.28, 0.52, -0.02, 0.52);
-            const dMid = sdSegment2D(sx, sy, -0.28, 0.02, -0.02, 0.02);
-            const dBowl = sdArc2D(sx, sy, -0.02, 0.27, 0.30, 0.25, Math.PI * 0.5, -Math.PI * 0.5, 20);
-            const dLeg = sdSegment2D(sx, sy, -0.04, 0.02, 0.34, -0.52);
-            return Math.min(dStem, dTop, dMid, dBowl, dLeg) - strokeR;
-        }
-        if (colorIdx === 1) {
-            // 'G': open C-ring + horizontal crossbar
-            const dArc = sdArc2D(sx, sy, 0.02, 0.0, 0.38, 0.52, 0.62, Math.PI * 2 - 0.55, 32);
-            const dBar = sdSegment2D(sx, sy, 0.04, -0.04, 0.38, -0.04);
-            const dDrop = sdSegment2D(sx, sy, 0.38, -0.04, 0.38, -0.26);
-            return Math.min(dArc, dBar, dDrop) - strokeR;
-        }
-        // 'B': vertical stem + upper bowl + lower bowl
-        const dStem = sdSegment2D(sx, sy, -0.28, -0.52, -0.28, 0.52);
-        const dTop = sdSegment2D(sx, sy, -0.28, 0.52, -0.04, 0.52);
-        const dMid = sdSegment2D(sx, sy, -0.28, 0.02, -0.02, 0.02);
-        const dBot = sdSegment2D(sx, sy, -0.28, -0.52, -0.02, -0.52);
-        const dUpper = sdArc2D(sx, sy, -0.04, 0.27, 0.28, 0.25, Math.PI * 0.5, -Math.PI * 0.5, 18);
-        const dLower = sdArc2D(sx, sy, -0.02, -0.25, 0.32, 0.27, Math.PI * 0.5, -Math.PI * 0.5, 18);
-        return Math.min(dStem, dTop, dMid, dBot, dUpper, dLower) - strokeR;
-    }
-
-    // Pulls every triangle of the Mandelbulb chunk onto the 3D R/G/B letter surface
-    // while keeping genuine Mandelbulb fractal bulb ridges so it looks carved out of the fractal!
-    function buildLetterMorphTargets(positions, colorIdx) {
-        const count = positions.length / 3;
-        const targetPos = new Float32Array(positions.length);
-        const targetNorm = new Float32Array(positions.length);
-        if (count === 0) return { targetPos, targetNorm };
-
-        let minX = Infinity, minY = Infinity, minZ = Infinity;
-        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-        for (let i = 0; i < count; i++) {
-            const x = positions[i * 3];
-            const y = positions[i * 3 + 1];
-            const z = positions[i * 3 + 2];
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-        }
-        const cx = (minX + maxX) * 0.5;
-        const cy = (minY + maxY) * 0.5;
-        const cz = (minZ + maxZ) * 0.5;
-        const rx = Math.max(0.001, (maxX - minX) * 0.5);
-        const ry = Math.max(0.001, (maxY - minY) * 0.5);
-        const rz = Math.max(0.001, (maxZ - minZ) * 0.5);
-
-        const eps = 0.006;
-        const halfThickZ = 0.11;
-
-        function projectToFractalLetter(origX, origY, origZ) {
-            // Map chunk's normalized bounding box into upright screen space [-0.52, 0.52] x [-0.66, 0.66]
-            let sx = ((origX - cx) / rx) * 0.50;
-            let sy = ((origY - cy) / ry) * 0.64;
-            let sz = ((origZ - cz) / rz) * halfThickZ;
-
-            // 10-step gradient descent to snap exterior points cleanly onto the letter's SDF boundary
-            for (let step = 0; step < 10; step++) {
-                const d = sdLetter2D(sx, sy, colorIdx);
-                if (d <= 0.0) break;
-                const gx = (sdLetter2D(sx + eps, sy, colorIdx) - sdLetter2D(sx - eps, sy, colorIdx)) / (2 * eps);
-                const gy = (sdLetter2D(sx, sy + eps, colorIdx) - sdLetter2D(sx, sy - eps, colorIdx)) / (2 * eps);
-                const gLen = Math.max(0.0001, Math.hypot(gx, gy));
-                const move = Math.min(d + 0.004, 0.14);
-                sx -= (gx / gLen) * move;
-                sy -= (gy / gLen) * move;
-            }
-
-            // Compute surface gradient normal for fractal ridge displacement
-            const gx = (sdLetter2D(sx + eps, sy, colorIdx) - sdLetter2D(sx - eps, sy, colorIdx)) / (2 * eps);
-            const gy = (sdLetter2D(sx, sy + eps, colorIdx) - sdLetter2D(sx, sy - eps, colorIdx)) / (2 * eps);
-            const gLen = Math.max(0.0001, Math.hypot(gx, gy));
-            const nx2d = gx / gLen;
-            const ny2d = gy / gLen;
-
-            // Mandelbulb power-8 trigonometric fractal ridge displacement along the letter surface
-            const bulb1 = Math.sin(sx * 26.0 + origZ * 9.0) * Math.cos(sy * 26.0 - origX * 9.0);
-            const bulb2 = Math.sin((sx + sy) * 44.0 + origY * 12.0) * 0.5;
-            const fractalRidge = (bulb1 * 0.022 + bulb2 * 0.012);
-
-            sx += nx2d * fractalRidge;
-            sy += ny2d * fractalRidge;
-            sz += Math.sign(sz || 1) * Math.abs(bulb1) * 0.028;
-
-            // Counteract group.rotation.z = PI/2 so screen (sx, sy) renders upright on screen
-            return {
-                lx: sy,
-                ly: -sx,
-                lz: sz,
-                nx: ny2d + bulb1 * 0.45,
-                ny: -nx2d + bulb2 * 0.45,
-                nz: (sz / halfThickZ) * 0.9,
-            };
-        }
-
-        // Process triangle-by-triangle so no triangle stretches across empty space inside 'R', 'G', or 'B'
-        for (let i = 0; i < count; i += 3) {
-            const p0 = projectToFractalLetter(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
-            const p1 = projectToFractalLetter(positions[(i + 1) * 3], positions[(i + 1) * 3 + 1], positions[(i + 1) * 3 + 2]);
-            const p2 = projectToFractalLetter(positions[(i + 2) * 3], positions[(i + 2) * 3 + 1], positions[(i + 2) * 3 + 2]);
-
-            // If a triangle still spans a large gap (e.g. across the bowl hole of R/B), collapse it to p0
-            const d01 = Math.hypot(p0.lx - p1.lx, p0.ly - p1.ly);
-            const d12 = Math.hypot(p1.lx - p2.lx, p1.ly - p2.ly);
-            const d20 = Math.hypot(p2.lx - p0.lx, p2.ly - p0.ly);
-            const collapse = Math.max(d01, d12, d20) > 0.16;
-
-            const pts = collapse ? [p0, p0, p0] : [p0, p1, p2];
-            for (let k = 0; k < 3; k++) {
-                const idx = (i + k) * 3;
-                const pt = pts[k];
-                targetPos[idx] = pt.lx;
-                targetPos[idx + 1] = pt.ly;
-                targetPos[idx + 2] = pt.lz;
-                const nLen = Math.max(0.0001, Math.hypot(pt.nx, pt.ny, pt.nz));
-                targetNorm[idx] = pt.nx / nLen;
-                targetNorm[idx + 1] = pt.ny / nLen;
-                targetNorm[idx + 2] = pt.nz / nLen;
-            }
-        }
-        return { targetPos, targetNorm };
-    }
-
     function compile() {
         const renderer = rendererRef.current;
         const scene = sceneRef.current;
@@ -690,18 +613,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const bucket = buckets[c];
             if (bucket.positions.length === 0) continue;
 
-            const colorIdx = c % RGB_ACCENTS.length;
-            const posArray = new Float32Array(bucket.positions);
-            const normArray = new Float32Array(bucket.normals);
-            const { targetPos, targetNorm } = buildLetterMorphTargets(posArray, colorIdx);
-
+            const accent = RGB_ACCENTS[c % RGB_ACCENTS.length];
             const chunkGeom = new BufferGeometry();
-            chunkGeom.setAttribute('position', new BufferAttribute(posArray, 3));
-            chunkGeom.setAttribute('normal', new BufferAttribute(normArray, 3));
-            chunkGeom.setAttribute('aLetterPos', new BufferAttribute(targetPos, 3));
-            chunkGeom.setAttribute('aLetterNormal', new BufferAttribute(targetNorm, 3));
+            chunkGeom.setAttribute('position', new BufferAttribute(new Float32Array(bucket.positions), 3));
+            chunkGeom.setAttribute('normal', new BufferAttribute(new Float32Array(bucket.normals), 3));
 
-            const accent = RGB_ACCENTS[colorIdx];
             const mat = new ShaderMaterial({
                 vertexShader: chunkVertexShader,
                 fragmentShader: chunkFragmentShader,
@@ -710,7 +626,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uHoverColor: { value: accent.vec.clone() },
                     uHoverMix: { value: 0.34 },
                     uBaseDim: { value: 1.0 },
-                    uMorph: { value: 0.0 },
+                    uContactLetterMode: { value: 0.0 },
+                    uActiveLetter: { value: 0.0 },
                 },
             });
 
@@ -882,34 +799,19 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // Physical Vertex Morph into 3D Extruded 'R', 'G', 'B' Letterforms (mobile only):
-                // - Red fractal chunks (index % 3 === 0) morph into 'R' (Tab 0: Email)
-                // - Green fractal chunks (index % 3 === 1) morph into 'G' (Tab 1: Instagram)
-                // - Blue fractal chunks (index % 3 === 2) morph into 'B' (Tab 2: YouTube)
-                const colorIdx = chunk.index % 3;
-                const activeContactTab = contactIndexRef.current % 3;
-                const isActiveLetter = colorIdx === activeContactTab;
+                // Keep the whole Mandelbulb fractal intact & reassembled just like Home (dimmed),
+                // while illuminating the active R, G, or B letterform directly across its wireframe surface!
+                chunk.openVal += (0 - chunk.openVal) * 0.14;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.14;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.14;
 
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[colorIdx].vec, 0.16);
-                chunk.material.uniforms.uMorph.value += (0.94 - chunk.material.uniforms.uMorph.value) * 0.12;
-
-                // Stack R, G, B in depth with subtle parallax offset; pull active letter forward & light it up
-                const layerSlot = (colorIdx - activeContactTab + 3) % 3; // 0 = front active, 1 = mid, 2 = back
-                const targetZ = layerSlot === 0 ? 0.32 : layerSlot === 1 ? -0.08 : -0.36;
-                const offsetX = layerSlot === 0 ? 0.0 : layerSlot === 1 ? -0.07 : 0.07;
-                const offsetY = (layerSlot === 0 ? 0.16 : layerSlot === 1 ? 0.13 : 0.19) + Math.sin(elapsed * 2.0 + colorIdx) * 0.015;
-
-                // Counteract group.rotation.z = PI/2 so screen (offsetX, offsetY) maps to local (offsetY, -offsetX)
-                const localX = offsetY;
-                const localY = -offsetX;
-                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.14;
-                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.14;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.14;
-
-                targetHover = isActiveLetter ? 1.0 : 0.14;
-                formationScale = isActiveLetter ? 1.05 : 0.92;
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
+                chunk.material.uniforms.uActiveLetter.value = contactIndexRef.current % 3;
+                targetHover = 0.0;
+                formationScale = 1.0;
             } else {
-                chunk.material.uniforms.uMorph.value += (0.0 - chunk.material.uniforms.uMorph.value) * 0.14;
+                chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.16;
                 const baseAccent = RGB_ACCENTS[chunk.index % 3].vec;
                 chunk.material.uniforms.uHoverColor.value.lerp(baseAccent, 0.14);
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
