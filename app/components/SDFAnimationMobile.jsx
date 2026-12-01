@@ -59,6 +59,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const contactSwitchProgressRef = useRef(0);
     const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
+    const aboutIconBadgeRef = useRef(null);
+    const aboutAnchorLocalRef = useRef(new Vector3(0, 0, 0.25));
+    const aboutSwitchProgressRef = useRef(0);
+    const lastAboutTabRef = useRef(-1);
 
     const centeredRef = useRef(centered);
     const expandRef = useRef({ value: centered ? 1 : 0 });
@@ -846,25 +850,30 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             }
 
             if (isMobileAbout) {
-                // Tri-Axis Gyroscope: 3 intersecting orbital rings (1 per pillar)
-                const ringId = chunk.index % 3;
-                const ringMembers = Math.max(1, Math.ceil(chunks.length / 3));
-                const posInRing = Math.floor(chunk.index / 3);
-                const baseAngle = (posInRing / ringMembers) * Math.PI * 2 + elapsed * (ringId === aboutIndexRef.current ? 0.38 : 0.16);
-                const ringRadius = isAboutColorMatch ? 1.05 : 0.72;
-                const rx = Math.cos(baseAngle) * ringRadius;
-                const ry = Math.sin(baseAngle) * ringRadius;
-                const tilt = isAboutColorMatch ? 0.15 : (ringId === 0 ? 0.95 : ringId === 1 ? -0.95 : 1.35);
-                const yaw = isAboutColorMatch ? 0.0 : (ringId * 1.05);
-                const ty = ry * Math.cos(tilt);
-                const tz = ry * Math.sin(tilt);
-                const tx = rx * Math.cos(yaw) - tz * Math.sin(yaw);
-                const fz = rx * Math.sin(yaw) + tz * Math.cos(yaw) + (isAboutColorMatch ? 0.25 : -0.15);
-                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.1;
-                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.1;
-                chunk.mesh.position.z += (fz - chunk.mesh.position.z) * 0.1;
-                targetHover = isAboutColorMatch ? 1.0 : 0.10;
-                formationScale = isAboutColorMatch ? 1.12 : 0.82;
+                // Keep the whole Mandelbulb fractal intact & reassembled (dimmed like Home),
+                // and project the active pillar's icon directly onto the fractal surface!
+                const currentAboutTab = aboutIndexRef.current % 3;
+                if (lastAboutTabRef.current !== currentAboutTab) {
+                    lastAboutTabRef.current = currentAboutTab;
+                    aboutSwitchProgressRef.current = 0.15;
+                }
+                aboutSwitchProgressRef.current = Math.min(1.0, aboutSwitchProgressRef.current + 0.035);
+
+                chunk.openVal += (0 - chunk.openVal) * 0.14;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.14;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.14;
+
+                const matchingChunks = chunks.filter((c) => (c.index % 3) === currentAboutTab);
+                const anchorChunk = matchingChunks[0] ?? chunk;
+                aboutAnchorLocalRef.current.set(
+                    anchorChunk.dir.x * 0.22,
+                    anchorChunk.dir.y * 0.22,
+                    Math.max(0.18, anchorChunk.dir.z * 0.22)
+                );
+
+                targetHover = isAboutColorMatch ? (0.35 + 0.45 * aboutSwitchProgressRef.current) : 0.06;
+                formationScale = 1.0;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
                 if (lastContactTabRef.current !== currentTab) {
@@ -939,6 +948,21 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
     function animate() {
         if (controlsRef.current) controlsRef.current.update();
+
+        if (modeRef.current === 'about' && window.innerWidth < 640 && aboutIconBadgeRef.current && fractalGroupRef.current && cameraRef.current) {
+            labelWorldRef.current
+                .copy(aboutAnchorLocalRef.current)
+                .applyMatrix4(fractalGroupRef.current.matrixWorld)
+                .project(cameraRef.current);
+            const sx = (labelWorldRef.current.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-labelWorldRef.current.y * 0.5 + 0.5) * window.innerHeight;
+            const clampedX = Math.max(56, Math.min(window.innerWidth - 56, sx));
+            const clampedY = Math.max(130, Math.min(window.innerHeight - 250, sy));
+            const p = aboutSwitchProgressRef.current;
+            const badgeScale = 0.82 + 0.18 * p;
+            aboutIconBadgeRef.current.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0) translate(-50%, -50%) scale(${badgeScale.toFixed(3)})`;
+            aboutIconBadgeRef.current.style.opacity = String(Math.min(1, 0.35 + p * 0.65));
+        }
 
         const clock = clockRef.current;
         const delta = clock ? clock.getDelta() : 0.016;
@@ -1099,6 +1123,28 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                         </span>
                         <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.16em] text-white/55">Explore ↗</span>
                     </button>
+                </div>
+            )}
+
+            {mode === 'about' && (
+                <div
+                    ref={aboutIconBadgeRef}
+                    className="pointer-events-none fixed left-0 top-0 z-20 flex items-center justify-center sm:hidden"
+                    style={{ transform: 'translate3d(50vw, 44vh, 0) translate(-50%, -50%)', willChange: 'transform, opacity' }}
+                >
+                    <div
+                        className="relative flex h-16 w-16 items-center justify-center rounded-2xl border bg-[#090a10]/75 shadow-[0_16px_42px_rgba(0,0,0,0.72)] backdrop-blur-xl transition-colors duration-300"
+                        style={{
+                            borderColor: RGB_ACCENTS[aboutIndexRef.current % 3].hex + '66',
+                            boxShadow: `0 0 28px ${RGB_ACCENTS[aboutIndexRef.current % 3].hex}38`,
+                        }}
+                    >
+                        <img
+                            src={mobileAboutIcon}
+                            alt=""
+                            className="h-9 w-9 object-contain opacity-95 transition-all duration-300"
+                        />
+                    </div>
                 </div>
             )}
 
