@@ -716,52 +716,99 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // 3-Layer Verified Badge Formation made entirely of fractal shards (mobile only):
-                // Layer 1 (back): Filled circular disc of BLUE fractal shards covering the entire circle & tick
-                // Layer 2 (mid): Outer border ring in Red/Green fractal color
-                // Layer 3 (front): Inner checkmark in Green/Red fractal color
-                const total = Math.max(1, chunks.length);
-                const tickCount = Math.max(3, Math.round(total * 0.24));
-                const ringCount = Math.max(4, Math.round(total * 0.36));
-                const discCount = Math.max(1, total - tickCount - ringCount);
-
-                const isDisc = i < discCount;
-                const isRing = !isDisc && i < discCount + ringCount;
-
-                // Blue (index 2) is always the filled circular backing; Red (0) & Green (1) alternate between ring & tick
-                const swapRG = contactIndexRef.current % 2 === 1;
-                const ringColorIdx = swapRG ? 1 : 0;
-                const tickColorIdx = swapRG ? 0 : 1;
-                const colorIdx = isDisc ? 2 : isRing ? ringColorIdx : tickColorIdx;
+                // Layered R / G / B Fractal Monogram (mobile only):
+                // - Red fractals (index % 3 === 0) form the letter 'R' (active on Tab 0: Email)
+                // - Green fractals (index % 3 === 1) form the letter 'G' (active on Tab 1: Instagram)
+                // - Blue fractals (index % 3 === 2) form the letter 'B' (active on Tab 2: YouTube)
+                const colorIdx = chunk.index % 3;
+                const activeContactTab = contactIndexRef.current % 3;
+                const isActiveLayer = colorIdx === activeContactTab;
 
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[colorIdx].vec, 0.16);
 
+                let groupPos = 0;
+                let groupTotal = 0;
+                for (let k = 0; k < chunks.length; k++) {
+                    if (chunks[k].index % 3 === colorIdx) {
+                        if (k === i) groupPos = groupTotal;
+                        groupTotal++;
+                    }
+                }
+                const t = groupTotal > 1 ? groupPos / (groupTotal - 1) : 0.5;
+
                 let screenX = 0;
                 let screenY = 0;
-                let targetZ = 0;
-                const breathe = Math.sin(elapsed * 2.2 + i * 0.4) * 0.025;
 
-                if (isDisc) {
-                    // Phyllotaxis disc filling the entire circle behind the ring & checkmark
-                    const dNorm = (i + 0.5) / discCount;
-                    const radius = Math.sqrt(dNorm) * 0.86;
-                    const theta = i * 2.3999632 + elapsed * 0.15;
-                    screenX = Math.cos(theta) * radius;
-                    screenY = Math.sin(theta) * radius + 0.12;
-                    targetZ = -0.26 + breathe;
-                    targetHover = 0.95;
-                    formationScale = 1.28;
-                } else if (isRing) {
-                    // Outer circular border ring
-                    const rIdx = i - discCount;
-                    const angle = (rIdx / ringCount) * Math.PI * 2 + elapsed * 0.22;
-                    const radius = 0.98;
-                    screenX = Math.cos(angle) * radius;
-                    screenY = Math.sin(angle) * radius + 0.12;
-                    targetZ = 0.08 + breathe;
-                    targetHover = 1.0;
-                    formationScale = 0.72;
+                if (colorIdx === 0) {
+                    // Letter 'R' (Red fractals)
+                    if (t <= 0.34) {
+                        const s = t / 0.34;
+                        screenX = -0.34;
+                        screenY = -0.50 + s * 1.00;
+                    } else if (t <= 0.72) {
+                        const s = (t - 0.34) / 0.38;
+                        const ang = Math.PI * 0.5 - s * Math.PI;
+                        screenX = -0.04 + Math.cos(ang) * 0.36;
+                        screenY = 0.26 + Math.sin(ang) * 0.24;
+                    } else {
+                        const s = (t - 0.72) / 0.28;
+                        screenX = -0.06 + s * 0.42;
+                        screenY = 0.02 - s * 0.52;
+                    }
+                } else if (colorIdx === 1) {
+                    // Letter 'G' (Green fractals)
+                    if (t <= 0.76) {
+                        const s = t / 0.76;
+                        const startAng = 0.66;
+                        const endAng = Math.PI * 2 - 0.62;
+                        const ang = startAng + s * (endAng - startAng);
+                        screenX = Math.cos(ang) * 0.44;
+                        screenY = Math.sin(ang) * 0.50;
+                    } else {
+                        const s = (t - 0.76) / 0.24;
+                        screenX = 0.04 + s * 0.36;
+                        screenY = -0.04;
+                    }
                 } else {
+                    // Letter 'B' (Blue fractals)
+                    if (t <= 0.34) {
+                        const s = t / 0.34;
+                        screenX = -0.34;
+                        screenY = -0.50 + s * 1.00;
+                    } else if (t <= 0.67) {
+                        const s = (t - 0.34) / 0.33;
+                        const ang = Math.PI * 0.5 - s * Math.PI;
+                        screenX = -0.06 + Math.cos(ang) * 0.34;
+                        screenY = 0.26 + Math.sin(ang) * 0.24;
+                    } else {
+                        const s = (t - 0.67) / 0.33;
+                        const ang = Math.PI * 0.5 - s * Math.PI;
+                        screenX = -0.04 + Math.cos(ang) * 0.38;
+                        screenY = -0.24 + Math.sin(ang) * 0.26;
+                    }
+                }
+
+                // Active letter pulls forward to Z = +0.34 and lights up; inactive layers sit dimmed behind
+                const layerSlot = (colorIdx - activeContactTab + 3) % 3;
+                const depthZ = layerSlot === 0 ? 0.34 : layerSlot === 1 ? -0.06 : -0.34;
+                const layerOffsetX = layerSlot === 0 ? 0 : (layerSlot === 1 ? -0.06 : 0.06);
+                const layerOffsetY = layerSlot === 0 ? 0.16 : (layerSlot === 1 ? 0.13 : 0.19);
+                const breathe = Math.sin(elapsed * 2.3 + i * 0.45) * 0.02;
+
+                const finalScreenX = screenX + layerOffsetX;
+                const finalScreenY = screenY + layerOffsetY;
+                const targetZ = depthZ + breathe;
+
+                targetHover = isActiveLayer ? 1.0 : 0.16;
+                formationScale = isActiveLayer ? 0.86 : 0.62;
+
+                // Counteract group.rotation.z = PI/2 so R, G, B render upright on screen
+                const localX = finalScreenY;
+                const localY = -finalScreenX;
+                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.12;
+                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.12;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.12;
+            } else {
                     // Upright inner checkmark in front of the blue fractal disc
                     const tIdx = i - discCount - ringCount;
                     const tNorm = tickCount > 1 ? tIdx / (tickCount - 1) : 0.5;
