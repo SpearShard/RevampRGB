@@ -119,30 +119,23 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const chunkVertexShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
-        varying vec2 vClipXY;
-        uniform float uGroupScale;
-        uniform vec2 uGroupOffset;
         void main() {
             vLocalPos = position;
-            vec4 worldPos = modelMatrix * vec4(position, 1.0);
-            vec4 clipPos = projectionMatrix * viewMatrix * worldPos;
-            // Anchor letter mask in view/screen space around the fractal center so rotating by hand never smears or breaks the letter
-            vClipXY = (worldPos.xy - uGroupOffset) / max(uGroupScale * 0.72, 1.0);
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = clipPos;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
-        varying vec2 vClipXY;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
-        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B reveal
+        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B alignment reveal
         uniform float uActiveLetter;      // 0.0 = R, 1.0 = G, 2.0 = B
         uniform float uSwitchProgress;    // 0.0..1.0 animated point reveal when tab changes
+        uniform float uRotAngle;          // current fractal rotation angle (radians)
         uniform float uTime;
 
         float hash21(vec2 p) {
@@ -205,44 +198,66 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Pure view-space coordinates around the fractal center: rotating the fractal with your finger
-                // spins the 3D fractal structure underneath while keeping R / G / B sharp & un-smeared!
-                vec2 sp = vClipXY;
+                // Parallax / Alignment Mechanic:
+                // Each fractal point carries a deterministic angle offset & depth parallax.
+                // Away from the alignment sweet spot, fragments drift out of phase like scattered color pieces;
+                // as the user rotates the fractal to a sweet-spot angle (every ~2.1 rad / ~120 deg),
+                // the scattered color pieces lock into alignment and form the complete R, G, or B letter!
+                vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
 
-                float d = 1.0;
                 vec3 letterAccent = vec3(1.0, 0.14, 0.2);
                 if (uActiveLetter < 0.5) {
-                    d = sdLetterR(sp);
                     letterAccent = vec3(1.0, 0.14, 0.2);
                 } else if (uActiveLetter < 1.5) {
-                    d = sdLetterG(sp);
                     letterAccent = vec3(0.12, 0.95, 0.38);
                 } else {
-                    d = sdLetterB(sp);
                     letterAccent = vec3(0.12, 0.48, 1.0);
                 }
 
-                float baseRegion = 1.0 - smoothstep(-0.018, 0.026, d);
-
-                vec2 cellCoord = floor(sp * 38.0);
+                vec2 cellCoord = floor(sp * 36.0);
                 float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
-                float fineSparkle = hash21(floor(sp * 76.0) + vec2(floor(uTime * 10.0), uActiveLetter * 11.7));
+                float fineSparkle = hash21(floor(sp * 72.0) + vec2(floor(uTime * 10.0), uActiveLetter * 11.7));
 
-                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.42), 0.0, 1.0);
-                float pointTwinkle = 0.72 + 0.28 * sin(uTime * 4.5 + cellSeed * 31.4159);
-                float microGlint = smoothstep(0.76, 1.0, fineSparkle) * 0.45;
+                // Sweet spot aligns every 2.094 rad (120 deg) of rotation so rotating with your finger brings pieces into lock
+                float period = 2.0943951;
+                float phaseDiff = mod(uRotAngle + period * 0.5, period) - period * 0.5;
+                float alignment = exp(-(phaseDiff * phaseDiff) * 7.5); // 1.0 at sweet spot, ~0.05 when far off
 
-                float litAmount = baseRegion * revealThreshold * pointTwinkle + baseRegion * microGlint * revealThreshold;
-                float ambientDust = (1.0 - baseRegion) * smoothstep(0.94, 1.0, fineSparkle) * 0.22 * pointTwinkle;
+                // Scatter each cell's letter probe by a per-cell offset that vanishes at alignment == 1.0
+                float scatterAmt = (1.0 - alignment) * 0.36;
+                float angleJitter = (cellSeed - 0.5) * 6.2831853 * (1.0 - alignment);
+                float ca = cos(angleJitter), sa = sin(angleJitter);
+                vec2 jitterDir = vec2(ca, sa);
+                vec2 probePos = sp + jitterDir * scatterAmt * (0.4 + 0.6 * cellSeed);
 
-                float rimGlow = exp(-max(d, 0.0) * 15.0) * 0.28 * revealThreshold;
+                float d = 1.0;
+                if (uActiveLetter < 0.5) {
+                    d = sdLetterR(probePos);
+                } else if (uActiveLetter < 1.5) {
+                    d = sdLetterG(probePos);
+                } else {
+                    d = sdLetterB(probePos);
+                }
+
+                // Scattered color pieces exist across the fractal; when aligned, only the true letter silhouette locks bright
+                float pieceMask = 1.0 - smoothstep(-0.015, 0.025, d);
+                float strayPieces = (1.0 - alignment) * smoothstep(0.72, 1.0, hash21(cellCoord + vec2(9.2, uActiveLetter * 5.4))) * 0.42;
+
+                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.38), 0.0, 1.0);
+                float pointTwinkle = 0.75 + 0.25 * sin(uTime * 4.2 + cellSeed * 31.4159);
+                float microGlint = smoothstep(0.78, 1.0, fineSparkle) * 0.35;
+
+                // At full alignment (sweet spot), the complete letter lights up cleanly and coherently
+                float coherentLock = mix(pieceMask * 0.55 + strayPieces, pieceMask * 1.15, alignment);
+                float litAmount = coherentLock * revealThreshold * pointTwinkle + pieceMask * microGlint * revealThreshold;
+
+                float rimGlow = exp(-max(d, 0.0) * 14.0) * (0.14 + 0.22 * alignment) * revealThreshold;
                 vec3 dimFractalBase = mutedTone * 0.24;
-                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
+                vec3 litFractalSurface = letterAccent * (1.05 + 0.4 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
 
                 vec3 contactColor = dimFractalBase
                     + letterAccent * rimGlow
-                    + litFractalSurface * clamp(litAmount, 0.0, 1.25)
-                    + letterAccent * ambientDust;
+                    + litFractalSurface * clamp(litAmount, 0.0, 1.35);
 
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
@@ -692,8 +707,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uContactLetterMode: { value: 0.0 },
                     uActiveLetter: { value: 0.0 },
                     uSwitchProgress: { value: 0.0 },
-                    uGroupScale: { value: 1.0 },
-                    uGroupOffset: { value: new Vector2(0, 0) },
+                    uRotAngle: { value: 0.0 },
                     uTime: { value: 0.0 },
                 },
             });
@@ -882,8 +896,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
                 chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
-                chunk.material.uniforms.uGroupScale.value = group.scale.x || 1.0;
-                chunk.material.uniforms.uGroupOffset.value.set(group.position.x, group.position.y);
+                chunk.material.uniforms.uRotAngle.value = group.rotation.y + group.rotation.x * 0.7;
                 chunk.material.uniforms.uTime.value = elapsed;
                 targetHover = 0.0;
                 formationScale = 1.0;
