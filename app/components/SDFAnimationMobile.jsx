@@ -115,10 +115,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     `;
 
     const chunkVertexShader = /* glsl */`
+        attribute vec3 aLetterPos;
+        attribute vec3 aLetterNormal;
+        uniform float uMorph;
         varying vec3 vNormal;
         void main() {
-            vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vec3 morphedPos = mix(position, aLetterPos, uMorph);
+            vec3 morphedNorm = normalize(mix(normal, aLetterNormal, uMorph));
+            vNormal = normalize(normalMatrix * morphedNorm);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(morphedPos, 1.0);
         }
     `;
 
@@ -469,6 +474,151 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('resize', onWindowResize);
     }
 
+    // Morphs any Mandelbulb fractal chunk's vertices directly onto a crisp 3D extruded R, G, or B letterform
+    // Note: In contact mode group.rotation.z = PI/2, so upright screen (sx, sy) maps to local (sy, -sx)
+    function buildLetterMorphTargets(positions, colorIdx) {
+        const count = positions.length / 3;
+        const targetPos = new Float32Array(positions.length);
+        const targetNorm = new Float32Array(positions.length);
+        if (count === 0) return { targetPos, targetNorm };
+
+        // Compute chunk bounding box to normalize vertex coordinates into [-1, 1]
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        for (let i = 0; i < count; i++) {
+            const x = positions[i * 3];
+            const y = positions[i * 3 + 1];
+            const z = positions[i * 3 + 2];
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        const cz = (minZ + maxZ) * 0.5;
+        const rx = Math.max(0.001, (maxX - minX) * 0.5);
+        const ry = Math.max(0.001, (maxY - minY) * 0.5);
+        const rz = Math.max(0.001, (maxZ - minZ) * 0.5);
+
+        // Stroke segment evaluator: maps (u in [0,1], v in [-1,1]) onto upright screen (sx, sy)
+        const strokeHalfW = 0.135;
+        function evalLetterPoint(u, v) {
+            if (colorIdx === 0) {
+                // Letter 'R'
+                if (u < 0.36) {
+                    // Vertical left stem
+                    const s = u / 0.36;
+                    return { sx: -0.34 + v * strokeHalfW, sy: -0.58 + s * 1.16, nx: v, ny: 0 };
+                } else if (u < 0.72) {
+                    // Upper curved bowl
+                    const s = (u - 0.36) / 0.36;
+                    const ang = Math.PI * 0.5 - s * Math.PI;
+                    const rad = 0.29 + v * strokeHalfW;
+                    return {
+                        sx: -0.06 + Math.cos(ang) * (rad * 1.25),
+                        sy: 0.29 + Math.sin(ang) * rad,
+                        nx: Math.cos(ang) * v,
+                        ny: Math.sin(ang) * v,
+                    };
+                } else {
+                    // Diagonal leg
+                    const s = (u - 0.72) / 0.28;
+                    const dx = 0.44, dy = -0.58;
+                    const len = Math.hypot(dx, dy);
+                    const px = -dy / len, py = dx / len;
+                    return {
+                        sx: -0.04 + s * dx + px * v * strokeHalfW,
+                        sy: 0.00 + s * dy + py * v * strokeHalfW,
+                        nx: px * v,
+                        ny: py * v,
+                    };
+                }
+            } else if (colorIdx === 1) {
+                // Letter 'G'
+                if (u < 0.76) {
+                    // Main C-curve
+                    const s = u / 0.76;
+                    const startAng = 0.62;
+                    const endAng = Math.PI * 2 - 0.55;
+                    const ang = startAng + s * (endAng - startAng);
+                    const radX = 0.46 + v * strokeHalfW;
+                    const radY = 0.56 + v * strokeHalfW;
+                    return {
+                        sx: Math.cos(ang) * radX,
+                        sy: Math.sin(ang) * radY,
+                        nx: Math.cos(ang) * v,
+                        ny: Math.sin(ang) * v,
+                    };
+                } else {
+                    // Inner horizontal bar
+                    const s = (u - 0.76) / 0.24;
+                    return {
+                        sx: 0.02 + s * 0.42,
+                        sy: -0.06 + v * strokeHalfW,
+                        nx: 0,
+                        ny: v,
+                    };
+                }
+            } else {
+                // Letter 'B'
+                if (u < 0.34) {
+                    // Vertical left stem
+                    const s = u / 0.34;
+                    return { sx: -0.34 + v * strokeHalfW, sy: -0.58 + s * 1.16, nx: v, ny: 0 };
+                } else if (u < 0.67) {
+                    // Upper bowl
+                    const s = (u - 0.34) / 0.33;
+                    const ang = Math.PI * 0.5 - s * Math.PI;
+                    const rad = 0.28 + v * strokeHalfW;
+                    return {
+                        sx: -0.08 + Math.cos(ang) * (rad * 1.25),
+                        sy: 0.30 + Math.sin(ang) * rad,
+                        nx: Math.cos(ang) * v,
+                        ny: Math.sin(ang) * v,
+                    };
+                } else {
+                    // Lower bowl (slightly wider)
+                    const s = (u - 0.67) / 0.33;
+                    const ang = Math.PI * 0.5 - s * Math.PI;
+                    const rad = 0.30 + v * strokeHalfW;
+                    return {
+                        sx: -0.06 + Math.cos(ang) * (rad * 1.32),
+                        sy: -0.28 + Math.sin(ang) * rad,
+                        nx: Math.cos(ang) * v,
+                        ny: Math.sin(ang) * v,
+                    };
+                }
+            }
+        }
+
+        for (let i = 0; i < count; i++) {
+            const nx0 = (positions[i * 3] - cx) / rx;     // [-1, 1]
+            const ny0 = (positions[i * 3 + 1] - cy) / ry; // [-1, 1]
+            const nz0 = (positions[i * 3 + 2] - cz) / rz; // [-1, 1]
+
+            // Map chunk's local coordinates onto stroke progression u in [0,1] and cross-section v in [-1,1]
+            const u = Math.min(1, Math.max(0, (ny0 + 1) * 0.5));
+            const v = Math.min(1, Math.max(-1, nx0));
+            const depth = nz0 * 0.14;
+
+            const pt = evalLetterPoint(u, v);
+            // Counteract group.rotation.z = PI/2 so screen (sx, sy) renders upright
+            targetPos[i * 3] = pt.sy;
+            targetPos[i * 3 + 1] = -pt.sx;
+            targetPos[i * 3 + 2] = depth;
+
+            // Normal in local space
+            const lnx = pt.ny;
+            const lny = -pt.nx;
+            const lnz = nz0 * 0.85;
+            const nLen = Math.max(0.0001, Math.hypot(lnx, lny, lnz));
+            targetNorm[i * 3] = lnx / nLen;
+            targetNorm[i * 3 + 1] = lny / nLen;
+            targetNorm[i * 3 + 2] = lnz / nLen;
+        }
+        return { targetPos, targetNorm };
+    }
+
     function compile() {
         const renderer = rendererRef.current;
         const scene = sceneRef.current;
@@ -532,11 +682,18 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const bucket = buckets[c];
             if (bucket.positions.length === 0) continue;
 
-            const chunkGeom = new BufferGeometry();
-            chunkGeom.setAttribute('position', new BufferAttribute(new Float32Array(bucket.positions), 3));
-            chunkGeom.setAttribute('normal', new BufferAttribute(new Float32Array(bucket.normals), 3));
+            const colorIdx = c % RGB_ACCENTS.length;
+            const posArray = new Float32Array(bucket.positions);
+            const normArray = new Float32Array(bucket.normals);
+            const { targetPos, targetNorm } = buildLetterMorphTargets(posArray, colorIdx);
 
-            const accent = RGB_ACCENTS[c % RGB_ACCENTS.length];
+            const chunkGeom = new BufferGeometry();
+            chunkGeom.setAttribute('position', new BufferAttribute(posArray, 3));
+            chunkGeom.setAttribute('normal', new BufferAttribute(normArray, 3));
+            chunkGeom.setAttribute('aLetterPos', new BufferAttribute(targetPos, 3));
+            chunkGeom.setAttribute('aLetterNormal', new BufferAttribute(targetNorm, 3));
+
+            const accent = RGB_ACCENTS[colorIdx];
             const mat = new ShaderMaterial({
                 vertexShader: chunkVertexShader,
                 fragmentShader: chunkFragmentShader,
@@ -545,6 +702,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uHoverColor: { value: accent.vec.clone() },
                     uHoverMix: { value: 0.34 },
                     uBaseDim: { value: 1.0 },
+                    uMorph: { value: 0.0 },
                 },
             });
 
@@ -716,99 +874,34 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // Layered R / G / B Fractal Monogram (mobile only):
-                // - Red fractals (index % 3 === 0) form the letter 'R' (active on Tab 0: Email)
-                // - Green fractals (index % 3 === 1) form the letter 'G' (active on Tab 1: Instagram)
-                // - Blue fractals (index % 3 === 2) form the letter 'B' (active on Tab 2: YouTube)
+                // Physical Vertex Morph into 3D Extruded 'R', 'G', 'B' Letterforms (mobile only):
+                // - Red fractal chunks (index % 3 === 0) morph into 'R' (Tab 0: Email)
+                // - Green fractal chunks (index % 3 === 1) morph into 'G' (Tab 1: Instagram)
+                // - Blue fractal chunks (index % 3 === 2) morph into 'B' (Tab 2: YouTube)
                 const colorIdx = chunk.index % 3;
                 const activeContactTab = contactIndexRef.current % 3;
-                const isActiveLayer = colorIdx === activeContactTab;
+                const isActiveLetter = colorIdx === activeContactTab;
 
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[colorIdx].vec, 0.16);
+                chunk.material.uniforms.uMorph.value += (1.0 - chunk.material.uniforms.uMorph.value) * 0.12;
 
-                let groupPos = 0;
-                let groupTotal = 0;
-                for (let k = 0; k < chunks.length; k++) {
-                    if (chunks[k].index % 3 === colorIdx) {
-                        if (k === i) groupPos = groupTotal;
-                        groupTotal++;
-                    }
-                }
-                const t = groupTotal > 1 ? groupPos / (groupTotal - 1) : 0.5;
+                // Stack R, G, B in depth with subtle parallax offset; pull active letter forward & light it up
+                const layerSlot = (colorIdx - activeContactTab + 3) % 3; // 0 = front active, 1 = mid, 2 = back
+                const targetZ = layerSlot === 0 ? 0.32 : layerSlot === 1 ? -0.08 : -0.36;
+                const offsetX = layerSlot === 0 ? 0.0 : layerSlot === 1 ? -0.07 : 0.07;
+                const offsetY = (layerSlot === 0 ? 0.16 : layerSlot === 1 ? 0.13 : 0.19) + Math.sin(elapsed * 2.0 + colorIdx) * 0.015;
 
-                let screenX = 0;
-                let screenY = 0;
+                // Counteract group.rotation.z = PI/2 so screen (offsetX, offsetY) maps to local (offsetY, -offsetX)
+                const localX = offsetY;
+                const localY = -offsetX;
+                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.14;
+                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.14;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.14;
 
-                if (colorIdx === 0) {
-                    // Letter 'R' (Red fractals)
-                    if (t <= 0.34) {
-                        const s = t / 0.34;
-                        screenX = -0.34;
-                        screenY = -0.50 + s * 1.00;
-                    } else if (t <= 0.72) {
-                        const s = (t - 0.34) / 0.38;
-                        const ang = Math.PI * 0.5 - s * Math.PI;
-                        screenX = -0.04 + Math.cos(ang) * 0.36;
-                        screenY = 0.26 + Math.sin(ang) * 0.24;
-                    } else {
-                        const s = (t - 0.72) / 0.28;
-                        screenX = -0.06 + s * 0.42;
-                        screenY = 0.02 - s * 0.52;
-                    }
-                } else if (colorIdx === 1) {
-                    // Letter 'G' (Green fractals)
-                    if (t <= 0.76) {
-                        const s = t / 0.76;
-                        const startAng = 0.66;
-                        const endAng = Math.PI * 2 - 0.62;
-                        const ang = startAng + s * (endAng - startAng);
-                        screenX = Math.cos(ang) * 0.44;
-                        screenY = Math.sin(ang) * 0.50;
-                    } else {
-                        const s = (t - 0.76) / 0.24;
-                        screenX = 0.04 + s * 0.36;
-                        screenY = -0.04;
-                    }
-                } else {
-                    // Letter 'B' (Blue fractals)
-                    if (t <= 0.34) {
-                        const s = t / 0.34;
-                        screenX = -0.34;
-                        screenY = -0.50 + s * 1.00;
-                    } else if (t <= 0.67) {
-                        const s = (t - 0.34) / 0.33;
-                        const ang = Math.PI * 0.5 - s * Math.PI;
-                        screenX = -0.06 + Math.cos(ang) * 0.34;
-                        screenY = 0.26 + Math.sin(ang) * 0.24;
-                    } else {
-                        const s = (t - 0.67) / 0.33;
-                        const ang = Math.PI * 0.5 - s * Math.PI;
-                        screenX = -0.04 + Math.cos(ang) * 0.38;
-                        screenY = -0.24 + Math.sin(ang) * 0.26;
-                    }
-                }
-
-                // Active letter pulls forward to Z = +0.34 and lights up; inactive layers sit dimmed behind
-                const layerSlot = (colorIdx - activeContactTab + 3) % 3;
-                const depthZ = layerSlot === 0 ? 0.34 : layerSlot === 1 ? -0.06 : -0.34;
-                const layerOffsetX = layerSlot === 0 ? 0 : (layerSlot === 1 ? -0.06 : 0.06);
-                const layerOffsetY = layerSlot === 0 ? 0.16 : (layerSlot === 1 ? 0.13 : 0.19);
-                const breathe = Math.sin(elapsed * 2.3 + i * 0.45) * 0.02;
-
-                const finalScreenX = screenX + layerOffsetX;
-                const finalScreenY = screenY + layerOffsetY;
-                const targetZ = depthZ + breathe;
-
-                targetHover = isActiveLayer ? 1.0 : 0.16;
-                formationScale = isActiveLayer ? 0.86 : 0.62;
-
-                // Counteract group.rotation.z = PI/2 so R, G, B render upright on screen
-                const localX = finalScreenY;
-                const localY = -finalScreenX;
-                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.12;
-                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.12;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.12;
+                targetHover = isActiveLetter ? 1.0 : 0.14;
+                formationScale = isActiveLetter ? 1.05 : 0.92;
             } else {
+                chunk.material.uniforms.uMorph.value += (0.0 - chunk.material.uniforms.uMorph.value) * 0.14;
                 const baseAccent = RGB_ACCENTS[chunk.index % 3].vec;
                 chunk.material.uniforms.uHoverColor.value.lerp(baseAccent, 0.14);
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
