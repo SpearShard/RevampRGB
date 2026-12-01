@@ -55,6 +55,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
+    const contactSwitchProgressRef = useRef(0);
+    const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
 
     const centeredRef = useRef(centered);
@@ -116,17 +118,80 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
     const chunkVertexShader = /* glsl */`
         varying vec3 vNormal;
+        varying vec3 vLocalPos;
+        varying vec3 vScreenNormPos;
+        uniform float uGroupScale;
+        uniform vec2 uGroupOffset;
         void main() {
+            vLocalPos = position;
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vScreenNormPos = vec3((worldPos.xy - uGroupOffset) / max(uGroupScale * 0.72, 1.0), worldPos.z / max(uGroupScale * 0.72, 1.0));
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
+        varying vec3 vLocalPos;
+        varying vec3 vScreenNormPos;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
+        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B reveal
+        uniform float uActiveLetter;      // 0.0 = R, 1.0 = G, 2.0 = B
+        uniform float uSwitchProgress;    // 0.0..1.0 animated wave/random reveal when tab changes
+        uniform float uTime;
+
+        float hash21(vec2 p) {
+            p = fract(p * vec2(234.34, 435.345));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+        }
+
+        float sdSeg(vec2 p, vec2 a, vec2 b) {
+            vec2 pa = p - a, ba = b - a;
+            float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+            return length(pa - ba * h);
+        }
+
+        float sdArc(vec2 p, vec2 c, vec2 rad, float a0, float a1) {
+            float best = 1e5;
+            vec2 prev = c + vec2(cos(a0), sin(a0)) * rad;
+            for (int i = 1; i <= 20; i++) {
+                float a = a0 + (a1 - a0) * (float(i) / 20.0);
+                vec2 cur = c + vec2(cos(a), sin(a)) * rad;
+                best = min(best, sdSeg(p, prev, cur));
+                prev = cur;
+            }
+            return best;
+        }
+
+        float sdLetterR(vec2 p) {
+            float dStem = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+            float dTop  = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.02, 0.40));
+            float dMid  = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
+            float dBowl = sdArc(p, vec2(-0.02, 0.21), vec2(0.24, 0.19), 1.5707963, -1.5707963);
+            float dLeg  = sdSeg(p, vec2(-0.03, 0.02), vec2(0.26, -0.40));
+            return min(min(min(dStem, dTop), dMid), min(dBowl, dLeg)) - 0.072;
+        }
+
+        float sdLetterG(vec2 p) {
+            float dArc  = sdArc(p, vec2(0.02, 0.0), vec2(0.30, 0.40), 0.62, 5.73);
+            float dBar  = sdSeg(p, vec2(0.03, -0.04), vec2(0.30, -0.04));
+            float dDrop = sdSeg(p, vec2(0.30, -0.04), vec2(0.30, -0.22));
+            return min(min(dArc, dBar), dDrop) - 0.072;
+        }
+
+        float sdLetterB(vec2 p) {
+            float dStem  = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+            float dTop   = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.03, 0.40));
+            float dMid   = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
+            float dBot   = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.02, -0.40));
+            float dUpper = sdArc(p, vec2(-0.03, 0.21), vec2(0.22, 0.19), 1.5707963, -1.5707963);
+            float dLower = sdArc(p, vec2(-0.02, -0.19), vec2(0.25, 0.21), 1.5707963, -1.5707963);
+            return min(min(min(dStem, dTop), min(dMid, dBot)), min(dUpper, dLower)) - 0.072;
+        }
 
         void main() {
             vec3 normalColor = vNormal * 0.5 + 0.5;
@@ -135,8 +200,53 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             float edgeFalloff = pow(1.0 - max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0), 2.0);
             mutedTone += vec3(0.02, 0.03, 0.05) * edgeFalloff;
 
-            vec3 finalColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
-            gl_FragColor = vec4(finalColor, 1.0);
+            vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
+
+            if (uContactLetterMode > 0.01) {
+                vec2 localScreen = vec2(-vLocalPos.y, vLocalPos.x);
+                vec2 worldScreen = vScreenNormPos.xy;
+                vec2 sp = mix(localScreen, worldScreen, 0.35);
+
+                float d = 1.0;
+                vec3 letterAccent = vec3(1.0, 0.14, 0.2);
+                if (uActiveLetter < 0.5) {
+                    d = sdLetterR(sp);
+                    letterAccent = vec3(1.0, 0.14, 0.2);
+                } else if (uActiveLetter < 1.5) {
+                    d = sdLetterG(sp);
+                    letterAccent = vec3(0.12, 0.95, 0.38);
+                } else {
+                    d = sdLetterB(sp);
+                    letterAccent = vec3(0.12, 0.48, 1.0);
+                }
+
+                float baseRegion = 1.0 - smoothstep(-0.018, 0.026, d);
+
+                vec2 cellCoord = floor(sp * 38.0);
+                float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
+                float fineSparkle = hash21(floor(sp * 76.0) + vec2(floor(uTime * 10.0), uActiveLetter * 11.7));
+
+                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.42), 0.0, 1.0);
+                float pointTwinkle = 0.72 + 0.28 * sin(uTime * 4.5 + cellSeed * 31.4159);
+                float microGlint = smoothstep(0.76, 1.0, fineSparkle) * 0.45;
+
+                float litAmount = baseRegion * revealThreshold * pointTwinkle + baseRegion * microGlint * revealThreshold;
+                float ambientDust = (1.0 - baseRegion) * smoothstep(0.94, 1.0, fineSparkle) * 0.22 * pointTwinkle;
+
+                float rimGlow = exp(-max(d, 0.0) * 15.0) * 0.28 * revealThreshold;
+                vec3 dimFractalBase = mutedTone * 0.24;
+                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
+
+                vec3 contactColor = dimFractalBase
+                    + letterAccent * rimGlow
+                    + litFractalSurface * clamp(litAmount, 0.0, 1.25)
+                    + letterAccent * ambientDust;
+
+                gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
+                return;
+            }
+
+            gl_FragColor = vec4(standardColor, 1.0);
         }
     `;
 
@@ -175,10 +285,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         gsap.killTweensOf(group.scale);
         gsap.killTweensOf(group.rotation);
         gsap.killTweensOf(expandRef.current);
-        const interactive = nextMode === 'project';
+        const interactive = nextMode === 'project' || nextMode === 'contact';
         if (controls) {
             controls.enabled = interactive;
-            controls.autoRotate = interactive;
+            controls.autoRotate = nextMode === 'project';
             controls.autoRotateSpeed = 0.4;
         }
         if (immediate) {
@@ -200,7 +310,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             }
         }
     }
-
 
     function getSphereDirections(count) {
         const dirs = [];
@@ -546,6 +655,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uHoverColor: { value: accent.vec.clone() },
                     uHoverMix: { value: 0.34 },
                     uBaseDim: { value: 1.0 },
+                    uContactLetterMode: { value: 0.0 },
+                    uActiveLetter: { value: 0.0 },
+                    uSwitchProgress: { value: 0.0 },
+                    uGroupScale: { value: 1.0 },
+                    uGroupOffset: { value: new Vector2(0, 0) },
+                    uTime: { value: 0.0 },
                 },
             });
 
@@ -657,7 +772,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const chunk = chunks[i];
             const isHovered = hoveredIdxRef.current === chunk.index;
 
-
             if (expand < 0.01) {
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
                 chunk.hoverMix += (0 - chunk.hoverMix) * 0.14;
@@ -695,24 +809,16 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             let formationScale = 1.0;
 
             if (modeRef.current === 'detail' && chunk.targetOpacity === 1) {
-                const isMobileDetail = window.innerWidth < 640;
-                const restX = isMobileDetail ? 0.0 : -0.32;
-                const restY = isMobileDetail ? -0.04 : 0.0;
-                const restZ = isMobileDetail ? 0.22 : 0.35;
-                const driftX = Math.sin(elapsed * 0.42 + chunk.index) * (isMobileDetail ? 0.035 : 0.05);
-                const driftY = Math.cos(elapsed * 0.34 + chunk.index * 1.3) * (isMobileDetail ? 0.035 : 0.05);
-                const driftZ = Math.sin(elapsed * 0.28 + chunk.index * 0.7) * 0.03;
-                chunk.mesh.position.x += (restX + driftX - chunk.mesh.position.x) * 0.12;
-                chunk.mesh.position.y += (restY + driftY - chunk.mesh.position.y) * 0.12;
-                chunk.mesh.position.z += (restZ + driftZ - chunk.mesh.position.z) * 0.12;
                 targetHover = 1.0;
-            } else if (isMobileAbout) {
+            }
+
+            if (isMobileAbout) {
+                // Tri-Axis Gyroscope: 3 intersecting orbital rings (1 per pillar)
                 const ringId = chunk.index % 3;
-                const totalInRing = Math.max(1, Math.ceil(chunks.length / 3));
-                const slotInRing = Math.floor(chunk.index / 3);
-                const ringRadius = ringId === 0 ? 0.46 : ringId === 1 ? 0.78 : 1.08;
-                const ringSpeed = ringId === 0 ? 0.35 : ringId === 1 ? -0.24 : 0.16;
-                const baseAngle = slotInRing * ((Math.PI * 2) / totalInRing) + elapsed * ringSpeed;
+                const ringMembers = Math.max(1, Math.ceil(chunks.length / 3));
+                const posInRing = Math.floor(chunk.index / 3);
+                const baseAngle = (posInRing / ringMembers) * Math.PI * 2 + elapsed * (ringId === aboutIndexRef.current ? 0.38 : 0.16);
+                const ringRadius = isAboutColorMatch ? 1.05 : 0.72;
                 const rx = Math.cos(baseAngle) * ringRadius;
                 const ry = Math.sin(baseAngle) * ringRadius;
                 const tilt = isAboutColorMatch ? 0.15 : (ringId === 0 ? 0.95 : ringId === 1 ? -0.95 : 1.35);
@@ -727,8 +833,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // Keep the whole Mandelbulb fractal intact & reassembled (dimmed),
-                // allow hand rotation via OrbitControls, and trigger a staggered random point reveal on tab switch!
                 const currentTab = contactIndexRef.current % 3;
                 if (lastContactTabRef.current !== currentTab) {
                     lastContactTabRef.current = currentTab;
