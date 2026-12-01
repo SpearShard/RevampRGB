@@ -87,8 +87,6 @@ export default function MobileDock() {
   const [aboutIndex, setAboutIndex] = useState(0);
   const [contactIndex, setContactIndex] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [aboutInfo, setAboutInfo] = useState<{ index: number; number: string; title: string; category: string; text: string; icon: string } | null>(null);
-  const [showDockHint, setShowDockHint] = useState(true);
 
   const rulerRef = useRef<HTMLDivElement>(null);
   const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -275,16 +273,6 @@ export default function MobileDock() {
     [entries]
   );
 
-  useEffect(() => {
-    if (mode === "hidden") return;
-    const showFrame = requestAnimationFrame(() => setShowDockHint(true));
-    const timer = window.setTimeout(() => setShowDockHint(false), 5500);
-    return () => {
-      cancelAnimationFrame(showFrame);
-      window.clearTimeout(timer);
-    };
-  }, [mode]);
-
   // Sync ruler position and emit selection when mode changes
   useEffect(() => {
     if (mode === "hidden" || typeof window === "undefined" || window.innerWidth >= 640) return;
@@ -326,24 +314,9 @@ export default function MobileDock() {
     };
 
     window.addEventListener("rgb:fractal-hover", onFractalHover);
-        const onAboutInfo = (event: Event) => {
-      const detail = (event as CustomEvent<{ index?: number; number?: string; title?: string; category?: string; text?: string; icon?: string }>).detail;
-      if (detail && typeof detail.title === "string") {
-        setAboutInfo({
-          index: typeof detail.index === "number" ? detail.index : 0,
-          number: detail.number ?? "01",
-          title: detail.title,
-          category: detail.category ?? "Pillar 01 / 03",
-          text: detail.text ?? "",
-          icon: detail.icon ?? "/icons/material.svg",
-        });
-      }
-    };
-    window.addEventListener("rgb:about-info", onAboutInfo);
     window.addEventListener("rgb:project-jump-category", onJumpCategory);
     return () => {
       window.removeEventListener("rgb:fractal-hover", onFractalHover);
-      window.removeEventListener("rgb:about-info", onAboutInfo);
       window.removeEventListener("rgb:project-jump-category", onJumpCategory);
     };
   }, [mode, entries, categoryGroups, springSnapTo]);
@@ -403,7 +376,6 @@ export default function MobileDock() {
   };
 
   const handleRulerTouchStart = () => {
-    setShowDockHint(false);
     isTouchingRulerRef.current = true;
     isProgrammaticScrollRef.current = false;
     snapTweenRef.current?.kill();
@@ -459,26 +431,6 @@ export default function MobileDock() {
         ref={dockShellRef}
         className="relative flex w-full max-w-[356px] flex-col items-center drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
       >
-        {/* Contextual Scale Slider Hint Pill (shown on /about & /contact; /project uses ProjectsPageMobile's top pill) */}
-        {(mode === "about" || mode === "contact") && (
-          <div
-            className={`mb-2.5 transition-all duration-500 ${
-              showDockHint ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0"
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setShowDockHint(false)}
-              className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-1.5 text-[11px] font-medium tracking-tight text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-150"
-            >
-              <span>
-                {mode === "about"
-                  ? "Slide the scale to explore studio pillars"
-                  : "Slide the scale to switch contact channel"}
-              </span>
-            </button>
-          </div>
-        )}
         {/* Subtle Auroric RGB Glow */}
         <div
           aria-hidden="true"
@@ -499,7 +451,7 @@ export default function MobileDock() {
 
           <div
             className={`relative overflow-hidden rounded-t-[20px] backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              (mode === "contact" || mode === "about") ? "w-[236px] p-1.5 pb-1 bg-[#0c0d13]/85" : "w-[168px] p-1.5 pb-1 bg-white/[0.08]"
+              mode === "contact" ? "w-[228px] p-1.5 pb-1 bg-[#0c0d13]/85" : "w-[168px] p-1.5 pb-1 bg-white/[0.08]"
             }`}
           >
             {mode === "project" && activeProjectEntry && (
