@@ -716,22 +716,78 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // Parabolic Signal Dish: concentric Fibonacci dish with radial ripple wave
+                // 3-Layer Verified Badge Formation made entirely of fractal shards (mobile only):
+                // Layer 1 (back): Filled circular disc of BLUE fractal shards covering the entire circle & tick
+                // Layer 2 (mid): Outer border ring in Red/Green fractal color
+                // Layer 3 (front): Inner checkmark in Green/Red fractal color
                 const total = Math.max(1, chunks.length);
-                const norm = (i + 0.5) / total;
-                const r = Math.sqrt(norm) * 1.18;
-                const theta = i * 2.3999632 + elapsed * 0.18;
-                const dishX = Math.cos(theta) * r;
-                const dishY = Math.sin(theta) * r * 0.78 + 0.14;
-                const wave = Math.sin(r * 5.0 - elapsed * 4.2) * 0.12;
-                const dishZ = (r * r) * 0.55 - 0.35 + wave;
-                chunk.mesh.position.x += (dishX - chunk.mesh.position.x) * 0.1;
-                chunk.mesh.position.y += (dishY - chunk.mesh.position.y) * 0.1;
-                chunk.mesh.position.z += (dishZ - chunk.mesh.position.z) * 0.1;
-                const pulse = 0.5 + 0.5 * Math.sin(r * 5.0 - elapsed * 4.2);
-                targetHover = isContactColorMatch ? (0.65 + 0.35 * pulse) : (0.08 + 0.22 * pulse);
-                formationScale = isContactColorMatch ? (1.08 + 0.08 * pulse) : 0.86;
+                const tickCount = Math.max(3, Math.round(total * 0.24));
+                const ringCount = Math.max(4, Math.round(total * 0.36));
+                const discCount = Math.max(1, total - tickCount - ringCount);
+
+                const isDisc = i < discCount;
+                const isRing = !isDisc && i < discCount + ringCount;
+
+                // Blue (index 2) is always the filled circular backing; Red (0) & Green (1) alternate between ring & tick
+                const swapRG = contactIndexRef.current % 2 === 1;
+                const ringColorIdx = swapRG ? 1 : 0;
+                const tickColorIdx = swapRG ? 0 : 1;
+                const colorIdx = isDisc ? 2 : isRing ? ringColorIdx : tickColorIdx;
+
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[colorIdx].vec, 0.16);
+
+                let screenX = 0;
+                let screenY = 0;
+                let targetZ = 0;
+                const breathe = Math.sin(elapsed * 2.2 + i * 0.4) * 0.025;
+
+                if (isDisc) {
+                    // Phyllotaxis disc filling the entire circle behind the ring & checkmark
+                    const dNorm = (i + 0.5) / discCount;
+                    const radius = Math.sqrt(dNorm) * 0.86;
+                    const theta = i * 2.3999632 + elapsed * 0.15;
+                    screenX = Math.cos(theta) * radius;
+                    screenY = Math.sin(theta) * radius + 0.12;
+                    targetZ = -0.26 + breathe;
+                    targetHover = 0.95;
+                    formationScale = 1.28;
+                } else if (isRing) {
+                    // Outer circular border ring
+                    const rIdx = i - discCount;
+                    const angle = (rIdx / ringCount) * Math.PI * 2 + elapsed * 0.22;
+                    const radius = 0.98;
+                    screenX = Math.cos(angle) * radius;
+                    screenY = Math.sin(angle) * radius + 0.12;
+                    targetZ = 0.08 + breathe;
+                    targetHover = 1.0;
+                    formationScale = 0.72;
+                } else {
+                    // Upright inner checkmark in front of the blue fractal disc
+                    const tIdx = i - discCount - ringCount;
+                    const tNorm = tickCount > 1 ? tIdx / (tickCount - 1) : 0.5;
+                    if (tNorm <= 0.36) {
+                        const s = tNorm / 0.36;
+                        screenX = -0.40 + s * 0.30;
+                        screenY = 0.12 - s * 0.30;
+                    } else {
+                        const s = (tNorm - 0.36) / 0.64;
+                        screenX = -0.10 + s * 0.54;
+                        screenY = -0.18 + s * 0.58;
+                    }
+                    targetZ = 0.34 + breathe;
+                    targetHover = 1.0;
+                    formationScale = 0.68;
+                }
+
+                // Inverse-rotate screen (screenX, screenY) by -PI/2 so the badge sits upright on screen
+                const localX = screenY;
+                const localY = -screenX;
+                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.12;
+                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.12;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.12;
             } else {
+                const baseAccent = RGB_ACCENTS[chunk.index % 3].vec;
+                chunk.material.uniforms.uHoverColor.value.lerp(baseAccent, 0.14);
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
                 const effectiveOpen = targetOpen + projectPop;
                 chunk.openVal += (effectiveOpen - chunk.openVal) * 0.12;

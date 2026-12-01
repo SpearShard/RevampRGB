@@ -385,9 +385,8 @@ export default function WorksPage() {
                     );
                   })}
                 </div>
-            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
-            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
               </div>
+            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
             </div>
           </div>
         </div>
