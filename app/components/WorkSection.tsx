@@ -55,6 +55,7 @@ export default function WorksPage() {
   const router = useRouter();
   const [active, setActive] = useState(0);
   const [mobileActive, setMobileActive] = useState(0);
+  const [showWorksHint, setShowWorksHint] = useState(true);
   const [displayedCatTitle, setDisplayedCatTitle] = useState(() => projects[0]?.title ?? "");
   const prevCatTitleRef = useRef(projects[0]?.title ?? "");
   const inlineDockRef = useRef<HTMLDivElement>(null);
@@ -71,6 +72,12 @@ export default function WorksPage() {
   useEffect(() => {
     mobileActiveRef.current = mobileActive;
   }, [mobileActive]);
+
+  useEffect(() => {
+    if (!showWorksHint) return;
+    const timer = window.setTimeout(() => setShowWorksHint(false), 5500);
+    return () => window.clearTimeout(timer);
+  }, [showWorksHint]);
 
   const getInlineTargetScrollLeft = (idx: number) => {
     const el = inlineRulerRef.current;
@@ -235,6 +242,19 @@ export default function WorksPage() {
         {/* Mobile single-frame push-slide Works box + inline Liquid Glass scale */}
         <div className="flex flex-col items-center gap-4 pb-6 md:hidden">
           <div
+            className={`overflow-hidden transition-all duration-500 ${
+              showWorksHint ? "max-h-12 opacity-100" : "pointer-events-none -mb-2 max-h-0 opacity-0"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setShowWorksHint(false)}
+              className="flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-1.5 text-[11px] font-medium tracking-tight text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-150"
+            >
+              <span>Slide the scale to switch category · Tap card to open</span>
+            </button>
+          </div>
+          <div
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0]?.clientX ?? null;
             }}
@@ -321,6 +341,7 @@ export default function WorksPage() {
                   }
                 }}
                 onTouchStart={() => {
+                  setShowWorksHint(false);
                   isInlineTouchingRef.current = true;
                   isInlineProgScrollRef.current = false;
                   inlineSnapTweenRef.current?.kill();
@@ -364,6 +385,8 @@ export default function WorksPage() {
                     );
                   })}
                 </div>
+            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
+            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
               </div>
             </div>
           </div>

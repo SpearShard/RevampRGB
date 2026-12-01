@@ -133,7 +133,7 @@ export default function PersistentFractal() {
             : mode === 'about'
               ? 'z-[5] pointer-events-none opacity-80 sm:opacity-75'
               : mode === 'detail'
-                ? 'z-[5] pointer-events-none opacity-85 sm:opacity-80'
+                ? 'z-[5] pointer-events-none opacity-35 sm:opacity-30'
                 : 'z-[5] pointer-events-none opacity-95'
       }`}
     >

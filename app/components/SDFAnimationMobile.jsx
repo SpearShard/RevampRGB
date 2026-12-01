@@ -151,7 +151,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             return { scale: base * (mobile ? 0.64 : 0.85), x: mobile ? 0 : w * 0.5, y: mobile ? -h * 0.08 : 0, rotationZ: 0 };
         }
         if (nextMode === 'detail') {
-            return { scale: base * (mobile ? 0.48 : 0.9), x: mobile ? 0 : w * 0.25, y: mobile ? h * 0.04 : h * 0.06, rotationZ: Math.PI / 2 };
+            return { scale: base * (mobile ? 0.88 : 1.25), x: mobile ? 0 : w * 0.25, y: mobile ? h * 0.04 : h * 0.06, rotationZ: Math.PI / 2 };
         }
         if (nextMode === 'contact') {
             return { scale: base * (mobile ? 0.62 : 0.58), x: mobile ? 0 : w * 0.39, y: mobile ? h * 0.08 : 0, rotationZ: Math.PI / 2 };
@@ -769,7 +769,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             }
 
             const detailSelected = modeRef.current === 'detail' && chunk.targetOpacity === 1;
-            const detailScale = detailSelected ? (window.innerWidth < 640 ? 1.32 : 1.58) : 1;
+            const detailScale = detailSelected ? (window.innerWidth < 640 ? 1.75 : 1.95) : 1;
             const projectHoverScale = (modeRef.current === 'project' && isHovered) ? 1.16 : 1.0;
             chunk.mesh.scale.setScalar(detailScale * projectHoverScale * formationScale * (1 + chunk.hoverMix * 0.06));
             chunk.mesh.visible = modeRef.current !== 'detail' || chunk.targetOpacity === 1;

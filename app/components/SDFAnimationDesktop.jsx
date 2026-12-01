@@ -177,7 +177,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         const homeScale = mobile ? baseDimension * 0.9 : baseDimension * 0.85;
 
         if (pageMode === 'detail') {
-            return { scale: homeScale * 0.68, x: 0, y: 0, rotationZ: Math.PI / 2 };
+            return { scale: homeScale * 1.15, x: 0, y: 0, rotationZ: Math.PI / 2 };
         }
 
         if (isCentered || pageMode === 'project') {
@@ -640,7 +640,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
                 if (selected) {
                     scratchChunkPos.current.set(Math.sin(elapsed * 0.32) * 0.075, Math.cos(elapsed * 0.24) * 0.055, Math.sin(elapsed * 0.19) * 0.035);
                     chunk.mesh.position.lerp(scratchChunkPos.current, positionEase);
-                    chunk.mesh.scale.setScalar(chunk.mesh.scale.x + (1.28 - chunk.mesh.scale.x) * positionEase);
+                    chunk.mesh.scale.setScalar(chunk.mesh.scale.x + (1.55 - chunk.mesh.scale.x) * positionEase);
                     chunk.mesh.rotation.x += (Math.sin(elapsed * 0.18) * 0.12 - chunk.mesh.rotation.x) * positionEase;
                     chunk.mesh.rotation.y += (Math.cos(elapsed * 0.15) * 0.16 - chunk.mesh.rotation.y) * positionEase;
                 } else {
