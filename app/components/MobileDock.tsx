@@ -87,6 +87,7 @@ export default function MobileDock() {
   const [aboutIndex, setAboutIndex] = useState(0);
   const [contactIndex, setContactIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [aboutInfo, setAboutInfo] = useState<{ index: number; number: string; title: string; category: string; text: string; icon: string } | null>(null);
   const [showDockHint, setShowDockHint] = useState(true);
 
   const rulerRef = useRef<HTMLDivElement>(null);
@@ -325,9 +326,24 @@ export default function MobileDock() {
     };
 
     window.addEventListener("rgb:fractal-hover", onFractalHover);
+        const onAboutInfo = (event: Event) => {
+      const detail = (event as CustomEvent<{ index?: number; number?: string; title?: string; category?: string; text?: string; icon?: string }>).detail;
+      if (detail && typeof detail.title === "string") {
+        setAboutInfo({
+          index: typeof detail.index === "number" ? detail.index : 0,
+          number: detail.number ?? "01",
+          title: detail.title,
+          category: detail.category ?? "Pillar 01 / 03",
+          text: detail.text ?? "",
+          icon: detail.icon ?? "/icons/material.svg",
+        });
+      }
+    };
+    window.addEventListener("rgb:about-info", onAboutInfo);
     window.addEventListener("rgb:project-jump-category", onJumpCategory);
     return () => {
       window.removeEventListener("rgb:fractal-hover", onFractalHover);
+      window.removeEventListener("rgb:about-info", onAboutInfo);
       window.removeEventListener("rgb:project-jump-category", onJumpCategory);
     };
   }, [mode, entries, categoryGroups, springSnapTo]);
@@ -483,7 +499,7 @@ export default function MobileDock() {
 
           <div
             className={`relative overflow-hidden rounded-t-[20px] backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              mode === "contact" ? "w-[228px] p-1.5 pb-1 bg-[#0c0d13]/85" : "w-[168px] p-1.5 pb-1 bg-white/[0.08]"
+              (mode === "contact" || mode === "about") ? "w-[236px] p-1.5 pb-1 bg-[#0c0d13]/85" : "w-[168px] p-1.5 pb-1 bg-white/[0.08]"
             }`}
           >
             {mode === "project" && activeProjectEntry && (

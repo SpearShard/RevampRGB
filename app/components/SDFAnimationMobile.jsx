@@ -36,6 +36,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const [hoveredInfo, setHoveredInfo] = useState(null);
     const [isIndexHover, setIsIndexHover] = useState(false);
     const [mobileSelectedInfo, setMobileSelectedInfo] = useState(null);
+    const [mobileAboutIcon, setMobileAboutIcon] = useState("/icons/material.svg");
     const containerRef = useRef(null);
     const previewRef = useRef(null);
     const calloutRefs = useRef([]);
@@ -513,11 +514,43 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('pointerleave', clearPointerHover);
         window.addEventListener('pointerdown', handlePointerDown, { passive: true });
         window.addEventListener('pointerup', handlePointerUp);
+        let touchLastX = null;
+        let touchLastY = null;
+        const onTouchStartFractal = (e) => {
+            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
+            if (!e.touches || e.touches.length === 0) return;
+            touchLastX = e.touches[0].clientX;
+            touchLastY = e.touches[0].clientY;
+        };
+        const onTouchMoveFractal = (e) => {
+            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
+            if (!e.touches || e.touches.length === 0 || touchLastX === null || touchLastY === null) return;
+            const group = fractalGroupRef.current;
+            if (!group) return;
+            const dx = e.touches[0].clientX - touchLastX;
+            const dy = e.touches[0].clientY - touchLastY;
+            touchLastX = e.touches[0].clientX;
+            touchLastY = e.touches[0].clientY;
+            group.rotation.y += dx * 0.012;
+            group.rotation.x += dy * 0.012;
+        };
+        const onTouchEndFractal = () => {
+            touchLastX = null;
+            touchLastY = null;
+        };
+        window.addEventListener('touchstart', onTouchStartFractal, { passive: true });
+        window.addEventListener('touchmove', onTouchMoveFractal, { passive: true });
+        window.addEventListener('touchend', onTouchEndFractal, { passive: true });
+        window.addEventListener('touchcancel', onTouchEndFractal, { passive: true });
         return () => {
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerleave', clearPointerHover);
             window.removeEventListener('pointerdown', handlePointerDown);
             window.removeEventListener('pointerup', handlePointerUp);
+            window.removeEventListener('touchstart', onTouchStartFractal);
+            window.removeEventListener('touchmove', onTouchMoveFractal);
+            window.removeEventListener('touchend', onTouchEndFractal);
+            window.removeEventListener('touchcancel', onTouchEndFractal);
         };
     }, [router]);
 
