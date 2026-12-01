@@ -809,30 +809,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.12;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.12;
             } else {
-                    // Upright inner checkmark in front of the blue fractal disc
-                    const tIdx = i - discCount - ringCount;
-                    const tNorm = tickCount > 1 ? tIdx / (tickCount - 1) : 0.5;
-                    if (tNorm <= 0.36) {
-                        const s = tNorm / 0.36;
-                        screenX = -0.40 + s * 0.30;
-                        screenY = 0.12 - s * 0.30;
-                    } else {
-                        const s = (tNorm - 0.36) / 0.64;
-                        screenX = -0.10 + s * 0.54;
-                        screenY = -0.18 + s * 0.58;
-                    }
-                    targetZ = 0.34 + breathe;
-                    targetHover = 1.0;
-                    formationScale = 0.68;
-                }
-
-                // Inverse-rotate screen (screenX, screenY) by -PI/2 so the badge sits upright on screen
-                const localX = screenY;
-                const localY = -screenX;
-                chunk.mesh.position.x += (localX - chunk.mesh.position.x) * 0.12;
-                chunk.mesh.position.y += (localY - chunk.mesh.position.y) * 0.12;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * 0.12;
-            } else {
                 const baseAccent = RGB_ACCENTS[chunk.index % 3].vec;
                 chunk.material.uniforms.uHoverColor.value.lerp(baseAccent, 0.14);
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
