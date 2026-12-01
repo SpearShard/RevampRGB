@@ -127,7 +127,68 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     `;
 
     const chunkFragmentShader = /* glsl */`
-        precision mediump float;
+        varying vec3 vNormal;
+        varying vec3 vLocalPos;
+        uniform vec3 uHoverColor;
+        uniform float uHoverMix;
+        uniform float uBaseDim;
+        uniform float uContactLetterMode;
+        uniform float uActiveLetter;
+        uniform float uSwitchProgress;
+        uniform float uRotAngle;
+        uniform float uTime;
+
+        float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+        }
+
+        float dSeg(vec2 p, vec2 a, vec2 b) {
+            vec2 pa = p - a, ba = b - a;
+            float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+            return length(pa - ba * h);
+        }
+
+        float evalLetterDist(vec2 p, float active) {
+            if (active < 0.5) {
+                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
+                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
+                vec2 bp = p - vec2(0.02, 0.21);
+                float bowl = (bp.x > -0.02) ? abs(length(bp * vec2(1.0, 1.15)) - 0.21) : 1.0;
+                float leg = dSeg(p, vec2(-0.02, 0.02), vec2(0.26, -0.40));
+                return min(min(min(stem, topBar), min(midBar, leg)), bowl) - 0.072;
+            } else if (active < 1.5) {
+                vec2 gp = p - vec2(0.02, 0.0);
+                float ang = atan(gp.y, gp.x);
+                float normAng = ang < 0.0 ? ang + 6.2831853 : ang;
+                float inGap = step(0.55, normAng) * (1.0 - step(5.75, normAng));
+                float arcD = mix(abs(length(gp * vec2(1.0, 0.85)) - 0.34), 1.0, inGap);
+                float barD = dSeg(p, vec2(0.04, -0.04), vec2(0.32, -0.04));
+                float dropD = dSeg(p, vec2(0.32, -0.04), vec2(0.32, -0.24));
+                return min(min(arcD, barD), dropD) - 0.072;
+            } else {
+                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
+                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
+                float botBar = dSeg(p, vec2(-0.22, -0.40), vec2(0.02, -0.40));
+                vec2 up = p - vec2(0.02, 0.21);
+                vec2 lp = p - vec2(0.03, -0.19);
+                float uLoop = (up.x > -0.02) ? abs(length(up * vec2(1.0, 1.15)) - 0.20) : 1.0;
+                float lLoop = (lp.x > -0.02) ? abs(length(lp * vec2(1.0, 1.05)) - 0.22) : 1.0;
+                return min(min(min(stem, topBar), min(midBar, botBar)), min(uLoop, lLoop)) - 0.072;
+            }
+        }
+
+        void main() {
+            vLocalPos = position;
+            vNormal = normalize(normalMatrix * normal);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `;
+
+    const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
         uniform vec3 uHoverColor;
@@ -566,7 +627,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             powerPreference: 'high-performance',
             alpha: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.25 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
         renderer.setSize(w, h);
         rendererRef.current = renderer;
 
@@ -609,8 +670,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         if (!renderer || !scene) return;
 
         const generator = new SDFGeometryGenerator(renderer);
-        const mobileRes = window.innerWidth < 768 ? Math.max(2, settings.res - 1) : settings.res;
-        const rawGeometry = generator.generate(Math.pow(2, mobileRes + 2), shader, settings.bounds);
+        const rawGeometry = generator.generate(Math.pow(2, settings.res + 2), shader, settings.bounds);
         rawGeometry.computeVertexNormals();
 
         const geometry = rawGeometry.index ? rawGeometry.toNonIndexed() : rawGeometry;
