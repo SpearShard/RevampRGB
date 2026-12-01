@@ -55,6 +55,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
+    const contactSwitchProgressRef = useRef(0);
+    const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
 
     const centeredRef = useRef(centered);
@@ -117,21 +119,36 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const chunkVertexShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vScreenNormPos;
+        uniform float uGroupScale;
+        uniform vec2 uGroupOffset;
         void main() {
             vLocalPos = position;
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            // Normalized screen-space coords around the fractal center in [-1, 1]
+            vScreenNormPos = vec3((worldPos.xy - uGroupOffset) / max(uGroupScale * 0.72, 1.0), worldPos.z / max(uGroupScale * 0.72, 1.0));
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vScreenNormPos;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
-        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B surface mask
+        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B reveal
         uniform float uActiveLetter;      // 0.0 = R, 1.0 = G, 2.0 = B
+        uniform float uSwitchProgress;    // 0.0..1.0 animated wave/random reveal when tab changes
+        uniform float uTime;
+
+        float hash21(vec2 p) {
+            p = fract(p * vec2(234.34, 435.345));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+        }
 
         float sdSeg(vec2 p, vec2 a, vec2 b) {
             vec2 pa = p - a, ba = b - a;
@@ -187,9 +204,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Convert local Mandelbulb coordinates into upright screen-space (sx, sy)
-                // (group.rotation.z is PI/2 in contact mode, so local (x, y) -> screen (-y, x))
-                vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
+                // Blend between rotating fractal local space and screen-anchored letter coordinates
+                // so dragging/scrolling the fractal feels tactile while keeping the letter readable
+                vec2 localScreen = vec2(-vLocalPos.y, vLocalPos.x);
+                vec2 worldScreen = vScreenNormPos.xy;
+                vec2 sp = mix(localScreen, worldScreen, 0.35);
 
                 float d = 1.0;
                 vec3 letterAccent = vec3(1.0, 0.14, 0.2);
@@ -201,17 +220,32 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     letterAccent = vec3(0.12, 0.95, 0.38);     // Green G
                 } else {
                     d = sdLetterB(sp);
-                    letterAccent = vec3(0.12, 0.48, 1.0);      // Luminous Blue B
+                    letterAccent = vec3(0.12, 0.48, 1.0);      // Blue B
                 }
 
-                // Crisp inside mask + soft radial aura right along the letter boundary
-                float insideMask = 1.0 - smoothstep(-0.015, 0.022, d);
-                float rimGlow = exp(-max(d, 0.0) * 16.0) * 0.35;
+                float baseRegion = 1.0 - smoothstep(-0.018, 0.026, d);
 
-                // Keep the whole Mandelbulb visible but dimmed as a dark sculptural backdrop
+                // Quantize into fractal cell/point grid so points light up randomly & shimmer organically
+                vec2 cellCoord = floor(sp * 38.0);
+                float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
+                float fineSparkle = hash21(floor(sp * 76.0) + vec2(floor(uTime * 10.0), uActiveLetter * 11.7));
+
+                // Staggered random threshold as uSwitchProgress sweeps 0 -> 1
+                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.42), 0.0, 1.0);
+                float pointTwinkle = 0.72 + 0.28 * sin(uTime * 4.5 + cellSeed * 31.4159);
+                float microGlint = smoothstep(0.76, 1.0, fineSparkle) * 0.45;
+
+                float litAmount = baseRegion * revealThreshold * pointTwinkle + baseRegion * microGlint * revealThreshold;
+                float ambientDust = (1.0 - baseRegion) * smoothstep(0.94, 1.0, fineSparkle) * 0.22 * pointTwinkle;
+
+                float rimGlow = exp(-max(d, 0.0) * 15.0) * 0.28 * revealThreshold;
                 vec3 dimFractalBase = mutedTone * 0.24;
-                vec3 litFractalSurface = letterAccent * (1.15 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
-                vec3 contactColor = mix(dimFractalBase + letterAccent * rimGlow, litFractalSurface, insideMask);
+                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
+
+                vec3 contactColor = dimFractalBase
+                    + letterAccent * rimGlow
+                    + litFractalSurface * clamp(litAmount, 0.0, 1.25)
+                    + letterAccent * ambientDust;
 
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
@@ -256,10 +290,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         gsap.killTweensOf(group.scale);
         gsap.killTweensOf(group.rotation);
         gsap.killTweensOf(expandRef.current);
-        const interactive = nextMode === 'project';
+        const interactive = nextMode === 'project' || nextMode === 'contact';
         if (controls) {
             controls.enabled = interactive;
-            controls.autoRotate = interactive;
+            controls.autoRotate = nextMode === 'project';
             controls.autoRotateSpeed = 0.4;
         }
         if (immediate) {
@@ -799,19 +833,33 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
-                // Keep the whole Mandelbulb fractal intact & reassembled just like Home (dimmed),
-                // while illuminating the active R, G, or B letterform directly across its wireframe surface!
+                // Keep the whole Mandelbulb fractal intact & reassembled (dimmed),
+                // allow hand rotation via OrbitControls, and trigger a staggered random point reveal on tab switch!
+                const currentTab = contactIndexRef.current % 3;
+                if (lastContactTabRef.current !== currentTab) {
+                    lastContactTabRef.current = currentTab;
+                    contactSwitchProgressRef.current = 0.12;
+                }
+                contactSwitchProgressRef.current = Math.min(1.0, contactSwitchProgressRef.current + 0.022);
+
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
                 chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
                 chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.14;
                 chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.14;
 
                 chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
-                chunk.material.uniforms.uActiveLetter.value = contactIndexRef.current % 3;
+                chunk.material.uniforms.uActiveLetter.value = currentTab;
+                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
+                chunk.material.uniforms.uGroupScale.value = group.scale.x || 1.0;
+                chunk.material.uniforms.uGroupOffset.value.set(group.position.x, group.position.y);
+                chunk.material.uniforms.uTime.value = elapsed;
                 targetHover = 0.0;
                 formationScale = 1.0;
             } else {
+                lastContactTabRef.current = -1;
+                contactSwitchProgressRef.current = 0.0;
                 chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.16;
+                chunk.material.uniforms.uTime.value = elapsed;
                 const baseAccent = RGB_ACCENTS[chunk.index % 3].vec;
                 chunk.material.uniforms.uHoverColor.value.lerp(baseAccent, 0.14);
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
