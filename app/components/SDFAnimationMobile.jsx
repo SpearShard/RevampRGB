@@ -127,137 +127,112 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     `;
 
     const chunkFragmentShader = /* glsl */`
+        precision mediump float;
         varying vec3 vNormal;
         varying vec3 vLocalPos;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
-        uniform float uContactLetterMode; // 0.0 = normal, 1.0 = mobile contact R/G/B alignment reveal
-        uniform float uActiveLetter;      // 0.0 = R, 1.0 = G, 2.0 = B
-        uniform float uSwitchProgress;    // 0.0..1.0 animated point reveal when tab changes
-        uniform float uRotAngle;          // current fractal rotation angle (radians)
+        uniform float uContactLetterMode;
+        uniform float uActiveLetter;
+        uniform float uSwitchProgress;
+        uniform float uRotAngle;
         uniform float uTime;
 
         float hash21(vec2 p) {
-            p = fract(p * vec2(234.34, 435.345));
+            p = fract(p * vec2(127.1, 311.7));
             p += dot(p, p + 34.23);
             return fract(p.x * p.y);
         }
 
-        float sdSeg(vec2 p, vec2 a, vec2 b) {
+        // Fast segment distance in GLSL
+        float dSeg(vec2 p, vec2 a, vec2 b) {
             vec2 pa = p - a, ba = b - a;
-            float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+            float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
             return length(pa - ba * h);
         }
 
-        float sdArc(vec2 p, vec2 c, vec2 rad, float a0, float a1) {
-            float best = 1e5;
-            vec2 prev = c + vec2(cos(a0), sin(a0)) * rad;
-            for (int i = 1; i <= 20; i++) {
-                float a = a0 + (a1 - a0) * (float(i) / 20.0);
-                vec2 cur = c + vec2(cos(a), sin(a)) * rad;
-                best = min(best, sdSeg(p, prev, cur));
-                prev = cur;
+        // Fast analytic ring/arc distance (zero loop, 1 trig call)
+        float dCircleRing(vec2 p, vec2 c, float r) {
+            return abs(length(p - c) - r);
+        }
+
+        // Fast letter distance for R, G, B without 20-step loops
+        float evalLetterDist(vec2 p, float active) {
+            if (active < 0.5) {
+                // 'R': stem + top/mid bars + bowl curve + leg
+                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
+                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
+                vec2 bp = p - vec2(0.02, 0.21);
+                float bowl = (bp.x > -0.02) ? abs(length(bp * vec2(1.0, 1.15)) - 0.21) : 1.0;
+                float leg = dSeg(p, vec2(-0.02, 0.02), vec2(0.26, -0.40));
+                return min(min(min(stem, topBar), min(midBar, leg)), bowl) - 0.072;
+            } else if (active < 1.5) {
+                // 'G': C-ring + inner bar + vertical drop
+                vec2 gp = p - vec2(0.02, 0.0);
+                float ang = atan(gp.y, gp.x);
+                float inGap = step(0.55, ang) * (1.0 - step(5.75, ang < 0.0 ? ang + 6.2831853 : ang));
+                float arcD = mix(abs(length(gp * vec2(1.0, 0.85)) - 0.34), 1.0, inGap);
+                float barD = dSeg(p, vec2(0.04, -0.04), vec2(0.32, -0.04));
+                float dropD = dSeg(p, vec2(0.32, -0.04), vec2(0.32, -0.24));
+                return min(min(arcD, barD), dropD) - 0.072;
+            } else {
+                // 'B': stem + top/mid/bot bars + upper/lower D-loops
+                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
+                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
+                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
+                float botBar = dSeg(p, vec2(-0.22, -0.40), vec2(0.02, -0.40));
+                vec2 up = p - vec2(0.02, 0.21);
+                vec2 lp = p - vec2(0.03, -0.19);
+                float uLoop = (up.x > -0.02) ? abs(length(up * vec2(1.0, 1.15)) - 0.20) : 1.0;
+                float lLoop = (lp.x > -0.02) ? abs(length(lp * vec2(1.0, 1.05)) - 0.22) : 1.0;
+                return min(min(min(stem, topBar), min(midBar, botBar)), min(uLoop, lLoop)) - 0.072;
             }
-            return best;
-        }
-
-        float sdLetterR(vec2 p) {
-            float dStem = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-            float dTop  = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.02, 0.40));
-            float dMid  = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
-            float dBowl = sdArc(p, vec2(-0.02, 0.21), vec2(0.24, 0.19), 1.5707963, -1.5707963);
-            float dLeg  = sdSeg(p, vec2(-0.03, 0.02), vec2(0.26, -0.40));
-            return min(min(min(dStem, dTop), dMid), min(dBowl, dLeg)) - 0.072;
-        }
-
-        float sdLetterG(vec2 p) {
-            float dArc  = sdArc(p, vec2(0.02, 0.0), vec2(0.30, 0.40), 0.62, 5.73);
-            float dBar  = sdSeg(p, vec2(0.03, -0.04), vec2(0.30, -0.04));
-            float dDrop = sdSeg(p, vec2(0.30, -0.04), vec2(0.30, -0.22));
-            return min(min(dArc, dBar), dDrop) - 0.072;
-        }
-
-        float sdLetterB(vec2 p) {
-            float dStem  = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-            float dTop   = sdSeg(p, vec2(-0.22, 0.40), vec2(-0.03, 0.40));
-            float dMid   = sdSeg(p, vec2(-0.22, 0.02), vec2(-0.02, 0.02));
-            float dBot   = sdSeg(p, vec2(-0.22, -0.40), vec2(-0.02, -0.40));
-            float dUpper = sdArc(p, vec2(-0.03, 0.21), vec2(0.22, 0.19), 1.5707963, -1.5707963);
-            float dLower = sdArc(p, vec2(-0.02, -0.19), vec2(0.25, 0.21), 1.5707963, -1.5707963);
-            return min(min(min(dStem, dTop), min(dMid, dBot)), min(dUpper, dLower)) - 0.072;
         }
 
         void main() {
             vec3 normalColor = vNormal * 0.5 + 0.5;
             vec3 mutedTone = normalColor * 0.35;
-
             float edgeFalloff = pow(1.0 - max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0), 2.0);
             mutedTone += vec3(0.02, 0.03, 0.05) * edgeFalloff;
 
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Parallax / Alignment Mechanic:
-                // Each fractal point carries a deterministic angle offset & depth parallax.
-                // Away from the alignment sweet spot, fragments drift out of phase like scattered color pieces;
-                // as the user rotates the fractal to a sweet-spot angle (every ~2.1 rad / ~120 deg),
-                // the scattered color pieces lock into alignment and form the complete R, G, or B letter!
                 vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
 
-                vec3 letterAccent = vec3(1.0, 0.14, 0.2);
-                if (uActiveLetter < 0.5) {
-                    letterAccent = vec3(1.0, 0.14, 0.2);
-                } else if (uActiveLetter < 1.5) {
-                    letterAccent = vec3(0.12, 0.95, 0.38);
-                } else {
-                    letterAccent = vec3(0.12, 0.48, 1.0);
-                }
+                vec3 letterAccent = (uActiveLetter < 0.5)
+                    ? vec3(1.0, 0.14, 0.2)
+                    : (uActiveLetter < 1.5)
+                        ? vec3(0.12, 0.95, 0.38)
+                        : vec3(0.12, 0.48, 1.0);
 
-                vec2 cellCoord = floor(sp * 36.0);
+                vec2 cellCoord = floor(sp * 28.0);
                 float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
-                float fineSparkle = hash21(floor(sp * 72.0) + vec2(floor(uTime * 10.0), uActiveLetter * 11.7));
 
-                // Sweet spot aligns every 2.094 rad (120 deg) of rotation so rotating with your finger brings pieces into lock
+                // Sweet spot aligns every ~120 deg (2.094 rad) of rotation
                 float period = 2.0943951;
                 float phaseDiff = mod(uRotAngle + period * 0.5, period) - period * 0.5;
-                float alignment = exp(-(phaseDiff * phaseDiff) * 7.5); // 1.0 at sweet spot, ~0.05 when far off
+                float alignment = exp(-(phaseDiff * phaseDiff) * 7.5);
 
-                // Scatter each cell's letter probe by a per-cell offset that vanishes at alignment == 1.0
-                float scatterAmt = (1.0 - alignment) * 0.36;
-                float angleJitter = (cellSeed - 0.5) * 6.2831853 * (1.0 - alignment);
-                float ca = cos(angleJitter), sa = sin(angleJitter);
-                vec2 jitterDir = vec2(ca, sa);
-                vec2 probePos = sp + jitterDir * scatterAmt * (0.4 + 0.6 * cellSeed);
+                float scatterAmt = (1.0 - alignment) * 0.32;
+                float jitterAngle = (cellSeed - 0.5) * 6.2831853 * (1.0 - alignment);
+                vec2 probePos = sp + vec2(cos(jitterAngle), sin(jitterAngle)) * scatterAmt * cellSeed;
 
-                float d = 1.0;
-                if (uActiveLetter < 0.5) {
-                    d = sdLetterR(probePos);
-                } else if (uActiveLetter < 1.5) {
-                    d = sdLetterG(probePos);
-                } else {
-                    d = sdLetterB(probePos);
-                }
-
-                // Scattered color pieces exist across the fractal; when aligned, only the true letter silhouette locks bright
+                float d = evalLetterDist(probePos, uActiveLetter);
                 float pieceMask = 1.0 - smoothstep(-0.015, 0.025, d);
-                float strayPieces = (1.0 - alignment) * smoothstep(0.72, 1.0, hash21(cellCoord + vec2(9.2, uActiveLetter * 5.4))) * 0.42;
+                float strayPieces = (1.0 - alignment) * step(0.82, hash21(cellCoord + vec2(9.2, uActiveLetter * 5.4))) * 0.38;
 
                 float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.38), 0.0, 1.0);
-                float pointTwinkle = 0.75 + 0.25 * sin(uTime * 4.2 + cellSeed * 31.4159);
-                float microGlint = smoothstep(0.78, 1.0, fineSparkle) * 0.35;
+                float pointTwinkle = 0.8 + 0.2 * sin(uTime * 3.8 + cellSeed * 25.0);
 
-                // At full alignment (sweet spot), the complete letter lights up cleanly and coherently
                 float coherentLock = mix(pieceMask * 0.55 + strayPieces, pieceMask * 1.15, alignment);
-                float litAmount = coherentLock * revealThreshold * pointTwinkle + pieceMask * microGlint * revealThreshold;
+                float litAmount = coherentLock * revealThreshold * pointTwinkle;
 
-                float rimGlow = exp(-max(d, 0.0) * 14.0) * (0.14 + 0.22 * alignment) * revealThreshold;
                 vec3 dimFractalBase = mutedTone * 0.24;
-                vec3 litFractalSurface = letterAccent * (1.05 + 0.4 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
-
-                vec3 contactColor = dimFractalBase
-                    + letterAccent * rimGlow
-                    + litFractalSurface * clamp(litAmount, 0.0, 1.35);
+                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
+                vec3 contactColor = dimFractalBase + litFractalSurface * clamp(litAmount, 0.0, 1.3);
 
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
@@ -591,7 +566,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             powerPreference: 'high-performance',
             alpha: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.25 : 2));
         renderer.setSize(w, h);
         rendererRef.current = renderer;
 
@@ -634,7 +609,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         if (!renderer || !scene) return;
 
         const generator = new SDFGeometryGenerator(renderer);
-        const rawGeometry = generator.generate(Math.pow(2, settings.res + 2), shader, settings.bounds);
+        const mobileRes = window.innerWidth < 768 ? Math.max(2, settings.res - 1) : settings.res;
+        const rawGeometry = generator.generate(Math.pow(2, mobileRes + 2), shader, settings.bounds);
         rawGeometry.computeVertexNormals();
 
         const geometry = rawGeometry.index ? rawGeometry.toNonIndexed() : rawGeometry;
@@ -886,7 +862,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     lastContactTabRef.current = currentTab;
                     contactSwitchProgressRef.current = 0.12;
                 }
-                contactSwitchProgressRef.current = Math.min(1.0, contactSwitchProgressRef.current + 0.022);
+                contactSwitchProgressRef.current = Math.min(1.0, contactSwitchProgressRef.current + 0.045);
 
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
                 chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
