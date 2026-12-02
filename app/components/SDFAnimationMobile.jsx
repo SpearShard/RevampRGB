@@ -157,8 +157,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         }
 
         // Fast letter distance for R, G, B without 20-step loops
-        float evalLetterDist(vec2 p, float active) {
-            if (active < 0.5) {
+        float evalLetterDist(vec2 p, float letterIdx) {
+            if (letterIdx < 0.5) {
                 // 'R': stem + top/mid bars + bowl curve + leg
                 float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
                 float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
@@ -167,7 +167,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 float bowl = (bp.x > -0.02) ? abs(length(bp * vec2(1.0, 1.15)) - 0.21) : 1.0;
                 float leg = dSeg(p, vec2(-0.02, 0.02), vec2(0.26, -0.40));
                 return min(min(min(stem, topBar), min(midBar, leg)), bowl) - 0.072;
-            } else if (active < 1.5) {
+            } else if (letterIdx < 1.5) {
                 // 'G': C-ring + inner bar + vertical drop
                 vec2 gp = p - vec2(0.02, 0.0);
                 float ang = atan(gp.y, gp.x);
@@ -567,6 +567,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
         renderer.setSize(w, h);
+        renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
 
         if (containerRef.current) {

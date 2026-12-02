@@ -11,6 +11,8 @@ interface LiquidGlassShaderProps {
   active?: boolean;
   /** Slightly deeper tint for high-contrast text routes (/about, /contact) */
   tinted?: boolean;
+  /** Suppress bottom rim for protruding top tab so it fuses seamlessly into the dock */
+  flatBottom?: boolean;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ const FRAG_SRC = /* glsl */ `
   uniform float uPointerX;     // 0..1
   uniform float uActive;       // 0..1
   uniform float uTinted;       // 0..1
+  uniform float uFlatBottom;   // 0 or 1
   uniform float uHasBackdrop;  // 0 or 1
   uniform sampler2D uBackdropTex;
 
@@ -45,21 +48,18 @@ const FRAG_SRC = /* glsl */ `
   }
 
   vec3 sampleEnv(vec2 dir, float pointerX) {
-    // Rich dark-mode studio environment dome so glass always has realistic reflections
-    float sky = smoothstep(-0.35, 0.85, dir.y);
-    vec3 topDome = mix(vec3(0.10, 0.12, 0.17), vec3(0.42, 0.48, 0.60), pow(sky, 1.6));
-    float horizon = exp(-abs(dir.y) * 5.5);
-    vec3 horizonBand = vec3(0.28, 0.34, 0.45) * horizon;
+    float sky = smoothstep(-0.3, 0.9, dir.y);
+    vec3 topDome = mix(vec3(0.14, 0.17, 0.23), vec3(0.72, 0.80, 0.94), pow(sky, 1.5));
+    float horizon = exp(-abs(dir.y) * 5.0);
+    vec3 horizonBand = vec3(0.45, 0.52, 0.65) * horizon;
 
-    // Subtle RGB studio bounce accents
-    float leftGlow = exp(-length(dir - vec2(-0.75, 0.25)) * 2.4);
-    float rightGlow = exp(-length(dir - vec2(0.75, -0.25)) * 2.4);
-    vec3 rgbBounce = vec3(0.32, 0.06, 0.10) * leftGlow + vec3(0.05, 0.18, 0.38) * rightGlow;
+    float leftGlow = exp(-length(dir - vec2(-0.75, 0.25)) * 2.3);
+    float rightGlow = exp(-length(dir - vec2(0.75, -0.25)) * 2.3);
+    vec3 rgbBounce = vec3(0.35, 0.08, 0.14) * leftGlow + vec3(0.08, 0.22, 0.48) * rightGlow;
 
-    // Finger-reactive specular reflection lobe
     float px = (pointerX - 0.5) * 1.6;
-    float pointerSpot = exp(-length(dir - vec2(px, 0.55)) * 3.2);
-    vec3 pointerGlow = vec3(0.55, 0.62, 0.74) * pointerSpot;
+    float pointerSpot = exp(-length(dir - vec2(px, 0.55)) * 2.8);
+    vec3 pointerGlow = vec3(0.75, 0.84, 0.96) * pointerSpot;
 
     return topDome + horizonBand + rgbBounce + pointerGlow;
   }
@@ -81,36 +81,33 @@ const FRAG_SRC = /* glsl */ `
   void main() {
     vec2 halfSize = uResolution * 0.5;
     vec2 localPos = (vUv - 0.5) * uResolution;
-    float d = sdRoundedBox(localPos, halfSize, uRadius);
+    // Extend box downward when flatBottom is enabled so bottom edge has no rim seam
+    vec2 boxPos = localPos - vec2(0.0, uFlatBottom * -14.0);
+    vec2 boxHalf = halfSize + vec2(0.0, uFlatBottom * 14.0);
+    float d = sdRoundedBox(boxPos, boxHalf, uRadius);
 
-    // Clip cleanly outside rounded capsule
-    float shapeAlpha = 1.0 - smoothstep(-1.2, 0.6, d);
+    float shapeAlpha = 1.0 - smoothstep(-1.1, 0.6, d);
     if (shapeAlpha <= 0.001) {
       discard;
     }
 
-    // Distance inward from outer glass edge (in CSS px)
     float edgeDist = max(0.0, -d);
-    float bezelWidth = 24.0;
+    float bezelWidth = 26.0;
     float rimT = clamp(1.0 - edgeDist / bezelWidth, 0.0, 1.0);
-    // Smooth convex optical lens profile
     float lensCurve = sin(rimT * 1.5707963);
 
-    // Outward 2D normal via finite differences
     float eps = 1.0;
     vec2 grad = vec2(
-      sdRoundedBox(localPos + vec2(eps, 0.0), halfSize, uRadius) - sdRoundedBox(localPos - vec2(eps, 0.0), halfSize, uRadius),
-      sdRoundedBox(localPos + vec2(0.0, eps), halfSize, uRadius) - sdRoundedBox(localPos - vec2(0.0, eps), halfSize, uRadius)
+      sdRoundedBox(boxPos + vec2(eps, 0.0), boxHalf, uRadius) - sdRoundedBox(boxPos - vec2(eps, 0.0), boxHalf, uRadius),
+      sdRoundedBox(boxPos + vec2(0.0, eps), boxHalf, uRadius) - sdRoundedBox(boxPos - vec2(0.0, eps), boxHalf, uRadius)
     );
     vec2 n2 = length(grad) > 0.0001 ? normalize(grad) : vec2(0.0);
 
-    // 3D surface normal of curved liquid glass lens
-    float nx = n2.x * lensCurve * 0.88;
-    float ny = n2.y * lensCurve * 0.88;
-    float nz = sqrt(max(0.04, 1.0 - nx * nx - ny * ny));
+    float nx = n2.x * lensCurve * 0.92;
+    float ny = n2.y * lensCurve * 0.92;
+    float nz = sqrt(max(0.03, 1.0 - nx * nx - ny * ny));
     vec3 N = normalize(vec3(nx, ny, nz));
 
-    // Screen UV behind this pixel (flip Y for DOM -> WebGL texture coords)
     vec2 pxInViewport = vec2(
       uDockRect.x + vUv.x * uDockRect.z,
       uDockRect.y + (1.0 - vUv.y) * uDockRect.w
@@ -120,57 +117,57 @@ const FRAG_SRC = /* glsl */ `
       1.0 - (pxInViewport.y / max(1.0, uViewport.y))
     );
 
-    // Snell's Law refraction with chromatic dispersion (R / G / B split)
+    // Snell's Law refraction + chromatic dispersion (R/G/B split at curved bevel)
     vec3 viewDir = vec3(0.0, 0.0, -1.0);
-    vec3 rDir = refract(viewDir, N, 1.0 / 1.44);
+    vec3 rDir = refract(viewDir, N, 1.0 / 1.40);
     vec3 gDir = refract(viewDir, N, 1.0 / 1.52);
-    vec3 bDir = refract(viewDir, N, 1.0 / 1.62);
+    vec3 bDir = refract(viewDir, N, 1.0 / 1.66);
 
-    float refractScale = 0.065 * (0.45 + 0.55 * rimT) * (1.0 + uActive * 0.25);
-    vec2 stepUv = vec2(4.0 / max(1.0, uViewport.x), 4.0 / max(1.0, uViewport.y));
+    float refractScale = 0.115 * (0.35 + 0.65 * rimT) * (1.0 + uActive * 0.28);
+    vec2 stepUv = vec2(4.5 / max(1.0, uViewport.x), 4.5 / max(1.0, uViewport.y));
 
     vec3 refractedBackdrop = vec3(0.0);
     if (uHasBackdrop > 0.5) {
       float rCol = sampleBackdropBlurred(baseScreenUv + rDir.xy * refractScale, stepUv).r;
       float gCol = sampleBackdropBlurred(baseScreenUv + gDir.xy * refractScale, stepUv).g;
       float bCol = sampleBackdropBlurred(baseScreenUv + bDir.xy * refractScale, stepUv).b;
-      refractedBackdrop = vec3(rCol, gCol, bCol) * 1.45;
+      refractedBackdrop = vec3(rCol, gCol, bCol) * 1.9;
     }
 
-    // Fresnel reflection & studio environment dome
-    float fresnel = pow(1.0 - max(N.z, 0.0), 2.8);
+    // Fresnel specular reflection
+    float fresnel = pow(1.0 - max(N.z, 0.0), 2.35);
     vec3 envRefl = sampleEnv(N.xy + vec2(0.0, 0.12), uPointerX);
 
-    // Directional Apple-style specular rim catchlights (top-left primary + bottom-right bounce)
-    vec2 keyLight = normalize(vec2(-0.55, 0.84));
-    vec2 fillLight = normalize(vec2(0.60, -0.80));
-    float topCatch = pow(max(0.0, dot(n2, keyLight)), 2.2) * smoothstep(5.5, 0.0, edgeDist);
-    float botCatch = pow(max(0.0, dot(n2, fillLight)), 2.8) * smoothstep(4.5, 0.0, edgeDist);
+    // Apple iOS 26 signature specular catchlights + inner bevel thickness
+    vec2 keyLight = normalize(vec2(-0.52, 0.85));
+    vec2 fillLight = normalize(vec2(0.58, -0.81));
+    float topCatch = pow(max(0.0, dot(n2, keyLight)), 2.0) * smoothstep(7.0, 0.0, edgeDist);
+    float botCatch = pow(max(0.0, dot(n2, fillLight)), 2.4) * smoothstep(6.0, 0.0, edgeDist);
 
-    // Razor-thin outer rim hairline + chromatic edge dispersion
-    float rimLine = smoothstep(2.2, 0.2, edgeDist);
+    float rimLine = smoothstep(2.0, 0.15, edgeDist);
+    float innerBevel = smoothstep(10.0, 1.5, edgeDist) * (1.0 - smoothstep(2.5, 0.5, edgeDist));
+
     vec3 chromaticRim = mix(
-      vec3(0.65, 0.86, 1.0),
-      vec3(1.0, 0.76, 0.90),
-      0.5 + 0.5 * sin(atan(n2.y, n2.x) * 2.0 + uTime * 0.6)
+      vec3(0.68, 0.90, 1.0),
+      vec3(1.0, 0.78, 0.92),
+      0.5 + 0.5 * sin(atan(n2.y, n2.x) * 2.0 + uTime * 0.7)
     );
-    vec3 rimColor = mix(vec3(1.0), chromaticRim, 0.35) * (0.28 + 0.72 * topCatch + 0.38 * botCatch) * rimLine;
+    vec3 rimColor = mix(vec3(1.0), chromaticRim, 0.32) * (0.38 + 0.92 * topCatch + 0.48 * botCatch) * rimLine;
 
-    // Top meniscus internal highlight + finger-tracked liquid sheen
-    float topMeniscus = exp(-max(0.0, (1.0 - vUv.y) * uResolution.y) * 0.14) * 0.26;
+    // Top meniscus + finger-tracked liquid light sweep
+    float topMeniscus = exp(-max(0.0, (1.0 - vUv.y) * uResolution.y) * 0.12) * 0.34;
     float fingerDist = abs(vUv.x - uPointerX);
-    float fingerSheen = exp(-fingerDist * fingerDist * 14.0) * (0.14 + uActive * 0.20) * smoothstep(0.0, 0.85, vUv.y);
+    float fingerSheen = exp(-fingerDist * fingerDist * 11.0) * (0.18 + uActive * 0.24) * smoothstep(0.0, 0.85, vUv.y);
 
-    // Combine optical glass body + refracted backdrop + specular highlights
-    vec3 glassTint = mix(vec3(0.06, 0.07, 0.10), vec3(0.04, 0.05, 0.08), uTinted);
-    vec3 color = mix(glassTint, refractedBackdrop, 0.72 * uHasBackdrop);
-    color += envRefl * (0.16 + 0.68 * fresnel);
-    color += rimColor * 1.15;
-    color += vec3(0.92, 0.96, 1.0) * (topMeniscus + fingerSheen);
+    // Keep glass luminous and clear rather than murky dark
+    vec3 glassTint = mix(vec3(0.11, 0.13, 0.17), vec3(0.05, 0.06, 0.09), uTinted);
+    vec3 color = mix(glassTint, refractedBackdrop, 0.82 * uHasBackdrop);
+    color += envRefl * (0.18 + 0.82 * fresnel + 0.22 * innerBevel);
+    color += rimColor * 1.28;
+    color += vec3(0.95, 0.98, 1.0) * (topMeniscus + fingerSheen);
 
-    // Alpha: translucent center so CSS backdrop-filter blurs DOM behind, denser glossy rim
-    float baseAlpha = mix(0.28, 0.44, uTinted);
-    float alpha = clamp(baseAlpha + fresnel * 0.48 + rimLine * 0.38 + (topMeniscus + fingerSheen) * 0.45, 0.0, 0.94);
+    float baseAlpha = mix(0.16, 0.28, uTinted);
+    float alpha = clamp(baseAlpha + fresnel * 0.52 + rimLine * 0.45 + (topMeniscus + fingerSheen) * 0.42, 0.0, 0.95);
 
     gl_FragColor = vec4(color * shapeAlpha, alpha * shapeAlpha);
   }
@@ -193,14 +190,15 @@ export default function LiquidGlassShader({
   pointerX = 0.5,
   active = false,
   tinted = false,
+  flatBottom = false,
   className = "",
 }: LiquidGlassShaderProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef({ radius, pointerX, active, tinted });
+  const stateRef = useRef({ radius, pointerX, active, tinted, flatBottom });
 
   useEffect(() => {
-    stateRef.current = { radius, pointerX, active, tinted };
-  }, [radius, pointerX, active, tinted]);
+    stateRef.current = { radius, pointerX, active, tinted, flatBottom };
+  }, [radius, pointerX, active, tinted, flatBottom]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -261,6 +259,7 @@ export default function LiquidGlassShader({
     const uPointerX = gl.getUniformLocation(prog, "uPointerX");
     const uActive = gl.getUniformLocation(prog, "uActive");
     const uTinted = gl.getUniformLocation(prog, "uTinted");
+    const uFlatBottom = gl.getUniformLocation(prog, "uFlatBottom");
     const uHasBackdrop = gl.getUniformLocation(prog, "uHasBackdrop");
     const uBackdropTex = gl.getUniformLocation(prog, "uBackdropTex");
 
@@ -315,6 +314,7 @@ export default function LiquidGlassShader({
       gl.uniform1f(uPointerX, smoothPointer);
       gl.uniform1f(uActive, smoothActive);
       gl.uniform1f(uTinted, s.tinted ? 1 : 0);
+      gl.uniform1f(uFlatBottom, s.flatBottom ? 1 : 0);
       gl.uniform1f(uHasBackdrop, hasBackdrop);
       gl.uniform1i(uBackdropTex, 0);
 
