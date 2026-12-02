@@ -31,10 +31,10 @@ uniform float uShadow;          // soft drop shadow opacity
 
 #define BLUR_TAPS 12
 
-vec3 bg(vec2 px) {
+vec4 bg(vec2 px) {
   vec2 uv = px / uResolution;
   uv.y = mix(uv.y, 1.0 - uv.y, uFlipBg);
-  return texture(uBackground, uv).rgb;
+  return texture(uBackground, uv);
 }
 
 // signed distance to a rounded rectangle (negative inside)
@@ -58,23 +58,25 @@ float ign(vec2 p) {
 }
 
 // Background through the glass: per-channel displacement (dispersion) + scatter blur.
-vec3 glassSample(vec2 px, vec2 disp) {
+vec4 glassSample(vec2 px, vec2 disp) {
   vec2 dR = disp * (1.0 + uDispersion);
   vec2 dG = disp;
   vec2 dB = disp * (1.0 - uDispersion);
 
   if (uBlur < 0.4) {
-    return vec3(bg(px + dR).r, bg(px + dG).g, bg(px + dB).b);
+    vec4 gS = bg(px + dG);
+    return vec4(bg(px + dR).r, gS.g, bg(px + dB).b, gS.a);
   }
 
   float rot = ign(gl_FragCoord.xy) * 6.2831853;
-  vec3 acc = vec3(0.0);
+  vec4 acc = vec4(0.0);
   for (int i = 0; i < BLUR_TAPS; i++) {
     float fi = float(i) + 0.5;
     float rr = sqrt(fi / float(BLUR_TAPS));
     float a  = fi * 2.39996323 + rot;            // golden-angle (Vogel) disk
     vec2 o = vec2(cos(a), sin(a)) * rr * uBlur;
-    acc += vec3(bg(px + dR + o).r, bg(px + dG + o).g, bg(px + dB + o).b);
+    vec4 gS = bg(px + dG + o);
+    acc += vec4(bg(px + dR + o).r, gS.g, bg(px + dB + o).b, gS.a);
   }
   return acc / float(BLUR_TAPS);
 }
@@ -122,7 +124,9 @@ void main() {
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);         // sideways travel per unit depth
   vec2 disp = lateral * uThickness - p * uMagnify; // inward at the rim, optional centre zoom
 
-  vec3 col = glassSample(px, disp);
+  vec4 sampled = glassSample(px, disp);
+  vec3 col = sampled.rgb;
+  float bgA = clamp(sampled.a, 0.0, 1.0);
 
   // ---- body: saturation + tint -------------------------------------------
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -142,9 +146,10 @@ void main() {
   float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * uSpecular;
   col += spec;
 
-  // ---- composite (straight alpha) -----------------------------------------
-  float a = mask + shA * (1.0 - mask);
-  fragColor = vec4(col * mask / max(a, 1e-4), a);
+  // ---- composite (straight alpha; translucent where backdrop is empty) ----
+  float glassAlpha = mix(clamp(0.18 + uTintAmount * 1.1 + fres * 0.75 + spec * 0.9, 0.0, 0.96), 1.0, bgA);
+  float a = glassAlpha * mask + shA * (1.0 - mask);
+  fragColor = vec4(col * glassAlpha * mask / max(a, 1e-4), a);
 }
 `;
 

@@ -296,13 +296,18 @@ export default function Navbar() {
         }
         const er = enterBtnRef.current.getBoundingClientRect();
         if (er.width > 4 && er.height > 4) {
+          if (enterCanvas) {
+            const pt = (nx: number, ny: number) =>
+              `${(er.left + (nx / 92) * er.width).toFixed(1)}px ${(er.top + (ny / 110) * er.height).toFixed(1)}px`;
+            enterCanvas.style.clipPath = `polygon(${pt(38, 6)}, ${pt(44, 0)}, ${pt(86, 0)}, ${pt(92, 6)}, ${pt(92, 104)}, ${pt(86, 110)}, ${pt(6, 110)}, ${pt(0, 104)}, ${pt(0, 54)}, ${pt(6, 48)}, ${pt(34, 48)}, ${pt(38, 42)})`;
+          }
           enterLg.draw([
             {
               x: er.left + er.width * 0.5,
               y: er.top + er.height * 0.5,
               width: er.width,
               height: er.height,
-              radius: 16,
+              radius: 14,
               bezel: 22,
               thickness: 44,
               ior: 1.5,
@@ -620,26 +625,33 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Desktop WebGL2 Apple Liquid Glass canvas for bottom notch */}
+      {/* Desktop WebGL2 Apple Liquid Glass canvases (dock + Enter key) */}
       {isDesktop && (
-        <canvas
-          ref={desktopGlassCanvasRef}
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 hidden md:block h-full w-full"
-        />
+        <>
+          <canvas
+            ref={desktopGlassCanvasRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-40 hidden md:block h-full w-full"
+          />
+          <canvas
+            ref={enterGlassCanvasRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-40 hidden sm:block h-full w-full"
+          />
+        </>
       )}
 
-      {/* Bottom Notch Navigation (Liquid Glass + cursor-tracked RGB aura) */}
+      {/* Bottom Liquid Glass Dock Navigation (matching MobileDock + cursor-tracked RGB aura) */}
       {isDesktop && (
         <div
           ref={dockShellRef}
-          className="hidden md:block fixed bottom-0 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
+          className="hidden md:block fixed bottom-5 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
         >
           <div
             ref={dockRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 pt-3 pb-[max(0.7rem,env(safe-area-inset-bottom))] rounded-t-[26px] sm:rounded-t-[30px] overflow-hidden transition-[padding] duration-300 ease-out hover:pt-4"
+            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-[28px] backdrop-blur-2xl backdrop-saturate-150 overflow-hidden transition-transform duration-300 ease-out hover:scale-[1.015]"
           >
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
             <div
@@ -701,15 +713,9 @@ export default function Navbar() {
           >
             <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.65)]">
               <div
-                className="pointer-events-none absolute inset-0"
+                className="pointer-events-none absolute inset-0 backdrop-blur-2xl backdrop-saturate-150"
                 style={{ clipPath: 'url(#btnClip)' }}
-              >
-                <canvas
-                  ref={enterGlassCanvasRef}
-                  aria-hidden="true"
-                  className="pointer-events-none fixed inset-0 h-screen w-screen"
-                />
-              </div>
+              />
 
               <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 w-full h-full overflow-visible">
                 <defs>
