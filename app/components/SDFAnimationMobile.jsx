@@ -563,7 +563,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const renderer = new WebGLRenderer({
             antialias: true,
             powerPreference: 'high-performance',
-            alpha: true
+            alpha: true,
+            preserveDrawingBuffer: true
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
         renderer.setSize(w, h);
