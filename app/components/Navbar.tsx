@@ -120,6 +120,104 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
+    if (isDesktop || typeof window === 'undefined') return;
+    const canvas = mobileGlassCanvasRef.current;
+    if (!canvas) return;
+
+    let lg: LiquidGlassGL | null = null;
+    try {
+      lg = new LiquidGlassGL(canvas);
+    } catch {
+      return;
+    }
+
+    let rafId = 0;
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!lg) return;
+
+      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+
+      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
+        try {
+          lg.setBackground(fractalCanvas);
+        } catch {
+          // ignore transient resize frame
+        }
+      }
+
+      const shapes: LiquidGlassShape[] = [];
+      const btnEl = mobileMenuBtnRef.current;
+      const panelEl = mobileMenuPanelRef.current;
+
+      if (btnEl) {
+        const btnOpacity = parseFloat(getComputedStyle(btnEl).opacity || '0');
+        if (btnOpacity > 0.05) {
+          const br = btnEl.getBoundingClientRect();
+          if (br.width > 4 && br.height > 4) {
+            shapes.push({
+              x: br.left + br.width * 0.5,
+              y: br.top + br.height * 0.5,
+              width: br.width,
+              height: br.height,
+              radius: 13,
+              bezel: 14,
+              thickness: 28,
+              ior: 1.5,
+              dispersion: 0.055,
+              blur: 1.5,
+              tint: [1, 1, 1],
+              tintAmount: 0.06,
+              saturation: 1.25,
+              specular: 0.85,
+              fresnel: 0.24,
+              lightAngle: 135,
+              shadow: 0.22,
+            });
+          }
+        }
+      }
+
+      if (panelEl) {
+        const panelOpacity = parseFloat(getComputedStyle(panelEl).opacity || '0');
+        if (panelOpacity > 0.05) {
+          const pr = panelEl.getBoundingClientRect();
+          if (pr.width > 4 && pr.height > 4) {
+            shapes.push({
+              x: pr.left + pr.width * 0.5,
+              y: pr.top + pr.height * 0.5,
+              width: pr.width,
+              height: pr.height,
+              radius: 20,
+              bezel: 24,
+              thickness: 44,
+              ior: 1.5,
+              dispersion: 0.055,
+              blur: 1.6,
+              tint: [0.06, 0.07, 0.11],
+              tintAmount: 0.22,
+              saturation: 1.25,
+              specular: 0.85,
+              fresnel: 0.24,
+              lightAngle: 135,
+              shadow: 0.28,
+            });
+          }
+        }
+      }
+
+      lg.draw(shapes);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lg?.dispose();
+    };
+  }, [isDesktop]);
+
+  useEffect(() => {
     if (!mobileMenuOpen) return;
 
     const handlePointerDown = (e: PointerEvent) => {
@@ -339,11 +437,12 @@ export default function Navbar() {
       <div ref={mobileMenuRef} className="fixed top-2.5 right-4 z-50 select-none sm:hidden">
 
         <button
+          ref={mobileMenuBtnRef}
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-expanded={mobileMenuOpen}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] border border-white/[0.22] bg-white/[0.07] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-1px_0_rgba(255,255,255,0.08),0_12px_32px_rgba(0,0,0,0.65)] transition-all duration-300 active:scale-95 ${
+          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-transparent transition-all duration-300 active:scale-95 ${
             mobileMenuOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
           }`}
         >
@@ -355,7 +454,8 @@ export default function Navbar() {
         </button>
 
         <div
-          className={`origin-top-right overflow-hidden rounded-[20px] border border-white/[0.22] bg-white/[0.07] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-1px_0_rgba(255,255,255,0.08),0_20px_50px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out ${
+          ref={mobileMenuPanelRef}
+          className={`origin-top-right overflow-hidden rounded-[20px] bg-transparent transition-all duration-300 ease-out ${
             mobileMenuOpen
               ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100'
               : 'pointer-events-none -mt-10 w-[212px] scale-75 opacity-0'
