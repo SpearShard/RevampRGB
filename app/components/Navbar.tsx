@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
+import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
 
 interface NavLink {
   label: string;
@@ -34,6 +35,9 @@ export default function Navbar() {
   }, []);
 
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const logoShellRef = useRef<HTMLElement>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
@@ -321,6 +325,15 @@ export default function Navbar() {
           <Image src="/logo.svg" alt="Logo" fill priority className="object-contain object-left" />
         </Link>
       </header>
+
+      {/* Mobile Top-Right WebGL2 Liquid Glass Canvas */}
+      {!isDesktop && (
+        <canvas
+          ref={mobileGlassCanvasRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[49] h-full w-full sm:hidden"
+        />
+      )}
 
       {/* Mobile Top-Right Expanding Hamburger Menu */}
       <div ref={mobileMenuRef} className="fixed top-2.5 right-4 z-50 select-none sm:hidden">
