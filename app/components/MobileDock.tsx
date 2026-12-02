@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import projectsData from "../data/projects.json";
 import { projectSlug } from "../utils/projectSlugs";
-import LiquidGlassShader from "./LiquidGlassShader";
+import { LiquidGlassGL, type LiquidGlassShape } from "../utils/liquid-glass";
 
 type ProjectItem = { title: string; dir: string; cover: string };
 type Category = { title: string; projects: ProjectItem[] };
@@ -41,6 +41,8 @@ export default function MobileDock() {
   const [overrideMode, setOverrideMode] = useState<DockMode | null>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
   const glassCapsuleRef = useRef<HTMLDivElement>(null);
+  const tabGlassRef = useRef<HTMLDivElement>(null);
+  const glassCanvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setOverrideMode(null));
@@ -90,7 +92,7 @@ export default function MobileDock() {
   const [contactIndex, setContactIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [isInteracting, setIsInteracting] = useState(false);
-  const [pointerNormX, setPointerNormX] = useState(0.5);
+  const pointerNormXRef = useRef(0.5);
 
   const rulerRef = useRef<HTMLDivElement>(null);
   const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -168,6 +170,108 @@ export default function MobileDock() {
 
   const [displayedTitle, setDisplayedTitle] = useState(activeItemText);
   const prevTitleRef = useRef(activeItemText);
+
+  // WebGL2 Apple Liquid Glass renderer
+  useEffect(() => {
+    const canvas = glassCanvasRef.current;
+    if (!canvas || mode === "hidden" || typeof window === "undefined" || window.innerWidth >= 640) {
+      return;
+    }
+
+    let lg: LiquidGlassGL | null = null;
+    try {
+      lg = new LiquidGlassGL(canvas);
+    } catch {
+      return;
+    }
+
+    let rafId = 0;
+    let smoothPointer = pointerNormXRef.current;
+    const isTinted = mode === "about" || mode === "contact";
+    const showTab = mode === "project" || mode === "contact";
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!lg) return;
+
+      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+
+      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
+        try {
+          lg.setBackground(fractalCanvas);
+        } catch {
+          // ignore transient resize frame
+        }
+      }
+
+      smoothPointer += (pointerNormXRef.current - smoothPointer) * 0.14;
+      const lightAngle = 135 + (smoothPointer - 0.5) * 36;
+
+      const shapes: LiquidGlassShape[] = [];
+
+      if (showTab && tabGlassRef.current) {
+        const tr = tabGlassRef.current.getBoundingClientRect();
+        if (tr.width > 4 && tr.height > 4) {
+          shapes.push({
+            x: tr.left + tr.width * 0.5,
+            y: tr.top + tr.height * 0.5,
+            width: tr.width,
+            height: tr.height,
+            radius: 22,
+            bezel: 22,
+            thickness: 42,
+            ior: 1.5,
+            dispersion: 0.055,
+            blur: 1.5,
+            tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
+            tintAmount: isTinted ? 0.28 : 0.06,
+            saturation: 1.25,
+            specular: 0.85,
+            fresnel: 0.24,
+            lightAngle,
+            shadow: 0.2,
+          });
+        }
+      }
+
+      if (glassCapsuleRef.current) {
+        const r = glassCapsuleRef.current.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) {
+          shapes.push({
+            x: r.left + r.width * 0.5,
+            y: r.top + r.height * 0.5,
+            width: r.width,
+            height: r.height,
+            radius: 26,
+            bezel: 28,
+            thickness: 52,
+            ior: 1.5,
+            dispersion: 0.055,
+            blur: 1.5,
+            tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
+            tintAmount: isTinted ? 0.28 : 0.06,
+            saturation: 1.25,
+            specular: 0.85,
+            fresnel: 0.24,
+            lightAngle,
+            shadow: 0.24,
+          });
+        }
+      }
+
+      if (shapes.length > 0) {
+        lg.draw(shapes);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lg?.dispose();
+    };
+  }, [mode]);
 
   // Blurry reveal for top-left category/eyebrow title
   useEffect(() => {
@@ -368,8 +472,7 @@ export default function MobileDock() {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const norm = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setPointerNormX(norm);
+    pointerNormXRef.current = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   }, []);
 
   const handleRulerScroll = () => {
@@ -442,7 +545,6 @@ export default function MobileDock() {
 
   const isVisible = mode !== "hidden";
   const hasProtrusion = mode === "project" || mode === "contact";
-  const isTinted = mode === "about" || mode === "contact";
   const activeProjectEntry = entries[projectIndex] ?? entries[0];
 
   return (
@@ -452,36 +554,31 @@ export default function MobileDock() {
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
+      {/* Full-viewport WebGL2 Apple Liquid Glass canvas */}
+      <canvas
+        ref={glassCanvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      />
+
       <div
         ref={dockShellRef}
-        className={`relative flex w-full max-w-[356px] flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 flex w-full max-w-[356px] flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isInteracting ? "scale-[1.015]" : "scale-100"
         }`}
       >
-        {/* Morphing Top-Middle Protruding Tab (Projects preview <-> Contact card <-> Collapsed on About) */}
+        {/* Morphing Top-Middle Protruding Tab */}
         <div
           className={`relative z-20 flex items-end justify-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             hasProtrusion ? "max-h-[140px] opacity-100" : "max-h-0 opacity-0"
           }`}
         >
-          {/* Left Concave Fillet */}
           <div
-            aria-hidden="true"
-            className="apple-liquid-glass--fillet pointer-events-none h-[14px] w-[14px] shrink-0 [mask-image:radial-gradient(circle_at_0_0,transparent_13.5px,black_14px)]"
-          />
-
-          <div
-            className={`apple-liquid-glass relative overflow-hidden rounded-t-[22px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            ref={tabGlassRef}
+            className={`relative overflow-hidden rounded-t-[22px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               mode === "contact" ? "w-[228px] p-1.5 pb-1" : "w-[168px] p-1.5 pb-1"
             }`}
           >
-            <LiquidGlassShader
-              radius={22}
-              pointerX={pointerNormX}
-              active={isInteracting}
-              tinted={isTinted}
-            />
-
             <div className="relative z-10">
               {mode === "project" && activeProjectEntry && (
                 <button
@@ -567,27 +664,14 @@ export default function MobileDock() {
               )}
             </div>
           </div>
-
-          {/* Right Concave Fillet */}
-          <div
-            aria-hidden="true"
-            className="apple-liquid-glass--fillet pointer-events-none h-[14px] w-[14px] shrink-0 [mask-image:radial-gradient(circle_at_100%_0,transparent_13.5px,black_14px)]"
-          />
         </div>
 
-        {/* Bottom WebGL Apple 2025 Liquid Glass Capsule Dock */}
+        {/* Bottom WebGL2 Apple Liquid Glass Capsule Dock */}
         <div
           ref={glassCapsuleRef}
           onPointerMove={(e) => updateSpecularPointer(e.clientX)}
-          className="apple-liquid-glass pointer-events-auto relative w-full overflow-hidden rounded-[26px] pb-3 pt-2.5"
+          className="pointer-events-auto relative w-full overflow-hidden rounded-[26px] pb-3 pt-2.5"
         >
-          <LiquidGlassShader
-            radius={26}
-            pointerX={pointerNormX}
-            active={isInteracting}
-            tinted={isTinted}
-          />
-
           {/* Top-Left Category/Context Title (Blurry Reveal) + Counter */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-4">
             <div
