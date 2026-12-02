@@ -575,7 +575,7 @@ export default function MobileDock() {
         >
           <div
             ref={tabGlassRef}
-            className={`relative overflow-hidden rounded-t-[22px] bg-white/[0.04] backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`relative overflow-hidden rounded-t-[22px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               mode === "contact" ? "w-[228px] p-1.5 pb-1" : "w-[168px] p-1.5 pb-1"
             }`}
           >
@@ -670,7 +670,7 @@ export default function MobileDock() {
         <div
           ref={glassCapsuleRef}
           onPointerMove={(e) => updateSpecularPointer(e.clientX)}
-          className="pointer-events-auto relative w-full overflow-hidden rounded-[26px] bg-white/[0.04] backdrop-blur-xl backdrop-saturate-150 pb-3 pt-2.5"
+          className="pointer-events-auto relative w-full overflow-hidden rounded-[26px] pb-3 pt-2.5"
         >
           {/* Top-Left Category/Context Title (Blurry Reveal) + Counter */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-4">

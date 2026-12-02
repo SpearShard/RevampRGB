@@ -195,8 +195,8 @@ export default function Navbar() {
               ior: 1.5,
               dispersion: 0.055,
               blur: 1.6,
-              tint: [0.06, 0.07, 0.11],
-              tintAmount: 0.22,
+              tint: [1, 1, 1],
+              tintAmount: 0.06,
               saturation: 1.25,
               specular: 0.85,
               fresnel: 0.24,
@@ -442,7 +442,7 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-expanded={mobileMenuOpen}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-white/[0.04] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 active:scale-95 ${
+          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-transparent transition-all duration-300 active:scale-95 ${
             mobileMenuOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
           }`}
         >
@@ -455,7 +455,7 @@ export default function Navbar() {
 
         <div
           ref={mobileMenuPanelRef}
-          className={`origin-top-right overflow-hidden rounded-[20px] bg-white/[0.05] backdrop-blur-xl backdrop-saturate-150 transition-all duration-300 ease-out ${
+          className={`origin-top-right overflow-hidden rounded-[20px] bg-transparent transition-all duration-300 ease-out ${
             mobileMenuOpen
               ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100'
               : 'pointer-events-none -mt-10 w-[212px] scale-75 opacity-0'
