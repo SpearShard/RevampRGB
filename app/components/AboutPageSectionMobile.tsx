@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LiquidGlassGL } from "../utils/liquid-glass";
 
 const pillars = [
   { number: "01", title: "Material Experiments", text: "We explore the character of materials, testing their limits and discovering new ways to shape spaces, objects, and experiences.", icon: "/icons/material.svg", color: "#ff2433" },
@@ -11,6 +12,8 @@ const pillars = [
 
 export default function AboutPageSection() {
   const [mobileIndex, setMobileIndex] = useState(0);
+  const glassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const cardGlassRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onAboutSelect = (event: Event) => {
@@ -23,8 +26,80 @@ export default function AboutPageSection() {
     return () => window.removeEventListener("rgb:about-select", onAboutSelect);
   }, []);
 
+  useEffect(() => {
+    const canvas = glassCanvasRef.current;
+    if (!canvas || typeof window === "undefined" || window.innerWidth >= 640) {
+      return;
+    }
+
+    let lg: LiquidGlassGL | null = null;
+    try {
+      lg = new LiquidGlassGL(canvas);
+    } catch {
+      return;
+    }
+
+    let rafId = 0;
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!lg) return;
+
+      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+
+      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
+        try {
+          lg.setBackground(fractalCanvas);
+        } catch {
+          // ignore transient resize frame
+        }
+      }
+
+      const cardEl = cardGlassRef.current;
+      if (cardEl) {
+        const r = cardEl.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) {
+          lg.draw([
+            {
+              x: r.left + r.width * 0.5,
+              y: r.top + r.height * 0.5,
+              width: r.width,
+              height: r.height,
+              radius: 24,
+              bezel: 26,
+              thickness: 48,
+              ior: 1.5,
+              dispersion: 0.055,
+              blur: 1.5,
+              tint: [0.06, 0.07, 0.11],
+              tintAmount: 0.28,
+              saturation: 1.25,
+              specular: 0.85,
+              fresnel: 0.24,
+              lightAngle: 135,
+              shadow: 0.24,
+            },
+          ]);
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lg?.dispose();
+    };
+  }, []);
+
   return (
     <main className="pointer-events-none relative z-10 flex h-[100svh] min-h-[560px] w-full flex-col justify-between overflow-hidden bg-transparent pb-36 text-white sm:hidden">
+      <canvas
+        ref={glassCanvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10 h-full w-full"
+      />
+
       <header className="relative z-20 px-5 pt-20">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
           About RGB
@@ -36,7 +111,10 @@ export default function AboutPageSection() {
 
       {/* Centered Sliding Card Window (Tri-Axis Gyroscope fractal orbits around it) */}
       <div className="pointer-events-none relative z-20 flex flex-1 items-center justify-center px-6">
-        <div className="pointer-events-auto w-[268px] overflow-hidden rounded-[24px] bg-[#0c0d13]/85 shadow-[0_24px_56px_rgba(0,0,0,0.8)] backdrop-blur-xl backdrop-saturate-150">
+        <div
+          ref={cardGlassRef}
+          className="pointer-events-auto relative w-[268px] overflow-hidden rounded-[24px]"
+        >
           <div
             className="flex w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
             style={{ transform: `translate3d(-${mobileIndex * 100}%, 0, 0)` }}

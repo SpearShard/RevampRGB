@@ -471,6 +471,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.setSize(w, h);
+        renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
 
         if (containerRef.current) {

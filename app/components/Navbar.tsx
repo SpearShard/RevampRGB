@@ -36,6 +36,9 @@ export default function Navbar() {
 
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const mobileGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const desktopGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const enterGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const desktopPointerNormXRef = useRef(0.5);
   const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -218,6 +221,115 @@ export default function Navbar() {
   }, [isDesktop]);
 
   useEffect(() => {
+    if (!isDesktop || typeof window === 'undefined') return;
+    const dockCanvas = desktopGlassCanvasRef.current;
+    const enterCanvas = enterGlassCanvasRef.current;
+    if (!dockCanvas && !enterCanvas) return;
+
+    let dockLg: LiquidGlassGL | null = null;
+    let enterLg: LiquidGlassGL | null = null;
+    try {
+      if (dockCanvas) dockLg = new LiquidGlassGL(dockCanvas);
+      if (enterCanvas) enterLg = new LiquidGlassGL(enterCanvas);
+    } catch {
+      return;
+    }
+
+    let rafId = 0;
+    let smoothPointer = desktopPointerNormXRef.current;
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      const hasFractal = Boolean(fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0);
+
+      smoothPointer += (desktopPointerNormXRef.current - smoothPointer) * 0.14;
+      const lightAngle = 135 + (smoothPointer - 0.5) * 36;
+
+      if (dockLg && dockRef.current) {
+        dockLg.resize(w, h, dpr);
+        if (hasFractal && fractalCanvas) {
+          try {
+            dockLg.setBackground(fractalCanvas);
+          } catch {
+            // ignore transient resize frame
+          }
+        }
+        const dr = dockRef.current.getBoundingClientRect();
+        if (dr.width > 4 && dr.height > 4) {
+          dockLg.draw([
+            {
+              x: dr.left + dr.width * 0.5,
+              y: dr.top + dr.height * 0.5,
+              width: dr.width,
+              height: dr.height,
+              radius: 30,
+              bezel: 28,
+              thickness: 50,
+              ior: 1.5,
+              dispersion: 0.055,
+              blur: 1.5,
+              tint: [1, 1, 1],
+              tintAmount: 0.06,
+              saturation: 1.25,
+              specular: 0.85,
+              fresnel: 0.24,
+              lightAngle,
+              shadow: 0.24,
+            },
+          ]);
+        }
+      }
+
+      if (enterLg && enterBtnRef.current) {
+        enterLg.resize(w, h, dpr);
+        if (hasFractal && fractalCanvas) {
+          try {
+            enterLg.setBackground(fractalCanvas);
+          } catch {
+            // ignore transient resize frame
+          }
+        }
+        const er = enterBtnRef.current.getBoundingClientRect();
+        if (er.width > 4 && er.height > 4) {
+          enterLg.draw([
+            {
+              x: er.left + er.width * 0.5,
+              y: er.top + er.height * 0.5,
+              width: er.width,
+              height: er.height,
+              radius: 16,
+              bezel: 22,
+              thickness: 44,
+              ior: 1.5,
+              dispersion: 0.055,
+              blur: 1.5,
+              tint: [1, 1, 1],
+              tintAmount: 0.08,
+              saturation: 1.25,
+              specular: 0.9,
+              fresnel: 0.26,
+              lightAngle: 135,
+              shadow: 0.24,
+            },
+          ]);
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      dockLg?.dispose();
+      enterLg?.dispose();
+    };
+  }, [isDesktop]);
+
+  useEffect(() => {
     if (!mobileMenuOpen) return;
 
     const handlePointerDown = (e: PointerEvent) => {
@@ -289,6 +401,9 @@ export default function Navbar() {
     const rect = dockRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+    if (rect.width > 0) {
+      desktopPointerNormXRef.current = Math.max(0, Math.min(1, x / rect.width));
+    }
 
     if (auraRef.current) {
       gsap.to(auraRef.current, {
@@ -505,18 +620,26 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Bottom Notch Navigation (from cms-migration + contained WebGL aurora) */}
+      {/* Desktop WebGL2 Apple Liquid Glass canvas for bottom notch */}
+      {isDesktop && (
+        <canvas
+          ref={desktopGlassCanvasRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 hidden md:block h-full w-full"
+        />
+      )}
+
+      {/* Bottom Notch Navigation (Liquid Glass + cursor-tracked RGB aura) */}
       {isDesktop && (
         <div
           ref={dockShellRef}
           className="hidden md:block fixed bottom-0 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
         >
-          <div className="pointer-events-none absolute -inset-x-8 -top-8 h-20 rounded-full bg-gradient-to-r from-red-500/30 via-emerald-500/30 to-blue-500/30 opacity-40 blur-2xl" />
           <div
             ref={dockRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 pt-3 pb-[max(0.7rem,env(safe-area-inset-bottom))] bg-[#08080c]/95 backdrop-blur-3xl rounded-t-[26px] sm:rounded-t-[30px] border border-b-0 border-white/[0.16] shadow-[0_-12px_45px_rgba(0,0,0,0.38)] overflow-hidden transition-[padding,background-color] duration-300 ease-out hover:bg-[#0b0b10]/[0.98] hover:pt-4"
+            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 pt-3 pb-[max(0.7rem,env(safe-area-inset-bottom))] rounded-t-[26px] sm:rounded-t-[30px] overflow-hidden transition-[padding] duration-300 ease-out hover:pt-4"
           >
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
             <div
@@ -576,35 +699,33 @@ export default function Navbar() {
             aria-label="Enter action"
             className="relative cursor-pointer group focus:outline-none origin-center"
           >
-            <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.85)]">
-              <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full overflow-visible">
+            <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.65)]">
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ clipPath: 'url(#btnClip)' }}
+              >
+                <canvas
+                  ref={enterGlassCanvasRef}
+                  aria-hidden="true"
+                  className="pointer-events-none fixed inset-0 h-screen w-screen"
+                />
+              </div>
+
+              <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 w-full h-full overflow-visible">
                 <defs>
                   <clipPath id="btnClip" clipPathUnits="userSpaceOnUse">
                     <path d={isoPathD} />
                   </clipPath>
                 </defs>
 
-                <path d={isoPathD} className="fill-[#08080c]/90" />
-
-                <g clipPath="url(#btnClip)">
-                  <rect
-                    x="0"
-                    y="0"
-                    width="92"
-                    height="110"
-                    fill="#ffffff"
-                    className="opacity-100 group-hover:opacity-0 transition-opacity duration-500 ease-out"
-                  />
-                </g>
-
                 <path
                   d={isoPathD}
-                  className="stroke-black/20 group-hover:stroke-white/40 transition-colors duration-300"
+                  className="stroke-white/30 group-hover:stroke-white/60 transition-colors duration-300"
                   strokeWidth="1.5"
                 />
               </svg>
 
-              <div className="absolute bottom-2.5 left-2.5 sm:bottom-3.5 sm:left-3.5 flex items-center gap-1.5 pointer-events-none z-10">
+              <div className="absolute bottom-2.5 left-2.5 sm:bottom-3.5 sm:left-3.5 flex items-center gap-1.5 pointer-events-none z-20">
                 <svg
                   width="15"
                   height="15"
@@ -614,12 +735,12 @@ export default function Navbar() {
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="text-black group-hover:text-white transition-colors duration-500"
+                  className="text-white/90 group-hover:text-white transition-colors duration-300"
                 >
                   <path d="M20 4v9a2 2 0 0 1-2 2H5" />
                   <path d="M9 18l-4-4 4-4" />
                 </svg>
-                <span className="text-[10px] sm:text-[11px] font-mono tracking-wider font-bold text-black group-hover:text-white transition-colors duration-500">
+                <span className="text-[10px] sm:text-[11px] font-mono tracking-wider font-bold text-white/90 group-hover:text-white transition-colors duration-300">
                   Enter
                 </span>
               </div>

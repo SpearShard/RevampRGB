@@ -28,6 +28,28 @@ const RGB_ACCENTS = [
     { vec: new Vector3(0.0, 0.337, 0.902), hex: '#0056e6' },  // Blue
 ];
 
+// 12-point 3D stroke targets per letter (R, G, B) in mobile group-local coordinates
+const CONTACT_LETTERS = [
+    // 'R'
+    [
+        [-0.30,  0.50,  0.04], [-0.30,  0.26,  0.00], [-0.30,  0.02, -0.02], [-0.30, -0.24,  0.02],
+        [-0.06,  0.50,  0.06], [ 0.18,  0.46,  0.03], [ 0.26,  0.28, -0.02], [ 0.14,  0.11,  0.04],
+        [-0.08,  0.11,  0.02], [ 0.04, -0.02,  0.05], [ 0.16, -0.14,  0.00], [ 0.28, -0.26, -0.03],
+    ],
+    // 'G'
+    [
+        [ 0.24,  0.38,  0.03], [ 0.06,  0.50,  0.05], [-0.18,  0.44,  0.01], [-0.30,  0.24, -0.02],
+        [-0.32,  0.02,  0.04], [-0.24, -0.18,  0.01], [-0.04, -0.28, -0.02], [ 0.18, -0.22,  0.03],
+        [ 0.28, -0.04,  0.05], [ 0.10,  0.04,  0.02], [-0.06,  0.04, -0.01], [ 0.28, -0.18, -0.03],
+    ],
+    // 'B'
+    [
+        [-0.30,  0.50,  0.04], [-0.30,  0.26,  0.00], [-0.30,  0.02, -0.02], [-0.30, -0.24,  0.02],
+        [-0.06,  0.50,  0.06], [ 0.18,  0.44,  0.03], [ 0.20,  0.26, -0.02], [-0.04,  0.13,  0.04],
+        [ 0.22,  0.01,  0.05], [ 0.24, -0.16,  0.00], [ 0.04, -0.26, -0.02], [-0.14, -0.26,  0.02],
+    ],
+];
+
 /** @param {{ mode?: 'home'|'project'|'contact'|'about'|'detail'; activeHref?: string|null; projects?: import('./PersistentFractal').FractalProjectItem[] }} props */
 export default function SDFAnimation({ mode = 'home', activeHref = null, projects = [] }) {
     const centered = mode !== 'home';
@@ -255,7 +277,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             return { scale: base * (mobile ? 0.48 : 0.9), x: mobile ? 0 : w * 0.25, y: mobile ? h * 0.04 : h * 0.06, rotationZ: Math.PI / 2 };
         }
         if (nextMode === 'contact') {
-            return { scale: base * (mobile ? 0.62 : 0.58), x: mobile ? 0 : w * 0.39, y: mobile ? h * 0.08 : 0, rotationZ: Math.PI / 2 };
+            return { scale: base * (mobile ? 0.62 : 0.58), x: mobile ? 0 : w * 0.39, y: mobile ? 0 : 0, rotationZ: mobile ? 0 : Math.PI / 2 };
         }
         if (nextMode === 'about') {
             return { scale: base * (mobile ? 0.8 : 0.62), x: mobile ? 0 : w * 0.38, y: mobile ? h * 0.02 : 0, rotationZ: Math.PI / 2 };
@@ -276,7 +298,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         gsap.killTweensOf(group.scale);
         gsap.killTweensOf(group.rotation);
         gsap.killTweensOf(expandRef.current);
-        const interactive = nextMode === 'project' || nextMode === 'contact';
+        const isMobileView = (layoutViewportRef.current.width || window.innerWidth) < 640;
+        const interactive = nextMode === 'project' || (nextMode === 'contact' && !isMobileView);
         if (controls) {
             controls.enabled = interactive;
             controls.autoRotate = nextMode === 'project';
@@ -688,6 +711,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 },
             });
 
+            let cx = 0, cy = 0, cz = 0;
+            const vCount = Math.max(1, bucket.positions.length / 3);
+            for (let p = 0; p < bucket.positions.length; p += 3) {
+                cx += bucket.positions[p];
+                cy += bucket.positions[p + 1];
+                cz += bucket.positions[p + 2];
+            }
+            const centroid = new Vector3(cx / vCount, cy / vCount, cz / vCount);
+
             const project = list[c] || null;
             const chunkMesh = new Mesh(chunkGeom, mat);
             chunkMesh.userData = { chunkIndex: c, project, accentHex: accent.hex };
@@ -696,10 +728,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             createdChunks.push({
                 index: c,
                 dir: chunkDirs[c],
+                centroid,
                 mesh: chunkMesh,
                 material: mat,
                 project,
                 accentHex: accent.hex,
+                accentVec: accent.vec.clone(),
                 openVal: 0,
                 hoverMix: 0.34,
                 targetOpacity: 1,
@@ -858,28 +892,50 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                if (lastContactTabRef.current !== currentTab) {
-                    lastContactTabRef.current = currentTab;
-                    contactSwitchProgressRef.current = 0.12;
-                }
-                contactSwitchProgressRef.current = Math.min(1.0, contactSwitchProgressRef.current + 0.045);
+                const letterPts = CONTACT_LETTERS[currentTab];
+                const totalChunks = chunks.length;
+                const letterCount = Math.min(letterPts.length, totalChunks);
+                // Shift starting chunk index per tab so switching tabs swaps pieces between bottom pool and middle letter
+                const startOffset = (currentTab * 5) % totalChunks;
+                const slot = (i - startOffset + totalChunks) % totalChunks;
+                const isLetterPiece = slot < letterCount;
 
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
-                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
-                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.14;
-                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.14;
-
-                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
-                chunk.material.uniforms.uActiveLetter.value = currentTab;
-                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
-                chunk.material.uniforms.uRotAngle.value = group.rotation.y + group.rotation.x * 0.7;
+                chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.2;
                 chunk.material.uniforms.uTime.value = elapsed;
-                targetHover = 0.0;
-                formationScale = 1.0;
+
+                let destX, destY, destZ;
+                if (isLetterPiece) {
+                    const [lx, ly, lz] = letterPts[slot];
+                    formationScale = 0.40;
+                    destX = lx - chunk.centroid.x * formationScale;
+                    destY = ly - chunk.centroid.y * formationScale + Math.sin(elapsed * 1.4 + slot * 0.5) * 0.012;
+                    destZ = lz - chunk.centroid.z * formationScale;
+                    targetHover = 1.0;
+                    chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.16);
+                } else {
+                    const poolIdx = slot - letterCount;
+                    const poolCount = Math.max(1, totalChunks - letterCount);
+                    const poolT = poolCount === 1 ? 0.5 : poolIdx / (poolCount - 1);
+                    const bx = (poolT - 0.5) * 1.18;
+                    const by = -0.92 + (poolIdx % 2 === 0 ? 0.06 : -0.05) + Math.sin(elapsed * 1.1 + i * 0.9) * 0.018;
+                    const bz = (poolIdx % 3 - 1) * 0.06;
+                    formationScale = 0.44;
+                    destX = bx - chunk.centroid.x * formationScale;
+                    destY = by - chunk.centroid.y * formationScale;
+                    destZ = bz - chunk.centroid.z * formationScale;
+                    targetHover = 0.16;
+                    chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
+                }
+
+                chunk.mesh.position.x += (destX - chunk.mesh.position.x) * 0.11;
+                chunk.mesh.position.y += (destY - chunk.mesh.position.y) * 0.11;
+                chunk.mesh.position.z += (destZ - chunk.mesh.position.z) * 0.11;
             } else {
                 lastContactTabRef.current = -1;
                 contactSwitchProgressRef.current = 0.0;
                 chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.16;
+                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
                 chunk.material.uniforms.uTime.value = elapsed;
                 const projectPop = (modeRef.current === 'project' && isHovered) ? 0.16 : 0;
                 const effectiveOpen = targetOpen + projectPop;
@@ -939,7 +995,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         if (fractalGroupRef.current && settings.autoRotate && modeRef.current === 'home') {
             fractalGroupRef.current.rotation.y += Math.PI * 0.03 * delta;
         }
-        if (fractalGroupRef.current && (modeRef.current === 'about' || modeRef.current === 'contact')) {
+        if (fractalGroupRef.current && modeRef.current === 'contact' && window.innerWidth < 640) {
+            const ry = fractalGroupRef.current.rotation.y;
+            const normY = Math.atan2(Math.sin(ry), Math.cos(ry));
+            fractalGroupRef.current.rotation.y = normY + (0 - normY) * 0.1;
+            fractalGroupRef.current.rotation.x += (0 - fractalGroupRef.current.rotation.x) * 0.1;
+        } else if (fractalGroupRef.current && (modeRef.current === 'about' || modeRef.current === 'contact')) {
             fractalGroupRef.current.rotation.y += (modeRef.current === 'about' ? -1 : 1) * Math.PI * 0.008 * delta;
         }
 
