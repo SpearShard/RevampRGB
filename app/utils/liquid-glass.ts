@@ -142,9 +142,11 @@ void main() {
   float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * uSpecular;
   col += spec;
 
-  // ---- composite (straight alpha) -----------------------------------------
-  float a = mask + shA * (1.0 - mask);
-  fragColor = vec4(col * mask / max(a, 1e-4), a);
+  // ---- composite (translucent glass alpha + shadow) ----------------------
+  float bgLum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  float glassAlpha = clamp(0.14 + fres * 0.68 + spec * 0.88 + bgLum * 0.45, 0.0, 0.95);
+  float a = mask * glassAlpha + shA * (1.0 - mask);
+  fragColor = vec4(col * (mask * glassAlpha) / max(a, 1e-4), a);
 }
 `;
 
