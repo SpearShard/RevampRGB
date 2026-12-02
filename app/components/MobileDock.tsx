@@ -7,6 +7,7 @@ import gsap from "gsap";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import projectsData from "../data/projects.json";
 import { projectSlug } from "../utils/projectSlugs";
+import LiquidGlassFilter from "./LiquidGlassFilter";
 
 type ProjectItem = { title: string; dir: string; cover: string };
 type Category = { title: string; projects: ProjectItem[] };
@@ -39,6 +40,7 @@ export default function MobileDock() {
   const router = useRouter();
   const [overrideMode, setOverrideMode] = useState<DockMode | null>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
+  const glassCapsuleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setOverrideMode(null));
@@ -87,6 +89,7 @@ export default function MobileDock() {
   const [aboutIndex, setAboutIndex] = useState(0);
   const [contactIndex, setContactIndex] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
 
   const rulerRef = useRef<HTMLDivElement>(null);
   const tickRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -359,6 +362,15 @@ export default function MobileDock() {
     [mode, emitSelection]
   );
 
+  const updateSpecularPointer = useCallback((clientX: number) => {
+    const el = glassCapsuleRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    el.style.setProperty("--lg-x", `${pct.toFixed(1)}%`);
+  }, []);
+
   const handleRulerScroll = () => {
     if (isProgrammaticScrollRef.current || mode === "hidden") return;
     const closest = findClosestIndex();
@@ -375,8 +387,12 @@ export default function MobileDock() {
     }
   };
 
-  const handleRulerTouchStart = () => {
+  const handleRulerTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     isTouchingRulerRef.current = true;
+    setIsInteracting(true);
+    if (e.touches[0]) {
+      updateSpecularPointer(e.touches[0].clientX);
+    }
     isProgrammaticScrollRef.current = false;
     snapTweenRef.current?.kill();
     if (scrollIdleTimerRef.current !== null) {
@@ -384,8 +400,15 @@ export default function MobileDock() {
     }
   };
 
+  const handleRulerTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches[0]) {
+      updateSpecularPointer(e.touches[0].clientX);
+    }
+  };
+
   const handleRulerTouchEnd = () => {
     isTouchingRulerRef.current = false;
+    setIsInteracting(false);
     if (scrollIdleTimerRef.current !== null) {
       window.clearTimeout(scrollIdleTimerRef.current);
     }
@@ -418,6 +441,7 @@ export default function MobileDock() {
 
   const isVisible = mode !== "hidden";
   const hasProtrusion = mode === "project" || mode === "contact";
+  const isTinted = mode === "about" || mode === "contact";
   const activeProjectEntry = entries[projectIndex] ?? entries[0];
 
   return (
@@ -427,16 +451,14 @@ export default function MobileDock() {
         isVisible ? "opacity-100" : "opacity-0"
       }`}
     >
+      <LiquidGlassFilter />
+
       <div
         ref={dockShellRef}
-        className="relative flex w-full max-w-[356px] flex-col items-center drop-shadow-[0_18px_40px_rgba(0,0,0,0.65)]"
+        className={`relative flex w-full max-w-[356px] flex-col items-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isInteracting ? "scale-[1.015]" : "scale-100"
+        }`}
       >
-        {/* Subtle Auroric RGB Glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-4 -bottom-2 h-28 rounded-full bg-gradient-to-r from-[#ff2433]/18 via-[#1ff261]/12 to-[#0056e6]/18 blur-2xl"
-        />
-
         {/* Morphing Top-Middle Protruding Tab (Projects preview <-> Contact card <-> Collapsed on About) */}
         <div
           className={`relative z-20 flex items-end justify-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -446,12 +468,16 @@ export default function MobileDock() {
           {/* Left Concave Fillet */}
           <div
             aria-hidden="true"
-            className="pointer-events-none h-[14px] w-[14px] shrink-0 bg-white/[0.08] backdrop-blur-xl backdrop-saturate-150 [mask-image:radial-gradient(circle_at_0_0,transparent_13.5px,black_14px)]"
+            className={`apple-liquid-glass pointer-events-none h-[14px] w-[14px] shrink-0 !shadow-none [mask-image:radial-gradient(circle_at_0_0,transparent_13.5px,black_14px)] ${
+              isTinted ? "apple-liquid-glass--tinted" : ""
+            }`}
           />
 
           <div
-            className={`relative overflow-hidden rounded-t-[20px] backdrop-blur-xl backdrop-saturate-150 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              mode === "contact" ? "w-[228px] p-1.5 pb-1 bg-[#0c0d13]/85" : "w-[168px] p-1.5 pb-1 bg-white/[0.08]"
+            className={`apple-liquid-glass apple-liquid-glass-rim relative overflow-hidden rounded-t-[22px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isTinted ? "apple-liquid-glass--tinted" : ""
+            } ${
+              mode === "contact" ? "w-[228px] p-1.5 pb-1" : "w-[168px] p-1.5 pb-1"
             }`}
           >
             {mode === "project" && activeProjectEntry && (
@@ -459,7 +485,7 @@ export default function MobileDock() {
                 type="button"
                 onClick={() => openProject(activeProjectEntry.href)}
                 aria-label={`Open ${activeProjectEntry.title}`}
-                className="pointer-events-auto block w-full overflow-hidden rounded-[13px] bg-black/40 transition-transform duration-150 active:scale-[0.98]"
+                className="pointer-events-auto block w-full overflow-hidden rounded-[15px] bg-black/35 ring-1 ring-inset ring-white/15 transition-transform duration-150 active:scale-[0.98]"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden">
                   <div
@@ -479,13 +505,13 @@ export default function MobileDock() {
                       </div>
                     ))}
                   </div>
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-white/[0.08]" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-white/[0.12]" />
                 </div>
               </button>
             )}
 
             {mode === "contact" && (
-              <div className="pointer-events-auto w-full overflow-hidden rounded-[13px]">
+              <div className="pointer-events-auto w-full overflow-hidden rounded-[15px]">
                 <div
                   className="flex w-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                   style={{ transform: `translate3d(-${contactIndex * 100}%, 0, 0)` }}
@@ -493,17 +519,17 @@ export default function MobileDock() {
                   {CONTACT_CHANNELS.map((channel, idx) => (
                     <div key={channel.label} className="w-full shrink-0 px-2.5 py-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-xs font-medium text-white">
-                          {idx === 0 && <Mail className="h-3.5 w-3.5 text-white/80" />}
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                          {idx === 0 && <Mail className="h-3.5 w-3.5 text-white/85" />}
                           {idx === 1 && (
-                            <svg className="h-3.5 w-3.5 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg className="h-3.5 w-3.5 text-white/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
                               <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
                               <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
                             </svg>
                           )}
                           {idx === 2 && (
-                            <svg className="h-3.5 w-3.5 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <svg className="h-3.5 w-3.5 text-white/85" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
                               <path d="m10 15 5-3-5-3z" />
                             </svg>
@@ -515,7 +541,7 @@ export default function MobileDock() {
                             type="button"
                             onClick={handleCopyEmail}
                             aria-label="Copy email address"
-                            className="flex h-6 items-center gap-1 rounded-full bg-white/[0.12] px-2 text-[10px] font-medium text-white/90 active:bg-white/25"
+                            className="flex h-6 items-center gap-1 rounded-full bg-white/[0.14] px-2 text-[10px] font-medium text-white/95 ring-1 ring-inset ring-white/25 active:bg-white/25"
                           >
                             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                             <span>{copied ? "Copied" : "Copy"}</span>
@@ -526,10 +552,10 @@ export default function MobileDock() {
                         href={channel.href}
                         target={channel.external ? "_blank" : undefined}
                         rel={channel.external ? "noreferrer" : undefined}
-                        className="mt-1.5 flex items-center justify-between rounded-[10px] bg-white/[0.08] px-2.5 py-1.5 text-[11.5px] text-white/90 transition-colors active:bg-white/[0.16]"
+                        className="mt-1.5 flex items-center justify-between rounded-[11px] bg-white/[0.1] px-2.5 py-1.5 text-[11.5px] text-white/95 ring-1 ring-inset ring-white/15 transition-colors active:bg-white/[0.18]"
                       >
                         <span className="truncate font-medium">{channel.subtitle}</span>
-                        <ArrowUpRight className="ml-1.5 h-3.5 w-3.5 shrink-0 text-white/60" />
+                        <ArrowUpRight className="ml-1.5 h-3.5 w-3.5 shrink-0 text-white/70" />
                       </a>
                     </div>
                   ))}
@@ -541,21 +567,35 @@ export default function MobileDock() {
           {/* Right Concave Fillet */}
           <div
             aria-hidden="true"
-            className="pointer-events-none h-[14px] w-[14px] shrink-0 bg-white/[0.08] backdrop-blur-xl backdrop-saturate-150 [mask-image:radial-gradient(circle_at_100%_0,transparent_13.5px,black_14px)]"
+            className={`apple-liquid-glass pointer-events-none h-[14px] w-[14px] shrink-0 !shadow-none [mask-image:radial-gradient(circle_at_100%_0,transparent_13.5px,black_14px)] ${
+              isTinted ? "apple-liquid-glass--tinted" : ""
+            }`}
           />
         </div>
 
-        {/* Bottom Borderless Liquid Glass Scale Dock (persistent across /project, /about, /contact) */}
-        <div className={`pointer-events-auto relative w-full overflow-hidden rounded-[22px] pb-3 pt-2.5 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${mode === "about" || mode === "contact" ? "bg-[#0c0d13]/85" : "bg-white/[0.08]"}`}>
+        {/* Bottom Apple 2025 Liquid Glass Capsule Dock (persistent across /project, /about, /contact) */}
+        <div
+          ref={glassCapsuleRef}
+          onPointerMove={(e) => updateSpecularPointer(e.clientX)}
+          className={`apple-liquid-glass apple-liquid-glass-rim pointer-events-auto relative w-full overflow-hidden rounded-[26px] pb-3 pt-2.5 transition-colors duration-300 ${
+            isTinted ? "apple-liquid-glass--tinted" : ""
+          }`}
+        >
+          {/* Live Specular Meniscus Sheen */}
+          <div
+            aria-hidden="true"
+            className="apple-liquid-glass-sheen pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-200"
+          />
+
           {/* Top-Left Category/Context Title (Blurry Reveal) + Counter */}
-          <div className="relative flex items-center justify-between gap-3 px-4">
+          <div className="relative z-10 flex items-center justify-between gap-3 px-4">
             <div
               ref={categoryTitleRef}
-              className="min-w-0 truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/65 will-change-[transform,opacity,filter]"
+              className="min-w-0 truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/75 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)] will-change-[transform,opacity,filter]"
             >
               {displayedCategory}
             </div>
-            <span className="w-10 shrink-0 text-right font-mono text-[10px] tabular-nums text-white/55">
+            <span className="w-10 shrink-0 text-right font-mono text-[10px] tabular-nums text-white/65 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
               {String(activeIndex + 1).padStart(2, "0")}/{String(totalCount).padStart(2, "0")}
             </span>
           </div>
@@ -563,17 +603,18 @@ export default function MobileDock() {
           {/* Sub-Project / Pillar / Channel Title (Blurry Reveal) */}
           <div
             ref={itemTitleRef}
-            className="relative mt-0.5 min-w-0 truncate px-4 pb-2 text-[13px] font-medium tracking-tight text-white will-change-[transform,opacity,filter]"
+            className="relative z-10 mt-0.5 min-w-0 truncate px-4 pb-2 text-[13px] font-medium tracking-tight text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)] will-change-[transform,opacity,filter]"
           >
             {displayedTitle}
           </div>
 
           {/* Morphing Ruler Track */}
-          <div className="relative pt-1">
+          <div className="relative z-10 pt-1">
             <div
               ref={rulerRef}
               onScroll={handleRulerScroll}
               onTouchStart={handleRulerTouchStart}
+              onTouchMove={handleRulerTouchMove}
               onTouchEnd={handleRulerTouchEnd}
               onTouchCancel={handleRulerTouchEnd}
               className="flex h-11 items-end gap-2.5 overflow-x-auto px-[50%] [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -585,10 +626,10 @@ export default function MobileDock() {
                   return (
                     <div
                       key={group.slug}
-                      className={`flex shrink-0 items-end rounded-[12px] px-2 py-1 transition-all duration-300 ${
+                      className={`flex shrink-0 items-end rounded-[14px] px-2 py-1 transition-all duration-300 ${
                         isGroupActive
-                          ? "bg-white/[0.08] ring-1 ring-inset ring-white/40 shadow-[0_0_14px_rgba(255,255,255,0.14)]"
-                          : "bg-white/[0.02] ring-1 ring-inset ring-white/[0.12]"
+                          ? "bg-white/[0.12] ring-1 ring-inset ring-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_0_14px_rgba(255,255,255,0.12)]"
+                          : "bg-white/[0.03] ring-1 ring-inset ring-white/[0.14]"
                       }`}
                     >
                       {group.items.map((entry, localIdx) => {
@@ -605,17 +646,17 @@ export default function MobileDock() {
                             aria-label={`Select ${entry.title}`}
                             className="flex h-9 w-[52px] shrink-0 items-end justify-between px-1.5 focus:outline-none"
                           >
-                            <span className="h-2 w-px bg-white/20" />
-                            <span className="h-3 w-px bg-white/30" />
+                            <span className="h-2 w-px bg-white/25" />
+                            <span className="h-3 w-px bg-white/35" />
                             <span
                               className={`rounded-full transition-all duration-200 ${
                                 isActive
-                                  ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]"
-                                  : "h-3.5 w-[1.5px] bg-white/40"
+                                  ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.75)]"
+                                  : "h-3.5 w-[1.5px] bg-white/45"
                               }`}
                             />
-                            <span className="h-3 w-px bg-white/30" />
-                            <span className="h-2 w-px bg-white/20" />
+                            <span className="h-3 w-px bg-white/35" />
+                            <span className="h-2 w-px bg-white/25" />
                           </button>
                         );
                       })}
@@ -624,7 +665,7 @@ export default function MobileDock() {
                 })}
 
               {mode === "about" && (
-                <div className="flex shrink-0 items-end rounded-[12px] bg-white/[0.08] px-2 py-1 ring-1 ring-inset ring-white/35 shadow-[0_0_14px_rgba(255,255,255,0.12)]">
+                <div className="flex shrink-0 items-end rounded-[14px] bg-white/[0.12] px-2 py-1 ring-1 ring-inset ring-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_0_14px_rgba(255,255,255,0.12)]">
                   {ABOUT_PILLARS.map((pillar, idx) => {
                     const isActive = idx === aboutIndex;
                     return (
@@ -638,17 +679,17 @@ export default function MobileDock() {
                         aria-label={`Select ${pillar.title}`}
                         className="flex h-9 w-[82px] shrink-0 items-end justify-between px-2 focus:outline-none"
                       >
-                        <span className="h-2 w-px bg-white/20" />
-                        <span className="h-3 w-px bg-white/30" />
+                        <span className="h-2 w-px bg-white/25" />
+                        <span className="h-3 w-px bg-white/35" />
                         <span
                           className={`rounded-full transition-all duration-200 ${
                             isActive
-                              ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]"
-                              : "h-3.5 w-[1.5px] bg-white/40"
+                              ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.75)]"
+                              : "h-3.5 w-[1.5px] bg-white/45"
                           }`}
                         />
-                        <span className="h-3 w-px bg-white/30" />
-                        <span className="h-2 w-px bg-white/20" />
+                        <span className="h-3 w-px bg-white/35" />
+                        <span className="h-2 w-px bg-white/25" />
                       </button>
                     );
                   })}
@@ -656,7 +697,7 @@ export default function MobileDock() {
               )}
 
               {mode === "contact" && (
-                <div className="flex shrink-0 items-end rounded-[12px] bg-white/[0.08] px-2 py-1 ring-1 ring-inset ring-white/35 shadow-[0_0_14px_rgba(255,255,255,0.12)]">
+                <div className="flex shrink-0 items-end rounded-[14px] bg-white/[0.12] px-2 py-1 ring-1 ring-inset ring-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_0_14px_rgba(255,255,255,0.12)]">
                   {CONTACT_CHANNELS.map((channel, idx) => {
                     const isActive = idx === contactIndex;
                     return (
@@ -670,24 +711,26 @@ export default function MobileDock() {
                         aria-label={`Select ${channel.label}`}
                         className="flex h-9 w-[82px] shrink-0 items-end justify-between px-2 focus:outline-none"
                       >
-                        <span className="h-2 w-px bg-white/20" />
-                        <span className="h-3 w-px bg-white/30" />
+                        <span className="h-2 w-px bg-white/25" />
+                        <span className="h-3 w-px bg-white/35" />
                         <span
                           className={`rounded-full transition-all duration-200 ${
                             isActive
-                              ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]"
-                              : "h-3.5 w-[1.5px] bg-white/40"
+                              ? "h-7 w-[2px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.75)]"
+                              : "h-3.5 w-[1.5px] bg-white/45"
                           }`}
                         />
-                        <span className="h-3 w-px bg-white/30" />
-                        <span className="h-2 w-px bg-white/20" />
+                        <span className="h-3 w-px bg-white/35" />
+                        <span className="h-2 w-px bg-white/25" />
                       </button>
                     );
                   })}
                 </div>
               )}
             </div>
-          <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
+            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/50 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+              ← Slide →
+            </p>
           </div>
         </div>
       </div>

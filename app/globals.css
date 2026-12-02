@@ -35,3 +35,65 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Apple 2025 Liquid Glass Surface (Optical SVG Refraction + Adaptive Specular Volume) */
+.apple-liquid-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.06) 46%,
+    rgba(14, 16, 22, 0.26) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.08);
+  backdrop-filter: url(#apple-liquid-glass-dock) blur(10px) saturate(190%) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 14px 26px -14px rgba(255, 255, 255, 0.2),
+    0 20px 44px -10px rgba(0, 0, 0, 0.62);
+}
+
+.apple-liquid-glass--tinted {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(16, 18, 26, 0.34) 48%,
+    rgba(10, 12, 18, 0.48) 100%
+  );
+}
+
+.apple-liquid-glass-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(195, 228, 255, 0.26) 18%,
+    rgba(255, 255, 255, 0.06) 46%,
+    rgba(255, 196, 224, 0.14) 76%,
+    rgba(255, 255, 255, 0.38) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.apple-liquid-glass-sheen {
+  background: radial-gradient(
+    150px circle at var(--lg-x, 50%) 0%,
+    rgba(255, 255, 255, 0.24),
+    rgba(255, 255, 255, 0.05) 45%,
+    transparent 74%
+  );
+}
