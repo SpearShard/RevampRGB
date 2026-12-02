@@ -20,6 +20,12 @@ export default function HomeLoader() {
   const [isExiting, setIsExiting] = useState(false);
   const hasFinished = useRef(false);
 
+  useEffect(() => {
+    if (!isVisible) {
+      document.documentElement.dataset.rgbLoaderRevealed = "true";
+    }
+  }, [isVisible]);
+
   const finishLoader = useCallback(() => {
     if (hasFinished.current) return;
     hasFinished.current = true;
@@ -34,6 +40,7 @@ export default function HomeLoader() {
     }
 
     try { window.sessionStorage.setItem("rgb:loader-seen", "1"); } catch {}
+    document.documentElement.dataset.rgbLoaderRevealed = "true";
     setIsExiting(true);
     window.dispatchEvent(new Event("home-loader:reveal"));
   }, []);
