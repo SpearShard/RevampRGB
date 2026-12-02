@@ -267,9 +267,9 @@ export default function Navbar() {
               y: dr.top + dr.height * 0.5,
               width: dr.width,
               height: dr.height,
-              radius: 30,
+              radius: 26,
               bezel: 28,
-              thickness: 50,
+              thickness: 52,
               ior: 1.5,
               dispersion: 0.055,
               blur: 1.5,
@@ -651,7 +651,7 @@ export default function Navbar() {
             ref={dockRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-[28px] backdrop-blur-2xl backdrop-saturate-150 overflow-hidden transition-transform duration-300 ease-out hover:scale-[1.015]"
+            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-[26px] overflow-hidden transition-transform duration-300 ease-out hover:scale-[1.015]"
           >
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
             <div
@@ -712,10 +712,7 @@ export default function Navbar() {
             className="relative cursor-pointer group focus:outline-none origin-center"
           >
             <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.65)]">
-              <div
-                className="pointer-events-none absolute inset-0 backdrop-blur-2xl backdrop-saturate-150"
-                style={{ clipPath: 'url(#btnClip)' }}
-              />
+
 
               <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 w-full h-full overflow-visible">
                 <defs>
