@@ -100,6 +100,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const scratchWorldDir = useRef(new Vector3());
     const scratchChunkPos = useRef(new Vector3());
     const scratchToChunk = useRef(new Vector3());
+    const logoCameraRightRef = useRef(new Vector3(1, 0, 0));
+    const logoCameraUpRef = useRef(new Vector3(0, 1, 0));
 
     useEffect(() => {
         projectsRef.current = projects;
@@ -970,8 +972,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             group.updateMatrixWorld(true);
             camera.updateMatrixWorld(true);
             const logoCenter = group.getWorldPosition(scratchWorldDir.current);
-            const cameraRight = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
-            const cameraUp = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+            const cameraRight = logoCameraRightRef.current.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+            const cameraUp = logoCameraUpRef.current.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
             const logoScale = group.getWorldScale(scratchChunkPos.current).x;
             for (const chunk of chunksRef.current) {
                 const uniforms = chunk.material.uniforms;
