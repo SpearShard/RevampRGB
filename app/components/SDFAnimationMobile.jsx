@@ -221,44 +221,29 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
+                // Contact mode illuminates selected wireframe strokes and their
+                // junctions across every shard, without reshaping the fractal.
+                vec3 cell = floor(vLocalPos * 24.0);
+                float strokeSeed = hash21(cell.xy + vec2(cell.z * 17.0, uActiveLetter * 31.7));
+                float vertexSeed = hash21(floor(vLocalPos.xy * 42.0) + vec2(uActiveLetter * 13.1, cell.z * 7.3));
 
-                vec3 letterAccent = (uActiveLetter < 0.5)
-                    ? vec3(1.0, 0.14, 0.2)
+                float strokeOn = step(0.66, strokeSeed);
+                float vertexOn = step(0.91, vertexSeed);
+                float pulse = 0.82 + 0.18 * sin(uTime * 3.2 + strokeSeed * 19.0);
+                float selectedLines = strokeOn * (0.72 + 0.28 * vertexOn);
+                float vertexSpark = vertexOn * (0.75 + 0.25 * sin(uTime * 5.0 + vertexSeed * 23.0));
+                vec3 channelColor = (uActiveLetter < 0.5)
+                    ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
-                        ? vec3(0.12, 0.95, 0.38)
-                        : vec3(0.12, 0.48, 1.0);
+                        ? vec3(0.08, 1.0, 0.34)
+                        : vec3(0.08, 0.38, 1.0);
 
-                vec2 cellCoord = floor(sp * 28.0);
-                float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
-
-                // Sweet spot aligns every ~120 deg (2.094 rad) of rotation
-                float period = 2.0943951;
-                float phaseDiff = mod(uRotAngle + period * 0.5, period) - period * 0.5;
-                float alignment = exp(-(phaseDiff * phaseDiff) * 7.5);
-
-                float scatterAmt = (1.0 - alignment) * 0.32;
-                float jitterAngle = (cellSeed - 0.5) * 6.2831853 * (1.0 - alignment);
-                vec2 probePos = sp + vec2(cos(jitterAngle), sin(jitterAngle)) * scatterAmt * cellSeed;
-
-                float d = evalLetterDist(probePos, uActiveLetter);
-                float pieceMask = 1.0 - smoothstep(-0.015, 0.025, d);
-                float strayPieces = (1.0 - alignment) * step(0.82, hash21(cellCoord + vec2(9.2, uActiveLetter * 5.4))) * 0.38;
-
-                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.38), 0.0, 1.0);
-                float pointTwinkle = 0.8 + 0.2 * sin(uTime * 3.8 + cellSeed * 25.0);
-
-                float coherentLock = mix(pieceMask * 0.55 + strayPieces, pieceMask * 1.15, alignment);
-                float litAmount = coherentLock * revealThreshold * pointTwinkle;
-
-                vec3 dimFractalBase = mutedTone * 0.24;
-                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
-                vec3 contactColor = dimFractalBase + litFractalSurface * clamp(litAmount, 0.0, 1.3);
-
+                float glow = clamp(selectedLines * pulse * 1.15 + vertexSpark * 0.9, 0.0, 1.4);
+                vec3 contactBase = mutedTone * 0.34;
+                vec3 contactColor = contactBase + channelColor * glow * 1.18;
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
             }
-
             gl_FragColor = vec4(standardColor, 1.0);
         }
     `;
@@ -892,45 +877,18 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const letterPts = CONTACT_LETTERS[currentTab];
-                const totalChunks = chunks.length;
-                const letterCount = Math.min(letterPts.length, totalChunks);
-                // Shift starting chunk index per tab so switching tabs swaps pieces between bottom pool and middle letter
-                const startOffset = (currentTab * 5) % totalChunks;
-                const slot = (i - startOffset + totalChunks) % totalChunks;
-                const isLetterPiece = slot < letterCount;
-
-                chunk.openVal += (0 - chunk.openVal) * 0.14;
-                chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.2;
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
+                chunk.material.uniforms.uActiveLetter.value = currentTab;
                 chunk.material.uniforms.uTime.value = elapsed;
-
-                let destX, destY, destZ;
-                if (isLetterPiece) {
-                    const [lx, ly, lz] = letterPts[slot];
-                    formationScale = 0.40;
-                    destX = lx - chunk.centroid.x * formationScale;
-                    destY = ly - chunk.centroid.y * formationScale + Math.sin(elapsed * 1.4 + slot * 0.5) * 0.012;
-                    destZ = lz - chunk.centroid.z * formationScale;
-                    targetHover = 1.0;
-                    chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.16);
-                } else {
-                    const poolIdx = slot - letterCount;
-                    const poolCount = Math.max(1, totalChunks - letterCount);
-                    const poolT = poolCount === 1 ? 0.5 : poolIdx / (poolCount - 1);
-                    const bx = (poolT - 0.5) * 1.18;
-                    const by = -0.92 + (poolIdx % 2 === 0 ? 0.06 : -0.05) + Math.sin(elapsed * 1.1 + i * 0.9) * 0.018;
-                    const bz = (poolIdx % 3 - 1) * 0.06;
-                    formationScale = 0.44;
-                    destX = bx - chunk.centroid.x * formationScale;
-                    destY = by - chunk.centroid.y * formationScale;
-                    destZ = bz - chunk.centroid.z * formationScale;
-                    targetHover = 0.16;
-                    chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
-                }
-
-                chunk.mesh.position.x += (destX - chunk.mesh.position.x) * 0.11;
-                chunk.mesh.position.y += (destY - chunk.mesh.position.y) * 0.11;
-                chunk.mesh.position.z += (destZ - chunk.mesh.position.z) * 0.11;
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
+                targetHover = 0.12;
+                chunk.openVal += (targetOpen - chunk.openVal) * 0.12;
+                const tx = chunk.dir.x * chunk.openVal * 0.72;
+                const ty = chunk.dir.y * chunk.openVal * 0.72;
+                const tz = chunk.dir.z * chunk.openVal * 0.72;
+                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.18;
+                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.18;
+                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.18;
             } else {
                 lastContactTabRef.current = -1;
                 contactSwitchProgressRef.current = 0.0;
