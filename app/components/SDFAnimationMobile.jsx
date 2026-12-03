@@ -224,28 +224,38 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Draw the selected RGB glyph across the shared fractal-space
-                // coordinates, so all shards participate in one continuous letter.
-                vec2 glyphPoint = vLocalPos.xy * 0.72;
+                // Repeat the selected glyph across the shared fractal surface.
+                // Each tile gets a little size/position variation for an organic scatter.
+                vec2 tileCoord = vLocalPos.xy * 2.35;
+                vec2 letterCell = floor(tileCoord);
+                vec2 tileLocal = fract(tileCoord) - 0.5;
+                float cellSeed = hash21(letterCell + vec2(uActiveLetter * 31.7, 12.4));
+                vec2 cellJitter = (vec2(
+                    hash21(letterCell + 3.1),
+                    hash21(letterCell + 8.7)
+                ) - 0.5) * 0.12;
+                float letterSize = 0.78 + cellSeed * 0.30;
+                vec2 glyphPoint = (tileLocal - cellJitter) / letterSize;
                 float nextDistance = evalLetterDist(glyphPoint, uActiveLetter);
                 float previousDistance = evalLetterDist(glyphPoint, uPreviousLetter);
                 float transition = smoothstep(0.0, 1.0, uSwitchProgress);
                 float glyphDistance = mix(previousDistance, nextDistance, transition);
-                // Reveal the full glyph stroke, not just its outer contour.
-                // Vertex cells illuminate in a randomized wave that climbs from bottom to top.
+
+                // Vertex points assemble every little letter from bottom to top.
                 vec2 pointCell = floor(vLocalPos.xy * 118.0);
                 float pointSeed = hash21(pointCell + vec2(uActiveLetter * 47.1, floor(vLocalPos.z * 36.0)));
                 float pointDistance = abs(glyphDistance);
-                float insideGlyph = 1.0 - smoothstep(-0.035, 0.018, glyphDistance);
+                float onLetter = 1.0 - smoothstep(0.008, 0.035, pointDistance);
                 float glyphHeight = clamp((glyphPoint.y + 0.46) / 0.92, 0.0, 1.0);
-                float rise = clamp(uTime * 0.22, 0.0, 1.0);
-                float rowJitter = (pointSeed - 0.5) * 0.16;
-                float revealFront = smoothstep(glyphHeight - 0.12, glyphHeight + 0.02, rise + rowJitter);
+                float cellDelay = cellSeed * 0.72;
+                float rise = fract(uTime * 0.16 + cellDelay);
+                float rowJitter = (pointSeed - 0.5) * 0.13;
+                float revealFront = smoothstep(glyphHeight - 0.13, glyphHeight + 0.025, rise + rowJitter);
                 float randomPhase = fract(pointSeed * 13.73);
                 float travellingPulse = 0.5 + 0.5 * sin(uTime * 2.8 + randomPhase * 6.2831853);
-                float randomGate = step(0.28, hash21(pointCell + floor(uTime * 1.6) + vec2(uActiveLetter * 19.0, 7.0)));
-                float vertexSpark = mix(0.58, 1.0, smoothstep(0.18, 0.92, travellingPulse));
-                float glyphMask = insideGlyph * revealFront * randomGate * vertexSpark;
+                float randomGate = step(0.24, hash21(pointCell + floor(uTime * 1.6) + vec2(uActiveLetter * 19.0, 7.0)));
+                float vertexSpark = mix(0.62, 1.0, smoothstep(0.18, 0.92, travellingPulse));
+                float glyphMask = onLetter * revealFront * randomGate * vertexSpark;
                 vec3 channelColor = (uActiveLetter < 0.5)
                     ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
