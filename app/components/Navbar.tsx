@@ -156,31 +156,8 @@ export default function Navbar() {
       }
 
       const shapes: LiquidGlassShape[] = [];
-      const logoEl = logoShellRef.current;
-      if (logoEl) {
-        const lr = logoEl.getBoundingClientRect();
-        if (lr.width > 4 && lr.height > 4) {
-          shapes.push({
-            x: lr.left + lr.width * 0.5,
-            y: lr.top + lr.height * 0.5,
-            width: lr.width + 8,
-            height: lr.height + 8,
-            radius: 13,
-            bezel: 12,
-            thickness: 28,
-            ior: 1.5,
-            dispersion: 0.055,
-            blur: 1.5,
-            tint: [1, 1, 1],
-            tintAmount: 0.07,
-            saturation: 1.25,
-            specular: 0.9,
-            fresnel: 0.25,
-            lightAngle: 135,
-            shadow: 0.24,
-          });
-        }
-      }
+      // The top-left RGB mark stays completely clean; only the menu controls
+      // receive the mobile WebGL glass treatment.
       const btnEl = mobileMenuBtnRef.current;
       const panelEl = mobileMenuPanelRef.current;
 
@@ -610,8 +587,8 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-expanded={mobileMenuOpen}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-transparent transition-all duration-300 active:scale-95 ${
-            mobileMenuOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
+          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-transparent transition-[opacity,transform,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
+            mobileMenuOpen ? 'pointer-events-none opacity-0 scale-[0.82] rotate-[-12deg]' : 'opacity-100 scale-100 rotate-0'
           }`}
         >
           <span className="flex flex-col items-end gap-[5px]">
@@ -623,10 +600,10 @@ export default function Navbar() {
 
         <div
           ref={mobileMenuPanelRef}
-          className={`origin-top-right overflow-hidden rounded-[20px] bg-transparent transition-all duration-300 ease-out ${
+          className={`origin-top-right overflow-hidden rounded-[20px] bg-transparent transition-[opacity,transform,clip-path,filter,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,clip-path] ${
             mobileMenuOpen
-              ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100'
-              : 'pointer-events-none -mt-10 w-[212px] scale-75 opacity-0'
+              ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100 blur-0 [clip-path:inset(0_0_0_0_round_20px)]'
+              : 'pointer-events-none -mt-10 w-[212px] scale-[0.94] opacity-0 blur-[5px] [clip-path:inset(0_0_92%_0_round_20px)]'
           }`}
         >
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
