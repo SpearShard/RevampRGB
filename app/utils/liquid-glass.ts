@@ -50,8 +50,8 @@ float sdRoundRect(vec2 p, vec2 b, float r) {
 
 // Polynomial smooth-min: blends two distance fields into one continuous surface.
 float sdSmoothUnion(float a, float b, float k) {
-  float h = max(k - abs(a - b), 0.0) / k;
-  return min(a, b) - h * h * h * k * (1.0 / 6.0);
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
 }
 
 // outward unit gradient of the SDF (direction away from the nearest edge)
