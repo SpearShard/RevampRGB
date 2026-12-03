@@ -1009,13 +1009,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         if (fractalGroupRef.current && settings.autoRotate && modeRef.current === 'home') {
             fractalGroupRef.current.rotation.y += Math.PI * 0.03 * delta;
         }
-        if (fractalGroupRef.current && modeRef.current === 'contact' && window.innerWidth < 640) {
-            const ry = fractalGroupRef.current.rotation.y;
-            const normY = Math.atan2(Math.sin(ry), Math.cos(ry));
-            fractalGroupRef.current.rotation.y = normY + (0 - normY) * 0.1;
-            fractalGroupRef.current.rotation.x += (0 - fractalGroupRef.current.rotation.x) * 0.1;
-        } else if (fractalGroupRef.current && (modeRef.current === 'about' || modeRef.current === 'contact')) {
-            fractalGroupRef.current.rotation.y += (modeRef.current === 'about' ? -1 : 1) * Math.PI * 0.008 * delta;
+        if (fractalGroupRef.current && modeRef.current === 'about') {
+            fractalGroupRef.current.rotation.y += -Math.PI * 0.008 * delta;
         }
 
         updateSplitChunks();
