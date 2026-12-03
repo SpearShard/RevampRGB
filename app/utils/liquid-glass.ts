@@ -299,11 +299,29 @@ export class LiquidGlassGL {
     }
   }
 
+  private backgroundWidth = 1;
+  private backgroundHeight = 1;
+
   setBackground(source: TexImageSource) {
     const gl = this.gl;
+    const sized = source as TexImageSource & { width?: number; videoWidth?: number; displayWidth?: number; height?: number; videoHeight?: number; displayHeight?: number };
+    const width = sized.width ?? sized.videoWidth ?? sized.displayWidth ?? 0;
+    const height = sized.height ?? sized.videoHeight ?? sized.displayHeight ?? 0;
+    if (width < 1 || height < 1) return;
+
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+
+    // Reuse the existing GPU allocation on every animation frame. Reallocating
+    // with texImage2D continuously can stall mobile GPUs and make refraction
+    // intermittently fall back to the 1x1 placeholder texture.
+    if (width === this.backgroundWidth && height === this.backgroundHeight) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      this.backgroundWidth = width;
+      this.backgroundHeight = height;
+    }
   }
 
   draw(shapes: LiquidGlassShape[]) {
