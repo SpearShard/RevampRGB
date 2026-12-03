@@ -228,10 +228,18 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 vec2 glyphPoint = vLocalPos.xy * 0.72;
                 float nextDistance = evalLetterDist(glyphPoint, uActiveLetter);
                 float previousDistance = evalLetterDist(glyphPoint, uPreviousLetter);
-                float nextMask = 1.0 - smoothstep(0.018, 0.052, nextDistance);
-                float previousMask = 1.0 - smoothstep(0.018, 0.052, previousDistance);
                 float transition = smoothstep(0.0, 1.0, uSwitchProgress);
-                float glyphMask = mix(previousMask, nextMask, transition);
+                float glyphDistance = mix(previousDistance, nextDistance, transition);
+                // Only discrete points lying on the letter path can illuminate.
+                // Their staggered hash phases create a calm, random travelling sparkle.
+                vec2 pointCell = floor(vLocalPos.xy * 118.0);
+                float pointSeed = hash21(pointCell + vec2(uActiveLetter * 47.1, floor(vLocalPos.z * 36.0)));
+                float pointDistance = abs(glyphDistance);
+                float onLetter = 1.0 - smoothstep(0.006, 0.024, pointDistance);
+                float randomPhase = fract(pointSeed * 13.73);
+                float travellingPulse = 0.5 + 0.5 * sin(uTime * 2.8 + randomPhase * 6.2831853);
+                float randomGate = step(0.48, hash21(pointCell + floor(uTime * 2.0) + vec2(uActiveLetter * 19.0, 7.0)));
+                float glyphMask = onLetter * smoothstep(0.30, 0.92, travellingPulse) * randomGate;
                 vec3 channelColor = (uActiveLetter < 0.5)
                     ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
@@ -243,11 +251,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                         ? vec3(0.08, 1.0, 0.34)
                         : vec3(0.08, 0.38, 1.0);
                 vec3 glyphColor = mix(previousColor, channelColor, transition);
-                float edgeGlow = exp(-abs(mix(previousDistance, nextDistance, transition)) * 34.0);
+                float edgeGlow = exp(-pointDistance * 52.0) * glyphMask;
                 float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
-                vec3 darkBase = mutedTone * 0.16;
-                vec3 letterSurface = darkBase + glyphColor * glyphMask * shimmer * 1.35;
-                letterSurface += glyphColor * edgeGlow * glyphMask * 0.18;
+                vec3 darkBase = mutedTone * 0.22;
+                vec3 letterSurface = darkBase + glyphColor * glyphMask * shimmer * 2.1;
+                letterSurface += glyphColor * edgeGlow * 0.32;
                 gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
             }
@@ -526,43 +534,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('pointerleave', clearPointerHover);
         window.addEventListener('pointerdown', handlePointerDown, { passive: true });
         window.addEventListener('pointerup', handlePointerUp);
-        let touchLastX = null;
-        let touchLastY = null;
-        const onTouchStartFractal = (e) => {
-            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
-            if (!e.touches || e.touches.length === 0) return;
-            touchLastX = e.touches[0].clientX;
-            touchLastY = e.touches[0].clientY;
-        };
-        const onTouchMoveFractal = (e) => {
-            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
-            if (!e.touches || e.touches.length === 0 || touchLastX === null || touchLastY === null) return;
-            const group = fractalGroupRef.current;
-            if (!group) return;
-            const dx = e.touches[0].clientX - touchLastX;
-            const dy = e.touches[0].clientY - touchLastY;
-            touchLastX = e.touches[0].clientX;
-            touchLastY = e.touches[0].clientY;
-            group.rotation.y += dx * 0.012;
-            group.rotation.x += dy * 0.012;
-        };
-        const onTouchEndFractal = () => {
-            touchLastX = null;
-            touchLastY = null;
-        };
-        window.addEventListener('touchstart', onTouchStartFractal, { passive: true });
-        window.addEventListener('touchmove', onTouchMoveFractal, { passive: true });
-        window.addEventListener('touchend', onTouchEndFractal, { passive: true });
-        window.addEventListener('touchcancel', onTouchEndFractal, { passive: true });
         return () => {
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerleave', clearPointerHover);
             window.removeEventListener('pointerdown', handlePointerDown);
             window.removeEventListener('pointerup', handlePointerUp);
-            window.removeEventListener('touchstart', onTouchStartFractal);
-            window.removeEventListener('touchmove', onTouchMoveFractal);
-            window.removeEventListener('touchend', onTouchEndFractal);
-            window.removeEventListener('touchcancel', onTouchEndFractal);
         };
     }, [router]);
 
@@ -607,7 +583,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         controls.dampingFactor = 0.06;
         controls.enableZoom = false;
         controls.enablePan = false;
-        controls.enableRotate = true;
+        controls.enableRotate = false;
         controls.rotateSpeed = 0.55;
         controls.enabled = centeredRef.current;
         controls.autoRotate = centeredRef.current;
@@ -904,30 +880,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uHoverColor.value.lerp(shardColor.vec, 0.18);
                 targetHover = 0.46;
 
-                // Each toggle releases another third. Unreleased shards stay
-                // gathered in a compact, layered cluster along the bottom.
-                const assemblyProgress = (currentTab + 1) / 3;
-                const pieceProgress = (chunk.index + 1) / chunks.length;
-                const isAssembled = pieceProgress <= assemblyProgress;
-                const viewportHeight = layoutViewportRef.current.height || window.innerHeight;
-                const viewportWidth = layoutViewportRef.current.width || window.innerWidth;
-                const scale = Math.max(0.01, group.scale.x);
-                const columns = Math.max(3, Math.ceil(Math.sqrt(chunks.length * 1.45)));
-                const column = chunk.index % columns;
-                const row = Math.floor(chunk.index / columns);
-                const centeredColumn = column - (Math.min(columns, chunks.length) - 1) * 0.5;
-                const stageX = centeredColumn * Math.min(42, viewportWidth * 0.075) / scale;
-                const stageY = (-viewportHeight * 0.5 + 118 + row * 24) / scale;
-                const stageZ = ((chunk.index % 5) - 2) * 7 / scale;
-                const targetX = isAssembled ? 0 : stageX - chunk.centroid.x;
-                const targetY = isAssembled ? 0 : stageY - chunk.centroid.y;
-                const targetZ = isAssembled ? 0 : stageZ - chunk.centroid.z;
-                // Frame-rate-independent damping avoids snapping or jitter.
-                const damping = isAssembled ? 0.085 : 0.075;
-                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
-                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                formationScale = isAssembled ? 1.0 : 0.58;
+                // Keep every shard locked in the original assembled fractal.
+                // Only the shader's vertex lights animate when RGB changes.
+                const damping = 0.16;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
+                formationScale = 1.0;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
