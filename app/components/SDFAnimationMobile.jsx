@@ -195,7 +195,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 // 'G': C-ring + inner bar + vertical drop
                 vec2 gp = p - vec2(0.02, 0.0);
                 float ang = atan(gp.y, gp.x);
-                float inGap = step(0.55, ang) * (1.0 - step(5.75, ang < 0.0 ? ang + 6.2831853 : ang));
+                // Open the C-ring only on its right side; preserve the upper and lower arcs.
+                float inGap = 1.0 - step(0.55, abs(ang));
                 float arcD = mix(abs(length(gp * vec2(1.0, 0.85)) - 0.34), 1.0, inGap);
                 float barD = dSeg(p, vec2(0.04, -0.04), vec2(0.32, -0.04));
                 float dropD = dSeg(p, vec2(0.32, -0.04), vec2(0.32, -0.24));
