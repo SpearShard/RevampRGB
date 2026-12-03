@@ -1038,18 +1038,26 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             window.removeEventListener('resize', onWindowResize);
             if (rendererRef.current) {
                 rendererRef.current.setAnimationLoop(null);
-                rendererRef.current.dispose();
             }
             if (fractalGroupRef.current) {
                 gsap.killTweensOf(fractalGroupRef.current.position);
                 gsap.killTweensOf(fractalGroupRef.current.scale);
                 gsap.killTweensOf(fractalGroupRef.current.rotation);
+                gsap.killTweensOf(expandRef.current);
+                if (cameraRef.current) gsap.killTweensOf(cameraRef.current.position);
             }
             chunksRef.current.forEach((chunk) => {
                 chunk.mesh.geometry.dispose();
                 chunk.material.dispose();
             });
             if (sceneRef.current) sceneRef.current.clear();
+            // Release GPU resources only after geometries/materials were disposed
+            // (renderer.dispose() detaches their dispose listeners).
+            if (controlsRef.current) controlsRef.current.dispose();
+            if (rendererRef.current) {
+                rendererRef.current.dispose();
+                rendererRef.current.forceContextLoss();
+            }
         };
     }, []);
 
