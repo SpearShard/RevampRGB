@@ -225,6 +225,7 @@ export default function MobileDock() {
             tabOffsetX: tabVisible ? tr.left + tr.width * 0.5 - (r.left + r.width * 0.5) : 0,
             tabOffsetY: tabVisible ? tr.top + tr.height * 0.5 + 8 - (r.top + r.height * 0.5) : 0,
             tabRadius: 22,
+            tabBlend: 18,
             radius: 26,
             bezel: 28,
             thickness: 52,
