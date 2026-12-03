@@ -319,6 +319,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const interactive = nextMode === 'project' || (nextMode === 'contact' && !isMobileView);
         if (controls) {
             controls.enabled = interactive;
+            controls.enableRotate = nextMode === 'project';
             controls.autoRotate = nextMode === 'project';
             controls.autoRotateSpeed = 0.4;
         }
@@ -640,7 +641,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         controls.dampingFactor = 0.06;
         controls.enableZoom = false;
         controls.enablePan = false;
-        controls.enableRotate = false;
+        // Project mode supports direct one-finger/two-finger rotation on mobile.
+        controls.enableRotate = modeRef.current === 'project';
         controls.rotateSpeed = 0.55;
         controls.enabled = centeredRef.current;
         controls.autoRotate = centeredRef.current;
@@ -915,6 +917,9 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             }
 
             if (isMobileAbout) {
+                // Restore each shard's canonical RGB accent after leaving the
+                // Contact channel shader so About never inherits a selected channel hue.
+                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.18);
                 // Tri-Axis Gyroscope: 3 intersecting orbital rings (1 per pillar)
                 const ringId = chunk.index % 3;
                 const ringMembers = Math.max(1, Math.ceil(chunks.length / 3));
@@ -936,25 +941,49 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
+                const logoChunkCount = Math.min(chunks.length, Math.max(5, Math.ceil(chunks.length * 0.42)));
+                const formsLogo = chunk.index < logoChunkCount;
+
                 chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
                 contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
                 chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
                 chunk.material.uniforms.uTime.value = elapsed;
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
-                // RGB identity belongs to each shard, not just the active tab.
-                const shardColor = RGB_ACCENTS[chunk.index % 3];
-                chunk.material.uniforms.uHoverColor.value.lerp(shardColor.vec, 0.18);
-                targetHover = 0.46;
 
-                // Keep every shard locked in the original assembled fractal.
-                // Only the shader's vertex lights animate when RGB changes.
-                const damping = 0.16;
-                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
-                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
-                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
-                formationScale = 1.0;
+                if (formsLogo) {
+                    // Keep only the central shards needed to trace the selected
+                    // contact glyph; the remaining pieces become a separate lotus.
+                    chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
+                    chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
+                    const damping = 0.16;
+                    chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
+                    chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
+                    chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
+                    chunk.mesh.rotation.set(0, 0, 0);
+                    targetHover = 0.46;
+                    formationScale = 1.0;
+                } else {
+                    // Spare shards orbit as a slow, layered lotus beneath the
+                    // logo. Their individual rotation keeps the petals alive
+                    // without disturbing the central contact mark.
+                    chunk.material.uniforms.uContactLetterMode.value = 0.0;
+                    chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.18);
+                    const petalIndex = chunk.index - logoChunkCount;
+                    const petalCount = Math.max(1, chunks.length - logoChunkCount);
+                    const angle = elapsed * 0.11 + (petalIndex / petalCount) * Math.PI * 2;
+                    const radius = 0.42 + (petalIndex % 2) * 0.18;
+                    const targetX = Math.cos(angle) * radius;
+                    const targetY = -0.98 + Math.sin(angle) * 0.12;
+                    const targetZ = Math.sin(angle) * radius * 0.72;
+                    const damping = 0.075;
+                    chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
+                    chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
+                    chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
+                    chunk.mesh.rotation.y = angle + Math.PI * 0.5;
+                    chunk.mesh.rotation.z = Math.sin(angle) * 0.16;
+                    targetHover = 0.18;
+                    formationScale = 0.72;
+                }
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
