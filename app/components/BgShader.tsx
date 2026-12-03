@@ -106,7 +106,7 @@ export default function AutonomousAuraShader() {
         const scene = new THREE.Scene();
         const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
         // This shader performs several layered noise evaluations per pixel. Keep its drawing
         // buffer close to CSS resolution; 2x DPI multiplies fragment work by four.
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.15));

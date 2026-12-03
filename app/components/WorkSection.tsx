@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import LiquidSurface from "./LiquidSurface";
 import { useRouter } from "next/navigation";
 import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
@@ -500,7 +501,8 @@ export default function WorksPage() {
 
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
-          <div className="flex flex-col items-center gap-2 rounded-[20px] bg-white/[0.06] px-5 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)] backdrop-blur-xl backdrop-saturate-150">
+          <div className="relative isolate flex flex-col items-center gap-2 rounded-[20px] px-5 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+            <LiquidSurface radius={20} />
             <div className="flex w-full items-center justify-between gap-6 px-1">
               <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
                 {projects[active].title}

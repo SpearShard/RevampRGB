@@ -28,6 +28,8 @@ uniform float uSpecular;        // edge highlight strength
 uniform float uFresnel;         // grazing-angle reflection strength
 uniform float uLightAngle;      // radians, CCW from +x, y-up feel (2.356 = top-left)
 uniform float uShadow;          // soft drop shadow opacity
+uniform float uShape;           // 0 = rounded rect, 1 = bottom notch, 2 = ISO Enter key
+uniform float uFlare;           // notch only: radius of the concave bottom corners (px)
 
 #define BLUR_TAPS 12
 
@@ -43,12 +45,34 @@ float sdRoundRect(vec2 p, vec2 b, float r) {
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
 }
 
+float sdShape(vec2 p, vec2 b, float r) {
+  if (uShape < 0.5) return sdRoundRect(p, b, r);
+  if (uShape < 1.5) {
+    // Notch: body and flares run past the bottom edge, so there is no bottom rim.
+    float f = uFlare;
+    float e = 4.0 * max(uBezel, f);
+    float body = sdRoundRect(p - vec2(0.0, e * 0.5), vec2(b.x, b.y + e * 0.5), r);
+    if (f < 0.5) return body; // straight sides
+    vec2 q = vec2(abs(p.x), p.y);
+    float box = sdRoundRect(q - vec2(b.x, b.y + (e - f) * 0.5), vec2(f, (e + f) * 0.5), 0.0);
+    float flare = max(box, f - length(q - vec2(b.x + f, b.y - f)));
+    return min(body, flare);
+  }
+  // ISO Enter key, laid out on the button's 92 x 110 SVG grid.
+  vec2 s = b / vec2(46.0, 55.0);
+  float tall = sdRoundRect(p - vec2(19.0, 0.0) * s, vec2(27.0, 55.0) * s, r);
+  float wide = sdRoundRect(p - vec2(0.0, 24.0) * s, vec2(46.0, 31.0) * s, r);
+  float box = sdRoundRect(p - vec2(-10.5, -9.5) * s, vec2(3.5, 3.5) * s, 0.0);
+  float fillet = max(box, 6.0 * s.x - length(p - vec2(-14.0, -13.0) * s));
+  return min(min(tall, wide), fillet);
+}
+
 // outward unit gradient of the SDF (direction away from the nearest edge)
 vec2 sdGrad(vec2 p, vec2 b, float r) {
   vec2 e = vec2(0.75, 0.0);
   vec2 g = vec2(
-    sdRoundRect(p + e.xy, b, r) - sdRoundRect(p - e.xy, b, r),
-    sdRoundRect(p + e.yx, b, r) - sdRoundRect(p - e.yx, b, r));
+    sdShape(p + e.xy, b, r) - sdShape(p - e.xy, b, r),
+    sdShape(p + e.yx, b, r) - sdShape(p - e.yx, b, r));
   return g / max(length(g), 1e-5);
 }
 
@@ -88,12 +112,12 @@ void main() {
 
   float minHalf = min(uHalfSize.x, uHalfSize.y);
   float rad     = min(uRadius, minHalf);
-  float d       = sdRoundRect(p, uHalfSize, rad);
+  float d       = sdShape(p, uHalfSize, rad);
 
   // ---- soft drop shadow (outside the glass) ------------------------------
   float shA = 0.0;
   if (uShadow > 0.0) {
-    float ds = sdRoundRect(p - vec2(0.0, 0.2 * minHalf), uHalfSize, rad);
+    float ds = sdShape(p - vec2(0.0, 0.2 * minHalf), uHalfSize, rad);
     float s  = 1.0 - smoothstep(-0.25 * minHalf, 0.7 * minHalf, ds);
     shA = uShadow * s * s;
   }
@@ -172,6 +196,8 @@ export interface LiquidGlassShape {
   fresnel?: number;
   lightAngle?: number;
   shadow?: number;
+  shape?: number;
+  flare?: number;
 }
 
 export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
@@ -193,6 +219,8 @@ export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
   fresnel: 0.22,
   lightAngle: 135,
   shadow: 0.22,
+  shape: 0,
+  flare: 0,
 };
 
 const deg2rad = (d: number) => (d * Math.PI) / 180;
@@ -345,6 +373,8 @@ export class LiquidGlassGL {
       gl.uniform1f(u.uFresnel, m.fresnel);
       gl.uniform1f(u.uLightAngle, deg2rad(m.lightAngle));
       gl.uniform1f(u.uShadow, m.shadow);
+      gl.uniform1f(u.uShape, m.shape);
+      gl.uniform1f(u.uFlare, m.flare * k);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
   }

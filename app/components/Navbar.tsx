@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
 import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
+import { createDockBackdrop } from '../utils/dock-backdrop';
 
 interface NavLink {
   label: string;
@@ -23,6 +24,10 @@ const LINKS: NavLink[] = [
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -230,13 +235,19 @@ export default function Navbar() {
     let enterLg: LiquidGlassGL | null = null;
     try {
       if (dockCanvas) dockLg = new LiquidGlassGL(dockCanvas);
-      if (enterCanvas) enterLg = new LiquidGlassGL(enterCanvas);
-    } catch {
-      return;
+    } catch (error) {
+      console.error('Desktop dock liquid glass initialization failed:', error);
     }
+    try {
+      if (enterCanvas) enterLg = new LiquidGlassGL(enterCanvas);
+    } catch (error) {
+      console.error('Enter button liquid glass initialization failed:', error);
+    }
+    if (!dockLg && !enterLg) return;
 
     let rafId = 0;
     let smoothPointer = desktopPointerNormXRef.current;
+    let paintBackdrop = createDockBackdrop();
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
@@ -245,84 +256,88 @@ export default function Navbar() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
-      const hasFractal = Boolean(fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0);
 
       smoothPointer += (desktopPointerNormXRef.current - smoothPointer) * 0.14;
       const lightAngle = 135 + (smoothPointer - 0.5) * 36;
 
-      if (dockLg && dockRef.current) {
-        dockLg.resize(w, h, dpr);
-        if (hasFractal && fractalCanvas) {
+      // One backdrop covering both pieces of glass, uploaded to each renderer.
+      const dr = dockRef.current?.getBoundingClientRect();
+      const er = enterBtnRef.current?.getBoundingClientRect();
+      const rects = [dr, er].filter((r): r is DOMRect => Boolean(r && r.width > 4 && r.height > 4));
+      if (rects.length === 0) return;
+      const left = Math.min(...rects.map((r) => r.left));
+      const top = Math.min(...rects.map((r) => r.top));
+      const area = new DOMRect(
+        left,
+        top,
+        Math.max(...rects.map((r) => r.right)) - left,
+        Math.max(...rects.map((r) => r.bottom)) - top
+      );
+      const backdrop = paintBackdrop(area, dpr, [
+        dockShellRef.current,
+        enterShellRef.current,
+        dockCanvas,
+        enterCanvas,
+      ]);
+
+      // Polished clear glass: no frost taps (they read as grain), barely any tint.
+      const polished = {
+        ior: 1.5,
+        dispersion: 0.09,
+        blur: 0,
+        tint: [1, 1, 1] as [number, number, number],
+        tintAmount: 0.015,
+        saturation: 1.35,
+        specular: 1.15,
+        fresnel: 0.18,
+        shadow: 0.22,
+      };
+      const render = (lg: LiquidGlassGL, shape: LiquidGlassShape) => {
+        lg.resize(w, h, dpr);
+        if (backdrop) {
           try {
-            dockLg.setBackground(fractalCanvas);
-          } catch {
-            // ignore transient resize frame
+            lg.setBackground(backdrop);
+          } catch (error) {
+            // A tainted canvas never recovers, so start a fresh one.
+            console.warn('Glass backdrop upload failed:', error);
+            paintBackdrop = createDockBackdrop();
           }
         }
-        const dr = dockRef.current.getBoundingClientRect();
-        if (dr.width > 4 && dr.height > 4) {
-          dockLg.draw([
-            {
-              x: dr.left + dr.width * 0.5,
-              y: dr.top + dr.height * 0.5,
-              width: dr.width,
-              height: dr.height,
-              radius: 26,
-              bezel: 28,
-              thickness: 52,
-              ior: 1.5,
-              dispersion: 0.055,
-              blur: 1.5,
-              tint: [1, 1, 1],
-              tintAmount: 0.06,
-              saturation: 1.25,
-              specular: 0.85,
-              fresnel: 0.24,
-              lightAngle,
-              shadow: 0.24,
-            },
-          ]);
-        }
+        lg.draw([shape]);
+      };
+
+      if (dockLg && dr && dr.width > 4) {
+        const isTinted = pathnameRef.current === '/about' || pathnameRef.current === '/contact';
+        render(dockLg, {
+          ...polished,
+          x: dr.left + dr.width * 0.5,
+          y: dr.top + dr.height * 0.5,
+          width: dr.width,
+          height: dr.height,
+          shape: 1,
+          flare: 0,
+          radius: 22,
+          bezel: 24,
+          thickness: 52,
+          tint: isTinted ? [0.06, 0.07, 0.11] : polished.tint,
+          tintAmount: isTinted ? 0.16 : polished.tintAmount,
+          lightAngle,
+        });
       }
 
-      if (enterLg && enterBtnRef.current) {
-        enterLg.resize(w, h, dpr);
-        if (hasFractal && fractalCanvas) {
-          try {
-            enterLg.setBackground(fractalCanvas);
-          } catch {
-            // ignore transient resize frame
-          }
-        }
-        const er = enterBtnRef.current.getBoundingClientRect();
-        if (er.width > 4 && er.height > 4) {
-          if (enterCanvas) {
-            const pt = (nx: number, ny: number) =>
-              `${(er.left + (nx / 92) * er.width).toFixed(1)}px ${(er.top + (ny / 110) * er.height).toFixed(1)}px`;
-            enterCanvas.style.clipPath = `polygon(${pt(38, 6)}, ${pt(44, 0)}, ${pt(86, 0)}, ${pt(92, 6)}, ${pt(92, 104)}, ${pt(86, 110)}, ${pt(6, 110)}, ${pt(0, 104)}, ${pt(0, 54)}, ${pt(6, 48)}, ${pt(34, 48)}, ${pt(38, 42)})`;
-          }
-          enterLg.draw([
-            {
-              x: er.left + er.width * 0.5,
-              y: er.top + er.height * 0.5,
-              width: er.width,
-              height: er.height,
-              radius: 14,
-              bezel: 22,
-              thickness: 44,
-              ior: 1.5,
-              dispersion: 0.055,
-              blur: 1.5,
-              tint: [1, 1, 1],
-              tintAmount: 0.08,
-              saturation: 1.25,
-              specular: 0.9,
-              fresnel: 0.26,
-              lightAngle: 135,
-              shadow: 0.24,
-            },
-          ]);
-        }
+      if (enterLg && er && er.width > 4) {
+        render(enterLg, {
+          ...polished,
+          x: er.left + er.width * 0.5,
+          y: er.top + er.height * 0.5,
+          width: er.width,
+          height: er.height,
+          shape: 2,
+          radius: (8 / 92) * er.width,
+          bezel: 18,
+          thickness: 40,
+          lightAngle,
+        });
       }
     };
 
@@ -356,15 +371,23 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!isDesktop || !dockRef.current) return;
-    gsap.fromTo(
-      [logoShellRef.current, dockShellRef.current, enterShellRef.current],
-      { scale: 0.15, y: 80, autoAlpha: 0 },
-      { scale: 1, y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.1, ease: 'power3.out' }
-    );
-    gsap.fromTo(dockShellRef.current, { y: -48, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.85, delay: 0.08, ease: 'power3.out' });
-    gsap.fromTo(enterShellRef.current, { scale: 0.25, y: 40, autoAlpha: 0 }, { scale: 1, y: 0, autoAlpha: 1, duration: 0.85, delay: 0.14, ease: 'power3.out' });
+    const logo = logoShellRef.current;
+    const risers = [dockShellRef.current, enterShellRef.current];
+    // Park the notch and Enter key below the screen until the page is visible.
+    gsap.set(risers, { y: 180, autoAlpha: 0 });
+    gsap.set(logo, { scale: 0.15, y: 80, autoAlpha: 0 });
+    const reveal = () => {
+      gsap.to(logo, { scale: 1, y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out' });
+      gsap.to(risers, { y: 0, autoAlpha: 1, duration: 1, delay: 0.15, stagger: 0.12, ease: 'power3.out' });
+    };
+    // On Home the loader covers the screen, so wait for it to lift.
+    const loaderGone =
+      document.documentElement.dataset.rgbLoaderRevealed === 'true' || !document.querySelector('[data-home-loader]');
+    if (loaderGone) reveal();
+    else window.addEventListener('home-loader:reveal', reveal, { once: true });
     return () => {
-      gsap.killTweensOf([logoShellRef.current, dockShellRef.current, enterShellRef.current]);
+      window.removeEventListener('home-loader:reveal', reveal);
+      gsap.killTweensOf([logo, ...risers]);
     };
   }, [isDesktop]);
 
@@ -630,11 +653,13 @@ export default function Navbar() {
         <>
           <canvas
             ref={desktopGlassCanvasRef}
+            data-liquid-glass="dock"
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-40 hidden md:block h-full w-full"
+            className="pointer-events-none fixed inset-0 z-[49] hidden md:block h-full w-full"
           />
           <canvas
             ref={enterGlassCanvasRef}
+            data-liquid-glass="enter"
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 z-40 hidden sm:block h-full w-full"
           />
@@ -645,24 +670,15 @@ export default function Navbar() {
       {isDesktop && (
         <div
           ref={dockShellRef}
-          className="hidden md:block fixed bottom-5 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
+          className="hidden md:block fixed bottom-0 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
         >
           <div
             ref={dockRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-[26px] overflow-hidden transition-transform duration-300 ease-out hover:scale-[1.015]"
+            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-t-[22px] overflow-hidden bg-transparent"
           >
-            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
-            <div
-              ref={auraRef}
-              className="absolute top-0 left-0 w-52 h-52 rounded-full pointer-events-none opacity-0 scale-50 z-0 mix-blend-screen"
-              style={{
-                filter: 'url(#rgb-aura-displacement)',
-                background: 'radial-gradient(circle, rgba(239,68,68,0.5) 0%, rgba(16,185,129,0.4) 40%, rgba(37,99,235,0.4) 70%, transparent 100%)',
-              }}
-            />
-            <nav aria-label="Main navigation" className="relative z-10 flex items-center gap-0.5 sm:gap-1">
+            <nav aria-label="Main navigation" className="relative z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] flex items-center gap-0.5 sm:gap-1">
               {LINKS.map((link, idx) => {
                 const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
                 return (
@@ -682,21 +698,19 @@ export default function Navbar() {
                     onMouseLeave={() => handleLinkMouseLeave(linksRef.current[idx])}
                     aria-current={isActive ? 'page' : undefined}
                     className={`group relative flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl transition-colors duration-300 no-underline cursor-pointer ${
-                      isActive ? 'bg-white/[0.11]' : 'hover:bg-white/[0.065]'
+                      isActive ? 'bg-white/[0.075]' : 'hover:bg-white/[0.04]'
                     }`}
                   >
-                    <span className={`text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/75' : 'text-neutral-500 group-hover:text-white/75'}`}>
+                    <span className={`text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/75' : 'text-white/45 group-hover:text-white/75'}`}>
                       {link.code}
                     </span>
-                    <span className={`text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-neutral-300 group-hover:text-white'}`}>
+                    <span className={`text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-white/75 group-hover:text-white'}`}>
                       {link.label}
                     </span>
-                    {isActive && <span className="absolute bottom-1 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-white/75" />}
                   </Link>
                 );
               })}
             </nav>
-            <div className="pointer-events-none absolute bottom-0 left-1/2 h-px w-1/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
           </div>
         </div>
       )}
