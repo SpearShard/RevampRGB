@@ -151,6 +151,31 @@ export default function Navbar() {
       }
 
       const shapes: LiquidGlassShape[] = [];
+      const logoEl = logoShellRef.current;
+      if (logoEl) {
+        const lr = logoEl.getBoundingClientRect();
+        if (lr.width > 4 && lr.height > 4) {
+          shapes.push({
+            x: lr.left + lr.width * 0.5,
+            y: lr.top + lr.height * 0.5,
+            width: lr.width + 14,
+            height: lr.height + 12,
+            radius: 15,
+            bezel: 16,
+            thickness: 30,
+            ior: 1.5,
+            dispersion: 0.055,
+            blur: 1.5,
+            tint: [1, 1, 1],
+            tintAmount: 0.07,
+            saturation: 1.25,
+            specular: 0.9,
+            fresnel: 0.25,
+            lightAngle: 135,
+            shadow: 0.24,
+          });
+        }
+      }
       const btnEl = mobileMenuBtnRef.current;
       const panelEl = mobileMenuPanelRef.current;
 
