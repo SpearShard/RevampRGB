@@ -227,20 +227,20 @@ export default function MobileDock() {
             tabRadius: 22,
             tabBlend: 18,
             radius: 26,
-            // About uses a cleaner, tighter rim: less broad white reflection
-            // and less body haze, while keeping the same refractive glass depth.
-            bezel: mode === "about" ? 19 : 28,
-            thickness: mode === "about" ? 42 : 52,
+            // About keeps only a restrained edge reflection; suppress the
+            // broad pale Fresnel/specular wash that made the glass look cloudy.
+            bezel: mode === "about" ? 15 : 28,
+            thickness: mode === "about" ? 38 : 52,
             ior: 1.5,
-            dispersion: mode === "about" ? 0.028 : 0.055,
-            blur: mode === "about" ? 0.8 : 1.5,
+            dispersion: mode === "about" ? 0.012 : 0.055,
+            blur: mode === "about" ? 0.35 : 1.5,
             tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
-            tintAmount: mode === "about" ? 0.17 : isTinted ? 0.28 : 0.06,
-            saturation: mode === "about" ? 1.16 : 1.25,
-            specular: mode === "about" ? 0.48 : 0.85,
-            fresnel: mode === "about" ? 0.13 : 0.24,
+            tintAmount: mode === "about" ? 0.06 : isTinted ? 0.28 : 0.06,
+            saturation: mode === "about" ? 1.05 : 1.25,
+            specular: mode === "about" ? 0.09 : 0.85,
+            fresnel: mode === "about" ? 0.015 : 0.24,
             lightAngle,
-            shadow: mode === "about" ? 0.18 : 0.24,
+            shadow: mode === "about" ? 0.12 : 0.24,
           });
         }
       }
