@@ -86,6 +86,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const expandRef = useRef({ value: centered ? 1 : 0 });
     const hoveredIdxRef = useRef(null);
     const pointerDownPosRef = useRef({ x: 0, y: 0 });
+    const contactDragRef = useRef({ active: false, lastX: 0, moved: false });
     const raycasterRef = useRef(new Raycaster());
     const pointerNdcRef = useRef(new Vector2(-99, -99));
     const pointerDirtyRef = useRef(false);
@@ -461,6 +462,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         };
 
         const handlePointerMove = (e) => {
+            if (modeRef.current === 'contact' && window.innerWidth < 640 && contactDragRef.current.active) {
+                const dx = e.clientX - contactDragRef.current.lastX;
+                contactDragRef.current.lastX = e.clientX;
+                if (Math.abs(dx) > 0.1) {
+                    contactDragRef.current.moved = true;
+                    if (fractalGroupRef.current) fractalGroupRef.current.rotation.y += dx * 0.008;
+                }
+                return;
+            }
             if (modeRef.current !== 'project' || window.innerWidth <= 767 || !cameraRef.current || !rendererRef.current) return;
 
             // Ignore pointer events over Navbar or other UI overlays above the canvas
@@ -491,10 +501,16 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             if ((modeRef.current !== 'project' && modeRef.current !== 'contact') || !rendererRef.current) return;
             if (e.target !== rendererRef.current.domElement) return;
             pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+                contactDragRef.current = { active: true, lastX: e.clientX, moved: false };
+            }
         };
 
         const handlePointerUp = (e) => {
             if (modeRef.current === 'contact' && window.innerWidth < 640 && cameraRef.current && rendererRef.current) {
+                const wasDragged = contactDragRef.current.moved;
+                contactDragRef.current.active = false;
+                if (wasDragged) return;
                 if (e.target !== rendererRef.current.domElement) return;
                 const distMoved = Math.hypot(e.clientX - pointerDownPosRef.current.x, e.clientY - pointerDownPosRef.current.y);
                 if (distMoved > 8) return;
@@ -1092,8 +1108,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 position: 'absolute',
                 width: '100%',
                 height: '100%',
-                touchAction: 'none',
-                pointerEvents: mode === 'project' ? 'auto' : 'none',
+                touchAction: mode === 'contact' && window.innerWidth < 640 ? 'pan-y' : 'none',
+                pointerEvents: mode === 'project' || (mode === 'contact' && window.innerWidth < 640) ? 'auto' : 'none',
                 zIndex: 1,
                 willChange: 'transform',
                 transform: 'translateZ(0)',
