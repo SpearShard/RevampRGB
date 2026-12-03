@@ -897,6 +897,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
             const isMobileContact = modeRef.current === 'contact' && window.innerWidth < 640;
             const isMobileAbout = modeRef.current === 'about' && window.innerWidth < 640;
+
+            // The Contact logo is a shader overlay on the shared fractal.
+            // Clear it immediately on every non-Contact mode, including About's
+            // dedicated animation branch, which otherwise bypasses the fade-out.
+            if (!isMobileContact) {
+                chunk.material.uniforms.uContactLetterMode.value = 0.0;
+            }
             const isContactColorMatch = isMobileContact && (chunk.index % 3 === contactIndexRef.current);
             const isAboutColorMatch = isMobileAbout && (chunk.index % 3 === aboutIndexRef.current);
             const elapsed = clockRef.current?.elapsedTime ?? 0;
