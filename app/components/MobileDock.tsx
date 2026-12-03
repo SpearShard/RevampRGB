@@ -210,41 +210,21 @@ export default function MobileDock() {
 
       const shapes: LiquidGlassShape[] = [];
 
-      if (showTab && tabGlassRef.current) {
-        const tr = tabGlassRef.current.getBoundingClientRect();
-        if (tr.width > 4 && tr.height > 4) {
-          shapes.push({
-            x: tr.left + tr.width * 0.5,
-            // Extend only the glass silhouette into the lower capsule. The
-            // image panel's DOM box and 16:10 preview remain unchanged.
-            y: tr.top + tr.height * 0.5 + 10,
-            width: tr.width,
-            height: tr.height + 20,
-            radius: 22,
-            bezel: 22,
-            thickness: 42,
-            ior: 1.5,
-            dispersion: 0.055,
-            blur: 1.5,
-            tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
-            tintAmount: isTinted ? 0.28 : 0.06,
-            saturation: 1.25,
-            specular: 0.85,
-            fresnel: 0.24,
-            lightAngle,
-            shadow: 0.2,
-          });
-        }
-      }
-
       if (glassCapsuleRef.current) {
         const r = glassCapsuleRef.current.getBoundingClientRect();
         if (r.width > 4 && r.height > 4) {
+          const tr = showTab && tabGlassRef.current ? tabGlassRef.current.getBoundingClientRect() : null;
+          const tabVisible = !!tr && tr.width > 4 && tr.height > 4;
           shapes.push({
             x: r.left + r.width * 0.5,
             y: r.top + r.height * 0.5,
             width: r.width,
             height: r.height,
+            tabWidth: tabVisible ? tr.width : 0,
+            tabHeight: tabVisible ? tr.height + 16 : 0,
+            tabOffsetX: tabVisible ? tr.left + tr.width * 0.5 - (r.left + r.width * 0.5) : 0,
+            tabOffsetY: tabVisible ? tr.top + tr.height * 0.5 + 8 - (r.top + r.height * 0.5) : 0,
+            tabRadius: 22,
             radius: 26,
             bezel: 28,
             thickness: 52,
