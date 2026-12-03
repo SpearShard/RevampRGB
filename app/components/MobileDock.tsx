@@ -575,10 +575,8 @@ export default function MobileDock() {
         >
           <div
             ref={tabGlassRef}
-            className={`relative overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              mode === "project"
-                ? "w-full rounded-t-[28px] px-0 pt-0 pb-0"
-                : "rounded-t-[22px] w-[228px] p-1.5 pb-1"
+            className={`relative overflow-hidden rounded-t-[22px] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              mode === "contact" ? "w-[228px] p-1.5 pb-1" : "w-[168px] p-1.5 pb-1"
             }`}
           >
             <div className="relative z-10">
@@ -587,9 +585,9 @@ export default function MobileDock() {
                   type="button"
                   onClick={() => openProject(activeProjectEntry.href)}
                   aria-label={`Open ${activeProjectEntry.title}`}
-                  className="pointer-events-auto block w-full overflow-hidden rounded-t-[28px] rounded-b-[22px] bg-black/35 ring-1 ring-inset ring-white/15 transition-transform duration-150 active:scale-[0.99]"
+                  className="pointer-events-auto block w-full overflow-hidden rounded-[15px] bg-black/35 ring-1 ring-inset ring-white/15 transition-transform duration-150 active:scale-[0.98]"
                 >
-                  <div className="relative aspect-[16/7] w-full overflow-hidden rounded-t-[28px]">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden">
                     <div
                       className="flex h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
                       style={{ transform: `translate3d(-${projectIndex * 100}%, 0, 0)` }}
@@ -672,9 +670,7 @@ export default function MobileDock() {
         <div
           ref={glassCapsuleRef}
           onPointerMove={(e) => updateSpecularPointer(e.clientX)}
-          className={`pointer-events-auto relative z-20 w-full overflow-hidden rounded-[26px] pb-3 pt-2.5 ${
-            mode === "project" ? "-mt-5 rounded-t-[22px] bg-black/25 ring-1 ring-inset ring-white/10" : ""
-          }`}
+          className="pointer-events-auto relative w-full overflow-hidden rounded-[26px] pb-3 pt-2.5"
         >
           {/* Top-Left Category/Context Title (Blurry Reveal) + Counter */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-4">
