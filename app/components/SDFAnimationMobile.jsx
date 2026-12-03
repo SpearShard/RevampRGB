@@ -241,8 +241,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                         : vec3(0.08, 0.38, 1.0);
 
                 float glow = clamp(selectedLines * pulse * 0.82 + vertexSpark * 0.95, 0.0, 1.0);
-                vec3 contactBase = mutedTone * 0.34;
-                vec3 contactColor = contactBase + channelColor * glow * 0.92;
+                // Every shard keeps its own RGB identity; the active tab adds
+                // a restrained channel-specific shimmer without recolouring the
+                // entire assembled object.
+                vec3 contactBase = mix(mutedTone * 0.30, uHoverColor * 1.12, 0.48);
+                vec3 contactColor = mix(contactBase, channelColor, glow * 0.52);
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
             }
@@ -883,27 +886,35 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
                 chunk.material.uniforms.uTime.value = elapsed;
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
-                // Keep the pieces staged along the bottom until their RGB
-                // group is unlocked, then return them to their exact origin.
-                targetHover = 0.0;
+                // RGB identity belongs to each shard, not just the active tab.
+                const shardColor = RGB_ACCENTS[chunk.index % 3];
+                chunk.material.uniforms.uHoverColor.value.lerp(shardColor.vec, 0.18);
+                targetHover = 0.46;
+
+                // Each toggle releases another third. Unreleased shards stay
+                // gathered in a compact, layered cluster along the bottom.
                 const assemblyProgress = (currentTab + 1) / 3;
                 const pieceProgress = (chunk.index + 1) / chunks.length;
                 const isAssembled = pieceProgress <= assemblyProgress;
                 const viewportHeight = layoutViewportRef.current.height || window.innerHeight;
                 const viewportWidth = layoutViewportRef.current.width || window.innerWidth;
-                const scale = Math.max(1, group.scale.x);
-                const slot = chunks.length <= 1 ? 0 : (chunk.index / (chunks.length - 1)) * 2 - 1;
-                const stageX = slot * Math.min(0.62, (viewportWidth / scale) * 0.34);
-                const stageY = (-viewportHeight * 0.5 + 138) / scale;
-                const stageZ = (chunk.index % 3 - 1) * 0.16;
+                const scale = Math.max(0.01, group.scale.x);
+                const columns = Math.max(3, Math.ceil(Math.sqrt(chunks.length * 1.45)));
+                const column = chunk.index % columns;
+                const row = Math.floor(chunk.index / columns);
+                const centeredColumn = column - (Math.min(columns, chunks.length) - 1) * 0.5;
+                const stageX = centeredColumn * Math.min(42, viewportWidth * 0.075) / scale;
+                const stageY = (-viewportHeight * 0.5 + 118 + row * 24) / scale;
+                const stageZ = ((chunk.index % 5) - 2) * 7 / scale;
                 const targetX = isAssembled ? 0 : stageX - chunk.centroid.x;
                 const targetY = isAssembled ? 0 : stageY - chunk.centroid.y;
                 const targetZ = isAssembled ? 0 : stageZ - chunk.centroid.z;
-                const easing = isAssembled ? 0.105 : 0.085;
-                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * easing;
-                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * easing;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * easing;
-                formationScale = isAssembled ? 1.0 : 0.72;
+                // Frame-rate-independent damping avoids snapping or jitter.
+                const damping = isAssembled ? 0.085 : 0.075;
+                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
+                formationScale = isAssembled ? 1.0 : 0.58;
             } else {
                 lastContactTabRef.current = -1;
                 contactSwitchProgressRef.current = 0.0;
