@@ -28,6 +28,10 @@ uniform float uSpecular;        // edge highlight strength
 uniform float uFresnel;         // grazing-angle reflection strength
 uniform float uLightAngle;      // radians, CCW from +x, y-up feel (2.356 = top-left)
 uniform float uShadow;          // soft drop shadow opacity
+uniform float uHasTab;           // 1 = union a raised tab into the base silhouette
+uniform vec2  uTabOffset;        // raised-tab centre relative to base centre (px)
+uniform vec2  uTabHalfSize;      // raised-tab half-size (px)
+uniform float uTabRadius;        // raised-tab corner radius (px)
 
 #define BLUR_TAPS 12
 
@@ -88,7 +92,10 @@ void main() {
 
   float minHalf = min(uHalfSize.x, uHalfSize.y);
   float rad     = min(uRadius, minHalf);
-  float d       = sdRoundRect(p, uHalfSize, rad);
+  float dBase   = sdRoundRect(p, uHalfSize, rad);
+  float dTab    = sdRoundRect(p - uTabOffset, uTabHalfSize, uTabRadius);
+  // A single signed-distance union produces one continuous lens surface.
+  float d       = mix(dBase, min(dBase, dTab), uHasTab);
 
   // ---- soft drop shadow (outside the glass) ------------------------------
   float shA = 0.0;
@@ -116,7 +123,21 @@ void main() {
   float h     = pow(fall, 0.25);
   float slope = min(u * u * u * pow(fall, -0.75), 6.0);
 
-  vec2 g = sdGrad(p, uHalfSize, rad);
+  vec2 gBase = sdGrad(p, uHalfSize, rad);
+  vec2 e = vec2(0.75, 0.0);
+  float dx = mix(
+    sdRoundRect(p + e.xy, uHalfSize, rad) - sdRoundRect(p - e.xy, uHalfSize, rad),
+    min(sdRoundRect(p + e.xy, uHalfSize, rad), sdRoundRect(p + e.xy - uTabOffset, uTabHalfSize, uTabRadius)) -
+      min(sdRoundRect(p - e.xy, uHalfSize, rad), sdRoundRect(p - e.xy - uTabOffset, uTabHalfSize, uTabRadius)),
+    uHasTab
+  );
+  float dy = mix(
+    sdRoundRect(p + e.yx, uHalfSize, rad) - sdRoundRect(p - e.yx, uHalfSize, rad),
+    min(sdRoundRect(p + e.yx, uHalfSize, rad), sdRoundRect(p + e.yx - uTabOffset, uTabHalfSize, uTabRadius)) -
+      min(sdRoundRect(p - e.yx, uHalfSize, rad), sdRoundRect(p - e.yx - uTabOffset, uTabHalfSize, uTabRadius)),
+    uHasTab
+  );
+  vec2 g = normalize(vec2(dx, dy) + vec2(1e-6));
   vec3 n = normalize(vec3(g * slope, 1.0));        // surface normal, tilts outward at the rim
 
   // ---- Snell refraction ---------------------------------------------------
@@ -172,6 +193,11 @@ export interface LiquidGlassShape {
   fresnel?: number;
   lightAngle?: number;
   shadow?: number;
+  tabWidth?: number;
+  tabHeight?: number;
+  tabOffsetX?: number;
+  tabOffsetY?: number;
+  tabRadius?: number;
 }
 
 export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
@@ -193,6 +219,11 @@ export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
   fresnel: 0.22,
   lightAngle: 135,
   shadow: 0.22,
+  tabWidth: 0,
+  tabHeight: 0,
+  tabOffsetX: 0,
+  tabOffsetY: 0,
+  tabRadius: 22,
 };
 
 const deg2rad = (d: number) => (d * Math.PI) / 180;
@@ -347,6 +378,10 @@ export class LiquidGlassGL {
 
     for (const s of shapes) {
       const m = { ...LIQUID_GLASS_DEFAULTS, ...s };
+      gl.uniform1f(u.uHasTab, m.tabWidth > 0 && m.tabHeight > 0 ? 1 : 0);
+      gl.uniform2f(u.uTabOffset, m.tabOffsetX * k, m.tabOffsetY * k);
+      gl.uniform2f(u.uTabHalfSize, m.tabWidth * 0.5 * k, m.tabHeight * 0.5 * k);
+      gl.uniform1f(u.uTabRadius, m.tabRadius * k);
       gl.uniform2f(u.uCenter, m.x * k, m.y * k);
       gl.uniform2f(u.uHalfSize, m.width * 0.5 * k, m.height * 0.5 * k);
       gl.uniform1f(u.uRadius, m.radius * k);
