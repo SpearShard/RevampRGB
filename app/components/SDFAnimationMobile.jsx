@@ -77,7 +77,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
-    const contactSwitchProgressRef = useRef(0);
+    const contactPreviousIndexRef = useRef(0);
+    const contactSwitchProgressRef = useRef(1);
     const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
 
@@ -156,6 +157,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         uniform float uBaseDim;
         uniform float uContactLetterMode;
         uniform float uActiveLetter;
+        uniform float uPreviousLetter;
         uniform float uSwitchProgress;
         uniform float uRotAngle;
         uniform float uTime;
@@ -221,32 +223,32 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Contact mode illuminates selected wireframe strokes and their
-                // junctions across every shard, without reshaping the fractal.
-                vec3 cell = floor(vLocalPos * 24.0);
-                float strokeSeed = hash21(cell.xy + vec2(cell.z * 17.0, uActiveLetter * 31.7));
-                float vertexSeed = hash21(floor(vLocalPos.xy * 42.0) + vec2(uActiveLetter * 13.1, cell.z * 7.3));
-
-                // Keep the selected details intentionally sparse: most of the
-                // fractal stays dark, with only occasional edges and junctions lit.
-                float strokeOn = step(0.94, strokeSeed);
-                float vertexOn = step(0.985, vertexSeed);
-                float pulse = 0.88 + 0.12 * sin(uTime * 3.2 + strokeSeed * 19.0);
-                float selectedLines = strokeOn * (0.82 + 0.18 * vertexOn);
-                float vertexSpark = vertexOn * (0.78 + 0.22 * sin(uTime * 5.0 + vertexSeed * 23.0));
+                // Draw the selected RGB glyph across the shared fractal-space
+                // coordinates, so all shards participate in one continuous letter.
+                vec2 glyphPoint = vLocalPos.xy * 0.72;
+                float nextDistance = evalLetterDist(glyphPoint, uActiveLetter);
+                float previousDistance = evalLetterDist(glyphPoint, uPreviousLetter);
+                float nextMask = 1.0 - smoothstep(0.018, 0.052, nextDistance);
+                float previousMask = 1.0 - smoothstep(0.018, 0.052, previousDistance);
+                float transition = smoothstep(0.0, 1.0, uSwitchProgress);
+                float glyphMask = mix(previousMask, nextMask, transition);
                 vec3 channelColor = (uActiveLetter < 0.5)
                     ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
                         ? vec3(0.08, 1.0, 0.34)
                         : vec3(0.08, 0.38, 1.0);
-
-                float glow = clamp(selectedLines * pulse * 0.82 + vertexSpark * 0.95, 0.0, 1.0);
-                // Every shard keeps its own RGB identity; the active tab adds
-                // a restrained channel-specific shimmer without recolouring the
-                // entire assembled object.
-                vec3 contactBase = mix(mutedTone * 0.30, uHoverColor * 1.12, 0.48);
-                vec3 contactColor = mix(contactBase, channelColor, glow * 0.52);
-                gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
+                vec3 previousColor = (uPreviousLetter < 0.5)
+                    ? vec3(1.0, 0.075, 0.12)
+                    : (uPreviousLetter < 1.5)
+                        ? vec3(0.08, 1.0, 0.34)
+                        : vec3(0.08, 0.38, 1.0);
+                vec3 glyphColor = mix(previousColor, channelColor, transition);
+                float edgeGlow = exp(-abs(mix(previousDistance, nextDistance, transition)) * 34.0);
+                float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
+                vec3 darkBase = mutedTone * 0.16;
+                vec3 letterSurface = darkBase + glyphColor * glyphMask * shimmer * 1.35;
+                letterSurface += glyphColor * edgeGlow * glyphMask * 0.18;
+                gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
             }
             gl_FragColor = vec4(standardColor, 1.0);
@@ -402,7 +404,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         };
         const onContactSelect = (event) => {
             const idx = Number(event.detail?.index);
-            if (!Number.isNaN(idx)) contactIndexRef.current = ((idx % 3) + 3) % 3;
+            if (!Number.isNaN(idx)) {
+                const next = ((idx % 3) + 3) % 3;
+                if (next !== contactIndexRef.current) {
+                    contactPreviousIndexRef.current = contactIndexRef.current;
+                    contactIndexRef.current = next;
+                    contactSwitchProgressRef.current = 0;
+                }
+            }
         };
         const onAboutSelect = (event) => {
             const idx = Number(event.detail?.index);
@@ -695,7 +704,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uBaseDim: { value: 1.0 },
                     uContactLetterMode: { value: 0.0 },
                     uActiveLetter: { value: 0.0 },
-                    uSwitchProgress: { value: 0.0 },
+                    uPreviousLetter: { value: 0.0 },
+                    uSwitchProgress: { value: 1.0 },
                     uRotAngle: { value: 0.0 },
                     uTime: { value: 0.0 },
                 },
@@ -882,8 +892,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
+                chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
+                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
+                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
                 chunk.material.uniforms.uTime.value = elapsed;
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
                 // RGB identity belongs to each shard, not just the active tab.
@@ -917,7 +930,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAssembled ? 1.0 : 0.58;
             } else {
                 lastContactTabRef.current = -1;
-                contactSwitchProgressRef.current = 0.0;
+                contactPreviousIndexRef.current = contactIndexRef.current;
+                contactSwitchProgressRef.current = 1.0;
                 chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.16;
                 chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
                 chunk.material.uniforms.uTime.value = elapsed;
