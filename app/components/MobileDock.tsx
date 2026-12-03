@@ -215,9 +215,11 @@ export default function MobileDock() {
         if (tr.width > 4 && tr.height > 4) {
           shapes.push({
             x: tr.left + tr.width * 0.5,
-            y: tr.top + tr.height * 0.5,
+            // Extend only the glass silhouette into the lower capsule. The
+            // image panel's DOM box and 16:10 preview remain unchanged.
+            y: tr.top + tr.height * 0.5 + 10,
             width: tr.width,
-            height: tr.height,
+            height: tr.height + 20,
             radius: 22,
             bezel: 22,
             thickness: 42,
