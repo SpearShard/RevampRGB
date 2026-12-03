@@ -230,16 +230,21 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 float previousDistance = evalLetterDist(glyphPoint, uPreviousLetter);
                 float transition = smoothstep(0.0, 1.0, uSwitchProgress);
                 float glyphDistance = mix(previousDistance, nextDistance, transition);
-                // Only discrete points lying on the letter path can illuminate.
-                // Their staggered hash phases create a calm, random travelling sparkle.
+                // Reveal the full glyph stroke, not just its outer contour.
+                // Vertex cells illuminate in a randomized wave that climbs from bottom to top.
                 vec2 pointCell = floor(vLocalPos.xy * 118.0);
                 float pointSeed = hash21(pointCell + vec2(uActiveLetter * 47.1, floor(vLocalPos.z * 36.0)));
                 float pointDistance = abs(glyphDistance);
-                float onLetter = 1.0 - smoothstep(0.006, 0.024, pointDistance);
+                float insideGlyph = 1.0 - smoothstep(-0.035, 0.018, glyphDistance);
+                float glyphHeight = clamp((glyphPoint.y + 0.46) / 0.92, 0.0, 1.0);
+                float rise = clamp(uTime * 0.22, 0.0, 1.0);
+                float rowJitter = (pointSeed - 0.5) * 0.16;
+                float revealFront = smoothstep(glyphHeight - 0.12, glyphHeight + 0.02, rise + rowJitter);
                 float randomPhase = fract(pointSeed * 13.73);
                 float travellingPulse = 0.5 + 0.5 * sin(uTime * 2.8 + randomPhase * 6.2831853);
-                float randomGate = step(0.48, hash21(pointCell + floor(uTime * 2.0) + vec2(uActiveLetter * 19.0, 7.0)));
-                float glyphMask = onLetter * smoothstep(0.30, 0.92, travellingPulse) * randomGate;
+                float randomGate = step(0.28, hash21(pointCell + floor(uTime * 1.6) + vec2(uActiveLetter * 19.0, 7.0)));
+                float vertexSpark = mix(0.58, 1.0, smoothstep(0.18, 0.92, travellingPulse));
+                float glyphMask = insideGlyph * revealFront * randomGate * vertexSpark;
                 vec3 channelColor = (uActiveLetter < 0.5)
                     ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
