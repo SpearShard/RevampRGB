@@ -227,20 +227,20 @@ export default function MobileDock() {
             tabRadius: 22,
             tabBlend: 18,
             radius: 26,
-            // About keeps only a restrained edge reflection; suppress the
-            // broad pale Fresnel/specular wash that made the glass look cloudy.
-            bezel: mode === "about" ? 15 : 28,
-            thickness: mode === "about" ? 38 : 52,
+            // Use the clearer About-page optical profile for every mobile dock
+            // and its attached middle card; retain only the subtle mode tint.
+            bezel: 15,
+            thickness: 38,
             ior: 1.5,
-            dispersion: mode === "about" ? 0.012 : 0.055,
-            blur: mode === "about" ? 0.35 : 1.5,
+            dispersion: 0.012,
+            blur: 0.35,
             tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
-            tintAmount: mode === "about" ? 0.06 : isTinted ? 0.28 : 0.06,
-            saturation: mode === "about" ? 1.05 : 1.25,
-            specular: mode === "about" ? 0.09 : 0.85,
-            fresnel: mode === "about" ? 0.015 : 0.24,
+            tintAmount: 0.06,
+            saturation: 1.05,
+            specular: 0.09,
+            fresnel: 0.015,
             lightAngle,
-            shadow: mode === "about" ? 0.12 : 0.24,
+            shadow: 0.12,
           });
         }
       }
@@ -570,7 +570,7 @@ export default function MobileDock() {
                   type="button"
                   onClick={() => openProject(activeProjectEntry.href)}
                   aria-label={`Open ${activeProjectEntry.title}`}
-                  className="pointer-events-auto block w-full overflow-hidden rounded-[15px] bg-black/35 ring-1 ring-inset ring-white/15 transition-transform duration-150 active:scale-[0.98]"
+                  className="pointer-events-auto block w-full overflow-hidden rounded-[15px] bg-black/18 ring-1 ring-inset ring-white/12 transition-transform duration-150 active:scale-[0.98]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden">
                     <div
