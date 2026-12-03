@@ -227,20 +227,22 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 float strokeSeed = hash21(cell.xy + vec2(cell.z * 17.0, uActiveLetter * 31.7));
                 float vertexSeed = hash21(floor(vLocalPos.xy * 42.0) + vec2(uActiveLetter * 13.1, cell.z * 7.3));
 
-                float strokeOn = step(0.66, strokeSeed);
-                float vertexOn = step(0.91, vertexSeed);
-                float pulse = 0.82 + 0.18 * sin(uTime * 3.2 + strokeSeed * 19.0);
-                float selectedLines = strokeOn * (0.72 + 0.28 * vertexOn);
-                float vertexSpark = vertexOn * (0.75 + 0.25 * sin(uTime * 5.0 + vertexSeed * 23.0));
+                // Keep the selected details intentionally sparse: most of the
+                // fractal stays dark, with only occasional edges and junctions lit.
+                float strokeOn = step(0.94, strokeSeed);
+                float vertexOn = step(0.985, vertexSeed);
+                float pulse = 0.88 + 0.12 * sin(uTime * 3.2 + strokeSeed * 19.0);
+                float selectedLines = strokeOn * (0.82 + 0.18 * vertexOn);
+                float vertexSpark = vertexOn * (0.78 + 0.22 * sin(uTime * 5.0 + vertexSeed * 23.0));
                 vec3 channelColor = (uActiveLetter < 0.5)
                     ? vec3(1.0, 0.075, 0.12)
                     : (uActiveLetter < 1.5)
                         ? vec3(0.08, 1.0, 0.34)
                         : vec3(0.08, 0.38, 1.0);
 
-                float glow = clamp(selectedLines * pulse * 1.15 + vertexSpark * 0.9, 0.0, 1.4);
+                float glow = clamp(selectedLines * pulse * 0.82 + vertexSpark * 0.95, 0.0, 1.0);
                 vec3 contactBase = mutedTone * 0.34;
-                vec3 contactColor = contactBase + channelColor * glow * 1.18;
+                vec3 contactColor = contactBase + channelColor * glow * 0.92;
                 gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
                 return;
             }
@@ -881,7 +883,9 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
                 chunk.material.uniforms.uTime.value = elapsed;
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
-                targetHover = 0.12;
+                // Do not tint every shard through the generic hover layer;
+                // channel colour is reserved for the sparse shader highlights.
+                targetHover = 0.0;
                 chunk.openVal += (targetOpen - chunk.openVal) * 0.12;
                 const tx = chunk.dir.x * chunk.openVal * 0.72;
                 const ty = chunk.dir.y * chunk.openVal * 0.72;
