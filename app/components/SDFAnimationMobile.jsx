@@ -499,10 +499,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         const handlePointerDown = (e) => {
             if ((modeRef.current !== 'project' && modeRef.current !== 'contact') || !rendererRef.current) return;
-            if (e.target !== rendererRef.current.domElement) return;
+            const isContactCanvasHit = modeRef.current === 'contact' && window.innerWidth < 640
+                ? Boolean(containerRef.current?.contains(e.target))
+                : e.target === rendererRef.current.domElement;
+            if (!isContactCanvasHit) return;
             pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
             if (modeRef.current === 'contact' && window.innerWidth < 640) {
                 contactDragRef.current = { active: true, lastX: e.clientX, moved: false };
+                try { rendererRef.current.domElement.setPointerCapture(e.pointerId); } catch {}
             }
         };
 
@@ -510,8 +514,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             if (modeRef.current === 'contact' && window.innerWidth < 640 && cameraRef.current && rendererRef.current) {
                 const wasDragged = contactDragRef.current.moved;
                 contactDragRef.current.active = false;
+                try {
+                    if (rendererRef.current.domElement.hasPointerCapture(e.pointerId)) {
+                        rendererRef.current.domElement.releasePointerCapture(e.pointerId);
+                    }
+                } catch {}
                 if (wasDragged) return;
-                if (e.target !== rendererRef.current.domElement) return;
+                if (!containerRef.current?.contains(e.target) && e.target !== rendererRef.current.domElement) return;
                 const distMoved = Math.hypot(e.clientX - pointerDownPosRef.current.x, e.clientY - pointerDownPosRef.current.y);
                 if (distMoved > 8) return;
                 const nx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -565,12 +574,19 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('pointermove', handlePointerMove, { passive: true });
         window.addEventListener('pointerleave', clearPointerHover);
         window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+        const handlePointerCancel = () => {
+            contactDragRef.current.active = false;
+            contactDragRef.current.moved = false;
+        };
+
         window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerCancel);
         return () => {
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerleave', clearPointerHover);
             window.removeEventListener('pointerdown', handlePointerDown);
             window.removeEventListener('pointerup', handlePointerUp);
+            window.removeEventListener('pointercancel', handlePointerCancel);
         };
     }, [router]);
 
@@ -608,6 +624,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             canvas.style.willChange = 'transform';
             canvas.style.transform = 'translateZ(0)';
             canvas.style.backfaceVisibility = 'hidden';
+            // OrbitControls sets touch-action:none on connect. Override it for
+            // mobile Contact so horizontal pointer drags rotate the fractal
+            // while vertical gestures remain available to the page scroller.
+            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+                canvas.style.pointerEvents = 'auto';
+                canvas.style.touchAction = 'pan-y';
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            }
         }
 
         const controls = new OrbitControls(camera, renderer.domElement);
