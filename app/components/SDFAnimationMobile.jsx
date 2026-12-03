@@ -903,9 +903,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * easing;
                 chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * easing;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * easing;
-                const targetScale = isAssembled ? 1.0 : 0.72;
-                const nextScale = chunk.mesh.scale.x + (targetScale - chunk.mesh.scale.x) * 0.09;
-                chunk.mesh.scale.setScalar(nextScale);
+                formationScale = isAssembled ? 1.0 : 0.72;
             } else {
                 lastContactTabRef.current = -1;
                 contactSwitchProgressRef.current = 0.0;
