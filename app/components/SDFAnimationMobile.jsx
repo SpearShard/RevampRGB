@@ -883,16 +883,29 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
                 chunk.material.uniforms.uTime.value = elapsed;
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
-                // Do not tint every shard through the generic hover layer;
-                // channel colour is reserved for the sparse shader highlights.
+                // Keep the pieces staged along the bottom until their RGB
+                // group is unlocked, then return them to their exact origin.
                 targetHover = 0.0;
-                chunk.openVal += (targetOpen - chunk.openVal) * 0.12;
-                const tx = chunk.dir.x * chunk.openVal * 0.72;
-                const ty = chunk.dir.y * chunk.openVal * 0.72;
-                const tz = chunk.dir.z * chunk.openVal * 0.72;
-                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.18;
-                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.18;
-                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.18;
+                const assemblyProgress = (currentTab + 1) / 3;
+                const pieceProgress = (chunk.index + 1) / chunks.length;
+                const isAssembled = pieceProgress <= assemblyProgress;
+                const viewportHeight = layoutViewportRef.current.height || window.innerHeight;
+                const viewportWidth = layoutViewportRef.current.width || window.innerWidth;
+                const scale = Math.max(1, group.scale.x);
+                const slot = chunks.length <= 1 ? 0 : (chunk.index / (chunks.length - 1)) * 2 - 1;
+                const stageX = slot * Math.min(0.62, (viewportWidth / scale) * 0.34);
+                const stageY = (-viewportHeight * 0.5 + 138) / scale;
+                const stageZ = (chunk.index % 3 - 1) * 0.16;
+                const targetX = isAssembled ? 0 : stageX - chunk.centroid.x;
+                const targetY = isAssembled ? 0 : stageY - chunk.centroid.y;
+                const targetZ = isAssembled ? 0 : stageZ - chunk.centroid.z;
+                const easing = isAssembled ? 0.105 : 0.085;
+                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * easing;
+                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * easing;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * easing;
+                const targetScale = isAssembled ? 1.0 : 0.72;
+                const nextScale = chunk.mesh.scale.x + (targetScale - chunk.mesh.scale.x) * 0.09;
+                chunk.mesh.scale.setScalar(nextScale);
             } else {
                 lastContactTabRef.current = -1;
                 contactSwitchProgressRef.current = 0.0;
