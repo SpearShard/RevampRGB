@@ -674,11 +674,21 @@ export default function MobileDock() {
         >
           {/* Top-Left Category/Context Title (Blurry Reveal) + Counter */}
           <div className="relative z-10 flex items-center justify-between gap-3 px-4">
-            <div
-              ref={categoryTitleRef}
-              className="min-w-0 truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] will-change-[transform,opacity,filter]"
-            >
-              {displayedCategory}
+            <div className="flex min-w-0 items-center gap-2">
+              <Image
+                src="/logo.svg"
+                alt="RGB Design"
+                width={42}
+                height={20}
+                priority
+                className="h-5 w-[42px] shrink-0 object-contain object-left drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+              />
+              <div
+                ref={categoryTitleRef}
+                className="min-w-0 truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)] will-change-[transform,opacity,filter]"
+              >
+                {displayedCategory}
+              </div>
             </div>
             <span className="w-10 shrink-0 text-right font-mono text-[10px] tabular-nums text-white/70 drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]">
               {String(activeIndex + 1).padStart(2, "0")}/{String(totalCount).padStart(2, "0")}
