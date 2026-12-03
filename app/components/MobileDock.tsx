@@ -187,6 +187,7 @@ export default function MobileDock() {
 
     let rafId = 0;
     let smoothPointer = pointerNormXRef.current;
+    const isTinted = mode === "about" || mode === "contact";
     const showTab = mode === "project" || mode === "contact";
 
     const tick = () => {
@@ -226,19 +227,20 @@ export default function MobileDock() {
             tabRadius: 22,
             tabBlend: 18,
             radius: 26,
-            // One consistent, clean liquid-glass treatment across every dock mode.
-            bezel: 15,
-            thickness: 38,
+            // About keeps only a restrained edge reflection; suppress the
+            // broad pale Fresnel/specular wash that made the glass look cloudy.
+            bezel: mode === "about" ? 15 : 28,
+            thickness: mode === "about" ? 38 : 52,
             ior: 1.5,
-            dispersion: 0.012,
-            blur: 0.35,
-            tint: [0.06, 0.07, 0.11],
-            tintAmount: 0.06,
-            saturation: 1.05,
-            specular: 0.09,
-            fresnel: 0.015,
+            dispersion: mode === "about" ? 0.012 : 0.055,
+            blur: mode === "about" ? 0.35 : 1.5,
+            tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
+            tintAmount: mode === "about" ? 0.06 : isTinted ? 0.28 : 0.06,
+            saturation: mode === "about" ? 1.05 : 1.25,
+            specular: mode === "about" ? 0.09 : 0.85,
+            fresnel: mode === "about" ? 0.015 : 0.24,
             lightAngle,
-            shadow: 0.12,
+            shadow: mode === "about" ? 0.12 : 0.24,
           });
         }
       }
