@@ -158,11 +158,11 @@ export default function Navbar() {
           shapes.push({
             x: lr.left + lr.width * 0.5,
             y: lr.top + lr.height * 0.5,
-            width: lr.width + 14,
-            height: lr.height + 12,
+            width: lr.width + 8,
+            height: lr.height + 8,
             radius: 15,
-            bezel: 16,
-            thickness: 30,
+            bezel: 14,
+            thickness: 26,
             ior: 1.5,
             dispersion: 0.055,
             blur: 1.5,
@@ -563,7 +563,7 @@ export default function Navbar() {
             }
             navigateExperienceLink(e, '/');
           }}
-          className="relative w-20 h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
+          className="relative w-[60px] h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
         >
           <Image src="/logo.svg" alt="Logo" fill priority className="object-contain object-left" />
         </Link>
