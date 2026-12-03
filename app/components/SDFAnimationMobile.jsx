@@ -142,16 +142,24 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const chunkVertexShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
         void main() {
             vLocalPos = position;
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPosition.xyz;
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
+        uniform vec3 uLogoCenter;
+        uniform vec3 uCameraRight;
+        uniform vec3 uCameraUp;
+        uniform float uLogoScale;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
@@ -221,7 +229,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             if (uContactLetterMode > 0.01) {
                 // The complete fractal traces one oversized version of the active contact logo.
                 // Coordinates are shared across all chunks, so the symbol reads as one composition.
-                vec2 logoPoint = vLocalPos.xy * 1.18;
+                // Project each transformed shard vertex onto a camera-facing plane
+                // centred on the fractal's live world-space origin. This keeps the
+                // logo attached to the fractal while it always faces the camera.
+                vec3 fromCenter = vWorldPos - uLogoCenter;
+                vec2 logoPoint = vec2(
+                    dot(fromCenter, uCameraRight),
+                    dot(fromCenter, uCameraUp)
+                ) / max(uLogoScale, 0.0001) * 1.18;
                 float logoDistance = evalContactLogo(logoPoint, uActiveLetter);
                 float previousLogoDistance = evalContactLogo(logoPoint, uPreviousLetter);
                 float transition = smoothstep(0.0, 1.0, uSwitchProgress);
@@ -683,6 +698,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uSwitchProgress: { value: 1.0 },
                     uRotAngle: { value: 0.0 },
                     uTime: { value: 0.0 },
+                    uLogoCenter: { value: new Vector3() },
+                    uCameraRight: { value: new Vector3(1, 0, 0) },
+                    uCameraUp: { value: new Vector3(0, 1, 0) },
+                    uLogoScale: { value: 1.0 },
                 },
             });
 
@@ -941,6 +960,27 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
     function animate() {
         if (controlsRef.current) controlsRef.current.update();
+
+        // Keep the contact mark centred on the fractal in world space while
+        // orienting its projected shape to the camera on every rendered frame.
+        if (modeRef.current === 'contact' && window.innerWidth < 640 &&
+            fractalGroupRef.current && cameraRef.current) {
+            const group = fractalGroupRef.current;
+            const camera = cameraRef.current;
+            group.updateMatrixWorld(true);
+            camera.updateMatrixWorld(true);
+            const logoCenter = group.getWorldPosition(scratchWorldDir.current);
+            const cameraRight = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+            const cameraUp = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+            const logoScale = group.getWorldScale(scratchChunkPos.current).x;
+            for (const chunk of chunksRef.current) {
+                const uniforms = chunk.material.uniforms;
+                uniforms.uLogoCenter.value.copy(logoCenter);
+                uniforms.uCameraRight.value.copy(cameraRight);
+                uniforms.uCameraUp.value.copy(cameraUp);
+                uniforms.uLogoScale.value = logoScale;
+            }
+        }
 
         const clock = clockRef.current;
         const delta = clock ? clock.getDelta() : 0.016;
