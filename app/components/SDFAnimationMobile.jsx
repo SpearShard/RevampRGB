@@ -180,38 +180,33 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             return abs(length(p - c) - r);
         }
 
-        // Fast letter distance for R, G, B without 20-step loops
-        float evalLetterDist(vec2 p, float letterIdx) {
-            if (letterIdx < 0.5) {
-                // 'R': stem + top/mid bars + bowl curve + leg
-                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
-                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
-                vec2 bp = p - vec2(0.02, 0.21);
-                float bowl = (bp.x > -0.02) ? abs(length(bp * vec2(1.0, 1.15)) - 0.21) : 1.0;
-                float leg = dSeg(p, vec2(-0.02, 0.02), vec2(0.26, -0.40));
-                return min(min(min(stem, topBar), min(midBar, leg)), bowl) - 0.072;
-            } else if (letterIdx < 1.5) {
-                // 'G': C-ring + inner bar + vertical drop
-                vec2 gp = p - vec2(0.02, 0.0);
-                float ang = atan(gp.y, gp.x);
-                // Open the C-ring only on its right side; preserve the upper and lower arcs.
-                float inGap = 1.0 - step(0.55, abs(ang));
-                float arcD = mix(abs(length(gp * vec2(1.0, 0.85)) - 0.34), 1.0, inGap);
-                float barD = dSeg(p, vec2(0.04, -0.04), vec2(0.32, -0.04));
-                float dropD = dSeg(p, vec2(0.32, -0.04), vec2(0.32, -0.24));
-                return min(min(arcD, barD), dropD) - 0.072;
+        float sdRoundBox(vec2 p, vec2 b, float r) {
+            vec2 q = abs(p) - b + r;
+            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        // Contact channel logos: Email, Instagram, YouTube.
+        // Each returns a thin signed-distance stroke for the fractal vertices to trace.
+        float evalContactLogo(vec2 p, float channel) {
+            if (channel < 0.5) {
+                // Envelope: rounded frame and folded flap.
+                float frame = abs(sdRoundBox(p, vec2(0.39, 0.25), 0.075));
+                float flap = dSeg(p, vec2(-0.34, 0.17), vec2(0.0, -0.04));
+                flap = min(flap, dSeg(p, vec2(0.0, -0.04), vec2(0.34, 0.17)));
+                return min(frame, flap) - 0.035;
+            } else if (channel < 1.5) {
+                // Instagram camera glyph: rounded outer frame, lens and flash.
+                float outer = abs(sdRoundBox(p, vec2(0.34, 0.34), 0.13));
+                float lens = abs(length(p) - 0.145);
+                float flash = length(p - vec2(0.19, 0.19));
+                return min(min(outer, lens), flash - 0.025) - 0.035;
             } else {
-                // 'B': stem + top/mid/bot bars + upper/lower D-loops
-                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
-                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
-                float botBar = dSeg(p, vec2(-0.22, -0.40), vec2(0.02, -0.40));
-                vec2 up = p - vec2(0.02, 0.21);
-                vec2 lp = p - vec2(0.03, -0.19);
-                float uLoop = (up.x > -0.02) ? abs(length(up * vec2(1.0, 1.15)) - 0.20) : 1.0;
-                float lLoop = (lp.x > -0.02) ? abs(length(lp * vec2(1.0, 1.05)) - 0.22) : 1.0;
-                return min(min(min(stem, topBar), min(midBar, botBar)), min(uLoop, lLoop)) - 0.072;
+                // YouTube play mark: rounded screen and triangular play symbol.
+                float screen = abs(sdRoundBox(p, vec2(0.40, 0.27), 0.13));
+                float playA = dSeg(p, vec2(-0.09, -0.15), vec2(-0.09, 0.15));
+                float playB = dSeg(p, vec2(-0.09, 0.15), vec2(0.17, 0.0));
+                float playC = dSeg(p, vec2(0.17, 0.0), vec2(-0.09, -0.15));
+                return min(screen, min(playA, min(playB, playC))) - 0.045;
             }
         }
 
@@ -224,53 +219,41 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                // Repeat the selected glyph across the shared fractal surface.
-                // Each tile gets a little size/position variation for an organic scatter.
-                vec2 tileCoord = vLocalPos.xy * 2.35;
-                vec2 letterCell = floor(tileCoord);
-                vec2 tileLocal = fract(tileCoord) - 0.5;
-                float cellSeed = hash21(letterCell + vec2(uActiveLetter * 31.7, 12.4));
-                vec2 cellJitter = (vec2(
-                    hash21(letterCell + 3.1),
-                    hash21(letterCell + 8.7)
-                ) - 0.5) * 0.12;
-                float letterSize = 0.78 + cellSeed * 0.30;
-                vec2 glyphPoint = (tileLocal - cellJitter) / letterSize;
-                float nextDistance = evalLetterDist(glyphPoint, uActiveLetter);
-                float previousDistance = evalLetterDist(glyphPoint, uPreviousLetter);
+                // The complete fractal traces one oversized version of the active contact logo.
+                // Coordinates are shared across all chunks, so the symbol reads as one composition.
+                vec2 logoPoint = vLocalPos.xy * 1.18;
+                float logoDistance = evalContactLogo(logoPoint, uActiveLetter);
+                float previousLogoDistance = evalContactLogo(logoPoint, uPreviousLetter);
                 float transition = smoothstep(0.0, 1.0, uSwitchProgress);
-                float glyphDistance = mix(previousDistance, nextDistance, transition);
+                float shapeDistance = mix(previousLogoDistance, logoDistance, transition);
 
-                // Vertex points assemble every little letter from bottom to top.
+                // Individual fractal vertices light up in a randomized bottom-to-top reveal.
                 vec2 pointCell = floor(vLocalPos.xy * 118.0);
                 float pointSeed = hash21(pointCell + vec2(uActiveLetter * 47.1, floor(vLocalPos.z * 36.0)));
-                float pointDistance = abs(glyphDistance);
-                float onLetter = 1.0 - smoothstep(0.008, 0.035, pointDistance);
-                float glyphHeight = clamp((glyphPoint.y + 0.46) / 0.92, 0.0, 1.0);
-                float cellDelay = cellSeed * 0.72;
-                float rise = fract(uTime * 0.16 + cellDelay);
-                float rowJitter = (pointSeed - 0.5) * 0.13;
-                float revealFront = smoothstep(glyphHeight - 0.13, glyphHeight + 0.025, rise + rowJitter);
+                float onLogo = 1.0 - smoothstep(0.006, 0.032, abs(shapeDistance));
+                float logoHeight = clamp((logoPoint.y + 0.48) / 0.96, 0.0, 1.0);
+                float rise = clamp(uTime * 0.22, 0.0, 1.0);
+                float rowJitter = (pointSeed - 0.5) * 0.14;
+                float revealFront = smoothstep(logoHeight - 0.13, logoHeight + 0.02, rise + rowJitter);
                 float randomPhase = fract(pointSeed * 13.73);
-                float travellingPulse = 0.5 + 0.5 * sin(uTime * 2.8 + randomPhase * 6.2831853);
-                float randomGate = step(0.24, hash21(pointCell + floor(uTime * 1.6) + vec2(uActiveLetter * 19.0, 7.0)));
-                float vertexSpark = mix(0.62, 1.0, smoothstep(0.18, 0.92, travellingPulse));
-                float glyphMask = onLetter * revealFront * randomGate * vertexSpark;
+                float pulse = 0.5 + 0.5 * sin(uTime * 2.6 + randomPhase * 6.2831853);
+                float randomGate = step(0.22, hash21(pointCell + floor(uTime * 1.7) + vec2(uActiveLetter * 19.0, 7.0)));
+                float logoMask = onLogo * revealFront * randomGate * mix(0.62, 1.0, smoothstep(0.15, 0.9, pulse));
                 vec3 channelColor = (uActiveLetter < 0.5)
-                    ? vec3(1.0, 0.075, 0.12)
+                    ? vec3(0.72, 0.86, 1.0)
                     : (uActiveLetter < 1.5)
-                        ? vec3(0.08, 1.0, 0.34)
-                        : vec3(0.08, 0.38, 1.0);
+                        ? vec3(1.0, 0.22, 0.48)
+                        : vec3(1.0, 0.12, 0.10);
                 vec3 previousColor = (uPreviousLetter < 0.5)
-                    ? vec3(1.0, 0.075, 0.12)
+                    ? vec3(0.72, 0.86, 1.0)
                     : (uPreviousLetter < 1.5)
-                        ? vec3(0.08, 1.0, 0.34)
-                        : vec3(0.08, 0.38, 1.0);
+                        ? vec3(1.0, 0.22, 0.48)
+                        : vec3(1.0, 0.12, 0.10);
                 vec3 glyphColor = mix(previousColor, channelColor, transition);
-                float edgeGlow = exp(-pointDistance * 52.0) * glyphMask;
+                float edgeGlow = exp(-abs(shapeDistance) * 52.0) * logoMask;
                 float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
                 vec3 darkBase = mutedTone * 0.22;
-                vec3 letterSurface = darkBase + glyphColor * glyphMask * shimmer * 2.1;
+                vec3 letterSurface = darkBase + glyphColor * logoMask * shimmer * 2.25;
                 letterSurface += glyphColor * edgeGlow * 0.32;
                 gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
