@@ -1012,14 +1012,17 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     return (
         <div
             style={{
-                position: 'absolute',
+                position: mode === 'contact' && window.innerWidth < 640 ? 'fixed' : 'absolute',
+                inset: mode === 'contact' && window.innerWidth < 640 ? 0 : undefined,
                 width: '100%',
-                height: '100%',
+                height: mode === 'contact' && window.innerWidth < 640 ? '100dvh' : '100%',
                 display: 'flex',
                 overflow: 'hidden',
                 backgroundColor: 'transparent',
                 willChange: 'transform',
                 transform: 'translateZ(0)',
+                zIndex: mode === 'contact' && window.innerWidth < 640 ? 1 : undefined,
+                pointerEvents: mode === 'contact' && window.innerWidth < 640 ? 'none' : undefined,
                 cursor: isCenterTarget ? (hoveredInfo ? 'pointer' : 'grab') : 'default',
             }}
         >
@@ -1048,7 +1051,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 width: '100%',
                 height: '100%',
                 touchAction: 'none',
-                pointerEvents: mode === 'project' || mode === 'contact' ? 'auto' : 'none',
+                pointerEvents: mode === 'project' ? 'auto' : 'none',
                 zIndex: 1,
                 willChange: 'transform',
                 transform: 'translateZ(0)',
