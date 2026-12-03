@@ -156,6 +156,31 @@ export default function Navbar() {
       }
 
       const shapes: LiquidGlassShape[] = [];
+      const logoEl = logoShellRef.current;
+      if (logoEl) {
+        const lr = logoEl.getBoundingClientRect();
+        if (lr.width > 4 && lr.height > 4) {
+          shapes.push({
+            x: lr.left + lr.width * 0.5,
+            y: lr.top + lr.height * 0.5,
+            width: lr.width + 8,
+            height: lr.height + 8,
+            radius: 13,
+            bezel: 12,
+            thickness: 28,
+            ior: 1.5,
+            dispersion: 0.055,
+            blur: 1.5,
+            tint: [1, 1, 1],
+            tintAmount: 0.07,
+            saturation: 1.25,
+            specular: 0.9,
+            fresnel: 0.25,
+            lightAngle: 135,
+            shadow: 0.24,
+          });
+        }
+      }
       const btnEl = mobileMenuBtnRef.current;
       const panelEl = mobileMenuPanelRef.current;
 
@@ -561,7 +586,7 @@ export default function Navbar() {
             }
             navigateExperienceLink(e, '/');
           }}
-          className="relative w-20 h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
+          className="relative w-[60px] h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
         >
           <Image src="/logo.svg" alt="Logo" fill priority className="object-contain object-left" />
         </Link>

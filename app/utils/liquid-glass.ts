@@ -30,6 +30,11 @@ uniform float uLightAngle;      // radians, CCW from +x, y-up feel (2.356 = top-
 uniform float uShadow;          // soft drop shadow opacity
 uniform float uShape;           // 0 = rounded rect, 1 = bottom notch, 2 = ISO Enter key
 uniform float uFlare;           // notch only: radius of the concave bottom corners (px)
+uniform float uHasTab;           // 1 = union a raised tab into the base silhouette
+uniform vec2  uTabOffset;        // raised-tab centre relative to base centre (px)
+uniform vec2  uTabHalfSize;      // raised-tab half-size (px)
+uniform float uTabRadius;        // raised-tab corner radius (px)
+uniform float uTabBlend;         // smooth transition radius between tab and base (px)
 
 #define BLUR_TAPS 12
 
@@ -65,6 +70,12 @@ float sdShape(vec2 p, vec2 b, float r) {
   float box = sdRoundRect(p - vec2(-10.5, -9.5) * s, vec2(3.5, 3.5) * s, 0.0);
   float fillet = max(box, 6.0 * s.x - length(p - vec2(-14.0, -13.0) * s));
   return min(min(tall, wide), fillet);
+}
+
+// Polynomial smooth-min: blends two distance fields into one continuous surface.
+float sdSmoothUnion(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
 }
 
 // outward unit gradient of the SDF (direction away from the nearest edge)
@@ -112,12 +123,18 @@ void main() {
 
   float minHalf = min(uHalfSize.x, uHalfSize.y);
   float rad     = min(uRadius, minHalf);
-  float d       = sdShape(p, uHalfSize, rad);
+  float dBase   = sdShape(p, uHalfSize, rad);
+  float dTab    = sdRoundRect(p - uTabOffset, uTabHalfSize, uTabRadius);
+  // A single signed-distance union produces one continuous lens surface.
+  float d       = mix(dBase, sdSmoothUnion(dBase, dTab, max(uTabBlend, 0.001)), uHasTab);
 
   // ---- soft drop shadow (outside the glass) ------------------------------
   float shA = 0.0;
   if (uShadow > 0.0) {
-    float ds = sdShape(p - vec2(0.0, 0.2 * minHalf), uHalfSize, rad);
+    vec2 shadowP = p - vec2(0.0, 0.2 * minHalf);
+    float shadowBase = sdShape(shadowP, uHalfSize, rad);
+    float shadowTab = sdRoundRect(shadowP - uTabOffset, uTabHalfSize, uTabRadius);
+    float ds = mix(shadowBase, sdSmoothUnion(shadowBase, shadowTab, max(uTabBlend, 0.001)), uHasTab);
     float s  = 1.0 - smoothstep(-0.25 * minHalf, 0.7 * minHalf, ds);
     shA = uShadow * s * s;
   }
@@ -140,7 +157,34 @@ void main() {
   float h     = pow(fall, 0.25);
   float slope = min(u * u * u * pow(fall, -0.75), 6.0);
 
-  vec2 g = sdGrad(p, uHalfSize, rad);
+  vec2 e = vec2(0.75, 0.0);
+  float dx = mix(
+    sdShape(p + e.xy, uHalfSize, rad) - sdShape(p - e.xy, uHalfSize, rad),
+    sdSmoothUnion(
+      sdShape(p + e.xy, uHalfSize, rad),
+      sdRoundRect(p + e.xy - uTabOffset, uTabHalfSize, uTabRadius),
+      max(uTabBlend, 0.001)
+    ) - sdSmoothUnion(
+      sdShape(p - e.xy, uHalfSize, rad),
+      sdRoundRect(p - e.xy - uTabOffset, uTabHalfSize, uTabRadius),
+      max(uTabBlend, 0.001)
+    ),
+    uHasTab
+  );
+  float dy = mix(
+    sdShape(p + e.yx, uHalfSize, rad) - sdShape(p - e.yx, uHalfSize, rad),
+    sdSmoothUnion(
+      sdShape(p + e.yx, uHalfSize, rad),
+      sdRoundRect(p + e.yx - uTabOffset, uTabHalfSize, uTabRadius),
+      max(uTabBlend, 0.001)
+    ) - sdSmoothUnion(
+      sdShape(p - e.yx, uHalfSize, rad),
+      sdRoundRect(p - e.yx - uTabOffset, uTabHalfSize, uTabRadius),
+      max(uTabBlend, 0.001)
+    ),
+    uHasTab
+  );
+  vec2 g = normalize(vec2(dx, dy) + vec2(1e-6));
   vec3 n = normalize(vec3(g * slope, 1.0));        // surface normal, tilts outward at the rim
 
   // ---- Snell refraction ---------------------------------------------------
@@ -198,6 +242,12 @@ export interface LiquidGlassShape {
   shadow?: number;
   shape?: number;
   flare?: number;
+  tabWidth?: number;
+  tabHeight?: number;
+  tabOffsetX?: number;
+  tabOffsetY?: number;
+  tabRadius?: number;
+  tabBlend?: number;
 }
 
 export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
@@ -221,6 +271,12 @@ export const LIQUID_GLASS_DEFAULTS: Required<LiquidGlassShape> = {
   shadow: 0.22,
   shape: 0,
   flare: 0,
+  tabWidth: 0,
+  tabHeight: 0,
+  tabOffsetX: 0,
+  tabOffsetY: 0,
+  tabRadius: 22,
+  tabBlend: 18,
 };
 
 const deg2rad = (d: number) => (d * Math.PI) / 180;
@@ -327,11 +383,29 @@ export class LiquidGlassGL {
     }
   }
 
+  private backgroundWidth = 1;
+  private backgroundHeight = 1;
+
   setBackground(source: TexImageSource) {
     const gl = this.gl;
+    const sized = source as TexImageSource & { width?: number; videoWidth?: number; displayWidth?: number; height?: number; videoHeight?: number; displayHeight?: number };
+    const width = sized.width ?? sized.videoWidth ?? sized.displayWidth ?? 0;
+    const height = sized.height ?? sized.videoHeight ?? sized.displayHeight ?? 0;
+    if (width < 1 || height < 1) return;
+
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+
+    // Reuse the existing GPU allocation on every animation frame. Reallocating
+    // with texImage2D continuously can stall mobile GPUs and make refraction
+    // intermittently fall back to the 1x1 placeholder texture.
+    if (width === this.backgroundWidth && height === this.backgroundHeight) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      this.backgroundWidth = width;
+      this.backgroundHeight = height;
+    }
   }
 
   draw(shapes: LiquidGlassShape[]) {
@@ -357,6 +431,11 @@ export class LiquidGlassGL {
 
     for (const s of shapes) {
       const m = { ...LIQUID_GLASS_DEFAULTS, ...s };
+      gl.uniform1f(u.uHasTab, m.tabWidth > 0 && m.tabHeight > 0 ? 1 : 0);
+      gl.uniform2f(u.uTabOffset, m.tabOffsetX * k, m.tabOffsetY * k);
+      gl.uniform2f(u.uTabHalfSize, m.tabWidth * 0.5 * k, m.tabHeight * 0.5 * k);
+      gl.uniform1f(u.uTabRadius, m.tabRadius * k);
+      gl.uniform1f(u.uTabBlend, m.tabBlend * k);
       gl.uniform2f(u.uCenter, m.x * k, m.y * k);
       gl.uniform2f(u.uHalfSize, m.width * 0.5 * k, m.height * 0.5 * k);
       gl.uniform1f(u.uRadius, m.radius * k);

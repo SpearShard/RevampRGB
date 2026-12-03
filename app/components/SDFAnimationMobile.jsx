@@ -77,7 +77,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
-    const contactSwitchProgressRef = useRef(0);
+    const contactPreviousIndexRef = useRef(0);
+    const contactSwitchProgressRef = useRef(1);
     const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
 
@@ -85,6 +86,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const expandRef = useRef({ value: centered ? 1 : 0 });
     const hoveredIdxRef = useRef(null);
     const pointerDownPosRef = useRef({ x: 0, y: 0 });
+    const contactDragRef = useRef({ active: false, lastX: 0, moved: false });
     const raycasterRef = useRef(new Raycaster());
     const pointerNdcRef = useRef(new Vector2(-99, -99));
     const pointerDirtyRef = useRef(false);
@@ -99,6 +101,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const scratchWorldDir = useRef(new Vector3());
     const scratchChunkPos = useRef(new Vector3());
     const scratchToChunk = useRef(new Vector3());
+    const logoCameraRightRef = useRef(new Vector3(1, 0, 0));
+    const logoCameraUpRef = useRef(new Vector3(0, 1, 0));
 
     useEffect(() => {
         projectsRef.current = projects;
@@ -141,21 +145,30 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const chunkVertexShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
         void main() {
             vLocalPos = position;
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPos = worldPosition.xyz;
             vNormal = normalize(normalMatrix * normal);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
     `;
 
     const chunkFragmentShader = /* glsl */`
         varying vec3 vNormal;
         varying vec3 vLocalPos;
+        varying vec3 vWorldPos;
+        uniform vec3 uLogoCenter;
+        uniform vec3 uCameraRight;
+        uniform vec3 uCameraUp;
+        uniform float uLogoScale;
         uniform vec3 uHoverColor;
         uniform float uHoverMix;
         uniform float uBaseDim;
         uniform float uContactLetterMode;
         uniform float uActiveLetter;
+        uniform float uPreviousLetter;
         uniform float uSwitchProgress;
         uniform float uRotAngle;
         uniform float uTime;
@@ -178,37 +191,33 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             return abs(length(p - c) - r);
         }
 
-        // Fast letter distance for R, G, B without 20-step loops
-        float evalLetterDist(vec2 p, float letterIdx) {
-            if (letterIdx < 0.5) {
-                // 'R': stem + top/mid bars + bowl curve + leg
-                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
-                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
-                vec2 bp = p - vec2(0.02, 0.21);
-                float bowl = (bp.x > -0.02) ? abs(length(bp * vec2(1.0, 1.15)) - 0.21) : 1.0;
-                float leg = dSeg(p, vec2(-0.02, 0.02), vec2(0.26, -0.40));
-                return min(min(min(stem, topBar), min(midBar, leg)), bowl) - 0.072;
-            } else if (letterIdx < 1.5) {
-                // 'G': C-ring + inner bar + vertical drop
-                vec2 gp = p - vec2(0.02, 0.0);
-                float ang = atan(gp.y, gp.x);
-                float inGap = step(0.55, ang) * (1.0 - step(5.75, ang < 0.0 ? ang + 6.2831853 : ang));
-                float arcD = mix(abs(length(gp * vec2(1.0, 0.85)) - 0.34), 1.0, inGap);
-                float barD = dSeg(p, vec2(0.04, -0.04), vec2(0.32, -0.04));
-                float dropD = dSeg(p, vec2(0.32, -0.04), vec2(0.32, -0.24));
-                return min(min(arcD, barD), dropD) - 0.072;
+        float sdRoundBox(vec2 p, vec2 b, float r) {
+            vec2 q = abs(p) - b + r;
+            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        // Contact channel logos: Email, Instagram, YouTube.
+        // Each returns a thin signed-distance stroke for the fractal vertices to trace.
+        float evalContactLogo(vec2 p, float channel) {
+            if (channel < 0.5) {
+                // Envelope: rounded frame and folded flap.
+                float frame = abs(sdRoundBox(p, vec2(0.39, 0.25), 0.075));
+                float flap = dSeg(p, vec2(-0.34, 0.17), vec2(0.0, -0.04));
+                flap = min(flap, dSeg(p, vec2(0.0, -0.04), vec2(0.34, 0.17)));
+                return min(frame, flap) - 0.035;
+            } else if (channel < 1.5) {
+                // Instagram camera glyph: rounded outer frame, lens and flash.
+                float outer = abs(sdRoundBox(p, vec2(0.34, 0.34), 0.13));
+                float lens = abs(length(p) - 0.145);
+                float flash = length(p - vec2(0.19, 0.19));
+                return min(min(outer, lens), flash - 0.025) - 0.035;
             } else {
-                // 'B': stem + top/mid/bot bars + upper/lower D-loops
-                float stem = dSeg(p, vec2(-0.22, -0.40), vec2(-0.22, 0.40));
-                float topBar = dSeg(p, vec2(-0.22, 0.40), vec2(0.02, 0.40));
-                float midBar = dSeg(p, vec2(-0.22, 0.02), vec2(0.02, 0.02));
-                float botBar = dSeg(p, vec2(-0.22, -0.40), vec2(0.02, -0.40));
-                vec2 up = p - vec2(0.02, 0.21);
-                vec2 lp = p - vec2(0.03, -0.19);
-                float uLoop = (up.x > -0.02) ? abs(length(up * vec2(1.0, 1.15)) - 0.20) : 1.0;
-                float lLoop = (lp.x > -0.02) ? abs(length(lp * vec2(1.0, 1.05)) - 0.22) : 1.0;
-                return min(min(min(stem, topBar), min(midBar, botBar)), min(uLoop, lLoop)) - 0.072;
+                // YouTube play mark: rounded screen and triangular play symbol.
+                float screen = abs(sdRoundBox(p, vec2(0.40, 0.27), 0.13));
+                float playA = dSeg(p, vec2(-0.09, -0.15), vec2(-0.09, 0.15));
+                float playB = dSeg(p, vec2(-0.09, 0.15), vec2(0.17, 0.0));
+                float playC = dSeg(p, vec2(0.17, 0.0), vec2(-0.09, -0.15));
+                return min(screen, min(playA, min(playB, playC))) - 0.045;
             }
         }
 
@@ -221,44 +230,52 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             vec3 standardColor = mix(mutedTone * uBaseDim, uHoverColor * 1.15, clamp(uHoverMix, 0.0, 1.0));
 
             if (uContactLetterMode > 0.01) {
-                vec2 sp = vec2(-vLocalPos.y, vLocalPos.x);
+                // The complete fractal traces one oversized version of the active contact logo.
+                // Coordinates are shared across all chunks, so the symbol reads as one composition.
+                // Project each transformed shard vertex onto a camera-facing plane
+                // centred on the fractal's live world-space origin. This keeps the
+                // logo attached to the fractal while it always faces the camera.
+                vec3 fromCenter = vWorldPos - uLogoCenter;
+                vec2 logoPoint = vec2(
+                    dot(fromCenter, uCameraRight),
+                    dot(fromCenter, uCameraUp)
+                ) / max(uLogoScale, 0.0001) * 1.18;
+                float logoDistance = evalContactLogo(logoPoint, uActiveLetter);
+                float previousLogoDistance = evalContactLogo(logoPoint, uPreviousLetter);
+                float transition = smoothstep(0.0, 1.0, uSwitchProgress);
+                float shapeDistance = mix(previousLogoDistance, logoDistance, transition);
 
-                vec3 letterAccent = (uActiveLetter < 0.5)
-                    ? vec3(1.0, 0.14, 0.2)
+                // Individual fractal vertices light up in a randomized bottom-to-top reveal.
+                vec2 pointCell = floor(vLocalPos.xy * 118.0);
+                float pointSeed = hash21(pointCell + vec2(uActiveLetter * 47.1, floor(vLocalPos.z * 36.0)));
+                float onLogo = 1.0 - smoothstep(0.006, 0.032, abs(shapeDistance));
+                float logoHeight = clamp((logoPoint.y + 0.48) / 0.96, 0.0, 1.0);
+                float rise = clamp(uTime * 0.22, 0.0, 1.0);
+                float rowJitter = (pointSeed - 0.5) * 0.14;
+                float revealFront = smoothstep(logoHeight - 0.13, logoHeight + 0.02, rise + rowJitter);
+                float randomPhase = fract(pointSeed * 13.73);
+                float pulse = 0.5 + 0.5 * sin(uTime * 2.6 + randomPhase * 6.2831853);
+                float randomGate = step(0.22, hash21(pointCell + floor(uTime * 1.7) + vec2(uActiveLetter * 19.0, 7.0)));
+                float logoMask = onLogo * revealFront * randomGate * mix(0.62, 1.0, smoothstep(0.15, 0.9, pulse));
+                vec3 channelColor = (uActiveLetter < 0.5)
+                    ? vec3(0.72, 0.86, 1.0)
                     : (uActiveLetter < 1.5)
-                        ? vec3(0.12, 0.95, 0.38)
-                        : vec3(0.12, 0.48, 1.0);
-
-                vec2 cellCoord = floor(sp * 28.0);
-                float cellSeed = hash21(cellCoord + vec2(uActiveLetter * 17.3, 3.1));
-
-                // Sweet spot aligns every ~120 deg (2.094 rad) of rotation
-                float period = 2.0943951;
-                float phaseDiff = mod(uRotAngle + period * 0.5, period) - period * 0.5;
-                float alignment = exp(-(phaseDiff * phaseDiff) * 7.5);
-
-                float scatterAmt = (1.0 - alignment) * 0.32;
-                float jitterAngle = (cellSeed - 0.5) * 6.2831853 * (1.0 - alignment);
-                vec2 probePos = sp + vec2(cos(jitterAngle), sin(jitterAngle)) * scatterAmt * cellSeed;
-
-                float d = evalLetterDist(probePos, uActiveLetter);
-                float pieceMask = 1.0 - smoothstep(-0.015, 0.025, d);
-                float strayPieces = (1.0 - alignment) * step(0.82, hash21(cellCoord + vec2(9.2, uActiveLetter * 5.4))) * 0.38;
-
-                float revealThreshold = clamp((uSwitchProgress * 1.35) - (cellSeed * 0.38), 0.0, 1.0);
-                float pointTwinkle = 0.8 + 0.2 * sin(uTime * 3.8 + cellSeed * 25.0);
-
-                float coherentLock = mix(pieceMask * 0.55 + strayPieces, pieceMask * 1.15, alignment);
-                float litAmount = coherentLock * revealThreshold * pointTwinkle;
-
-                vec3 dimFractalBase = mutedTone * 0.24;
-                vec3 litFractalSurface = letterAccent * (1.1 + 0.35 * max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0));
-                vec3 contactColor = dimFractalBase + litFractalSurface * clamp(litAmount, 0.0, 1.3);
-
-                gl_FragColor = vec4(mix(standardColor, contactColor, uContactLetterMode), 1.0);
+                        ? vec3(1.0, 0.22, 0.48)
+                        : vec3(1.0, 0.12, 0.10);
+                vec3 previousColor = (uPreviousLetter < 0.5)
+                    ? vec3(0.72, 0.86, 1.0)
+                    : (uPreviousLetter < 1.5)
+                        ? vec3(1.0, 0.22, 0.48)
+                        : vec3(1.0, 0.12, 0.10);
+                vec3 glyphColor = mix(previousColor, channelColor, transition);
+                float edgeGlow = exp(-abs(shapeDistance) * 52.0) * logoMask;
+                float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
+                vec3 darkBase = mutedTone * 0.22;
+                vec3 letterSurface = darkBase + glyphColor * logoMask * shimmer * 2.25;
+                letterSurface += glyphColor * edgeGlow * 0.32;
+                gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
             }
-
             gl_FragColor = vec4(standardColor, 1.0);
         }
     `;
@@ -412,7 +429,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         };
         const onContactSelect = (event) => {
             const idx = Number(event.detail?.index);
-            if (!Number.isNaN(idx)) contactIndexRef.current = ((idx % 3) + 3) % 3;
+            if (!Number.isNaN(idx)) {
+                const next = ((idx % 3) + 3) % 3;
+                if (next !== contactIndexRef.current) {
+                    contactPreviousIndexRef.current = contactIndexRef.current;
+                    contactIndexRef.current = next;
+                    contactSwitchProgressRef.current = 0;
+                }
+            }
         };
         const onAboutSelect = (event) => {
             const idx = Number(event.detail?.index);
@@ -438,6 +462,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         };
 
         const handlePointerMove = (e) => {
+            if (modeRef.current === 'contact' && window.innerWidth < 640 && contactDragRef.current.active) {
+                const dx = e.clientX - contactDragRef.current.lastX;
+                contactDragRef.current.lastX = e.clientX;
+                if (Math.abs(dx) > 0.1) {
+                    contactDragRef.current.moved = true;
+                    if (fractalGroupRef.current) fractalGroupRef.current.rotation.y += dx * 0.008;
+                }
+                return;
+            }
             if (modeRef.current !== 'project' || window.innerWidth <= 767 || !cameraRef.current || !rendererRef.current) return;
 
             // Ignore pointer events over Navbar or other UI overlays above the canvas
@@ -466,13 +499,28 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         const handlePointerDown = (e) => {
             if ((modeRef.current !== 'project' && modeRef.current !== 'contact') || !rendererRef.current) return;
-            if (e.target !== rendererRef.current.domElement) return;
+            const isContactCanvasHit = modeRef.current === 'contact' && window.innerWidth < 640
+                ? Boolean(containerRef.current?.contains(e.target))
+                : e.target === rendererRef.current.domElement;
+            if (!isContactCanvasHit) return;
             pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+                contactDragRef.current = { active: true, lastX: e.clientX, moved: false };
+                try { rendererRef.current.domElement.setPointerCapture(e.pointerId); } catch {}
+            }
         };
 
         const handlePointerUp = (e) => {
             if (modeRef.current === 'contact' && window.innerWidth < 640 && cameraRef.current && rendererRef.current) {
-                if (e.target !== rendererRef.current.domElement) return;
+                const wasDragged = contactDragRef.current.moved;
+                contactDragRef.current.active = false;
+                try {
+                    if (rendererRef.current.domElement.hasPointerCapture(e.pointerId)) {
+                        rendererRef.current.domElement.releasePointerCapture(e.pointerId);
+                    }
+                } catch {}
+                if (wasDragged) return;
+                if (!containerRef.current?.contains(e.target) && e.target !== rendererRef.current.domElement) return;
                 const distMoved = Math.hypot(e.clientX - pointerDownPosRef.current.x, e.clientY - pointerDownPosRef.current.y);
                 if (distMoved > 8) return;
                 const nx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -526,44 +574,19 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('pointermove', handlePointerMove, { passive: true });
         window.addEventListener('pointerleave', clearPointerHover);
         window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+        const handlePointerCancel = () => {
+            contactDragRef.current.active = false;
+            contactDragRef.current.moved = false;
+        };
+
         window.addEventListener('pointerup', handlePointerUp);
-        let touchLastX = null;
-        let touchLastY = null;
-        const onTouchStartFractal = (e) => {
-            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
-            if (!e.touches || e.touches.length === 0) return;
-            touchLastX = e.touches[0].clientX;
-            touchLastY = e.touches[0].clientY;
-        };
-        const onTouchMoveFractal = (e) => {
-            if (modeRef.current !== 'contact' || window.innerWidth >= 640) return;
-            if (!e.touches || e.touches.length === 0 || touchLastX === null || touchLastY === null) return;
-            const group = fractalGroupRef.current;
-            if (!group) return;
-            const dx = e.touches[0].clientX - touchLastX;
-            const dy = e.touches[0].clientY - touchLastY;
-            touchLastX = e.touches[0].clientX;
-            touchLastY = e.touches[0].clientY;
-            group.rotation.y += dx * 0.012;
-            group.rotation.x += dy * 0.012;
-        };
-        const onTouchEndFractal = () => {
-            touchLastX = null;
-            touchLastY = null;
-        };
-        window.addEventListener('touchstart', onTouchStartFractal, { passive: true });
-        window.addEventListener('touchmove', onTouchMoveFractal, { passive: true });
-        window.addEventListener('touchend', onTouchEndFractal, { passive: true });
-        window.addEventListener('touchcancel', onTouchEndFractal, { passive: true });
+        window.addEventListener('pointercancel', handlePointerCancel);
         return () => {
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerleave', clearPointerHover);
             window.removeEventListener('pointerdown', handlePointerDown);
             window.removeEventListener('pointerup', handlePointerUp);
-            window.removeEventListener('touchstart', onTouchStartFractal);
-            window.removeEventListener('touchmove', onTouchMoveFractal);
-            window.removeEventListener('touchend', onTouchEndFractal);
-            window.removeEventListener('touchcancel', onTouchEndFractal);
+            window.removeEventListener('pointercancel', handlePointerCancel);
         };
     }, [router]);
 
@@ -601,6 +624,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             canvas.style.willChange = 'transform';
             canvas.style.transform = 'translateZ(0)';
             canvas.style.backfaceVisibility = 'hidden';
+            // OrbitControls sets touch-action:none on connect. Override it for
+            // mobile Contact so horizontal pointer drags rotate the fractal
+            // while vertical gestures remain available to the page scroller.
+            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+                canvas.style.pointerEvents = 'auto';
+                canvas.style.touchAction = 'pan-y';
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+            }
         }
 
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -608,7 +640,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         controls.dampingFactor = 0.06;
         controls.enableZoom = false;
         controls.enablePan = false;
-        controls.enableRotate = true;
+        controls.enableRotate = false;
         controls.rotateSpeed = 0.55;
         controls.enabled = centeredRef.current;
         controls.autoRotate = centeredRef.current;
@@ -705,9 +737,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     uBaseDim: { value: 1.0 },
                     uContactLetterMode: { value: 0.0 },
                     uActiveLetter: { value: 0.0 },
-                    uSwitchProgress: { value: 0.0 },
+                    uPreviousLetter: { value: 0.0 },
+                    uSwitchProgress: { value: 1.0 },
                     uRotAngle: { value: 0.0 },
                     uTime: { value: 0.0 },
+                    uLogoCenter: { value: new Vector3() },
+                    uCameraRight: { value: new Vector3(1, 0, 0) },
+                    uCameraUp: { value: new Vector3(0, 1, 0) },
+                    uLogoScale: { value: 1.0 },
                 },
             });
 
@@ -860,6 +897,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
             const isMobileContact = modeRef.current === 'contact' && window.innerWidth < 640;
             const isMobileAbout = modeRef.current === 'about' && window.innerWidth < 640;
+
+            // The Contact logo is a shader overlay on the shared fractal.
+            // Clear it immediately on every non-Contact mode, including About's
+            // dedicated animation branch, which otherwise bypasses the fade-out.
+            if (!isMobileContact) {
+                chunk.material.uniforms.uContactLetterMode.value = 0.0;
+            }
             const isContactColorMatch = isMobileContact && (chunk.index % 3 === contactIndexRef.current);
             const isAboutColorMatch = isMobileAbout && (chunk.index % 3 === aboutIndexRef.current);
             const elapsed = clockRef.current?.elapsedTime ?? 0;
@@ -892,48 +936,29 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const letterPts = CONTACT_LETTERS[currentTab];
-                const totalChunks = chunks.length;
-                const letterCount = Math.min(letterPts.length, totalChunks);
-                // Shift starting chunk index per tab so switching tabs swaps pieces between bottom pool and middle letter
-                const startOffset = (currentTab * 5) % totalChunks;
-                const slot = (i - startOffset + totalChunks) % totalChunks;
-                const isLetterPiece = slot < letterCount;
-
-                chunk.openVal += (0 - chunk.openVal) * 0.14;
-                chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.2;
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
+                chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
+                chunk.material.uniforms.uActiveLetter.value = currentTab;
+                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
+                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
                 chunk.material.uniforms.uTime.value = elapsed;
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
+                // RGB identity belongs to each shard, not just the active tab.
+                const shardColor = RGB_ACCENTS[chunk.index % 3];
+                chunk.material.uniforms.uHoverColor.value.lerp(shardColor.vec, 0.18);
+                targetHover = 0.46;
 
-                let destX, destY, destZ;
-                if (isLetterPiece) {
-                    const [lx, ly, lz] = letterPts[slot];
-                    formationScale = 0.40;
-                    destX = lx - chunk.centroid.x * formationScale;
-                    destY = ly - chunk.centroid.y * formationScale + Math.sin(elapsed * 1.4 + slot * 0.5) * 0.012;
-                    destZ = lz - chunk.centroid.z * formationScale;
-                    targetHover = 1.0;
-                    chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.16);
-                } else {
-                    const poolIdx = slot - letterCount;
-                    const poolCount = Math.max(1, totalChunks - letterCount);
-                    const poolT = poolCount === 1 ? 0.5 : poolIdx / (poolCount - 1);
-                    const bx = (poolT - 0.5) * 1.18;
-                    const by = -0.92 + (poolIdx % 2 === 0 ? 0.06 : -0.05) + Math.sin(elapsed * 1.1 + i * 0.9) * 0.018;
-                    const bz = (poolIdx % 3 - 1) * 0.06;
-                    formationScale = 0.44;
-                    destX = bx - chunk.centroid.x * formationScale;
-                    destY = by - chunk.centroid.y * formationScale;
-                    destZ = bz - chunk.centroid.z * formationScale;
-                    targetHover = 0.16;
-                    chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
-                }
-
-                chunk.mesh.position.x += (destX - chunk.mesh.position.x) * 0.11;
-                chunk.mesh.position.y += (destY - chunk.mesh.position.y) * 0.11;
-                chunk.mesh.position.z += (destZ - chunk.mesh.position.z) * 0.11;
+                // Keep every shard locked in the original assembled fractal.
+                // Only the shader's vertex lights animate when RGB changes.
+                const damping = 0.16;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
+                formationScale = 1.0;
             } else {
                 lastContactTabRef.current = -1;
-                contactSwitchProgressRef.current = 0.0;
+                contactPreviousIndexRef.current = contactIndexRef.current;
+                contactSwitchProgressRef.current = 1.0;
                 chunk.material.uniforms.uContactLetterMode.value += (0.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.16;
                 chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
                 chunk.material.uniforms.uTime.value = elapsed;
@@ -986,6 +1011,27 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     function animate() {
         if (controlsRef.current) controlsRef.current.update();
 
+        // Keep the contact mark centred on the fractal in world space while
+        // orienting its projected shape to the camera on every rendered frame.
+        if (modeRef.current === 'contact' && window.innerWidth < 640 &&
+            fractalGroupRef.current && cameraRef.current) {
+            const group = fractalGroupRef.current;
+            const camera = cameraRef.current;
+            group.updateMatrixWorld(true);
+            camera.updateMatrixWorld(true);
+            const logoCenter = group.getWorldPosition(scratchWorldDir.current);
+            const cameraRight = logoCameraRightRef.current.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+            const cameraUp = logoCameraUpRef.current.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+            const logoScale = group.getWorldScale(scratchChunkPos.current).x;
+            for (const chunk of chunksRef.current) {
+                const uniforms = chunk.material.uniforms;
+                uniforms.uLogoCenter.value.copy(logoCenter);
+                uniforms.uCameraRight.value.copy(cameraRight);
+                uniforms.uCameraUp.value.copy(cameraUp);
+                uniforms.uLogoScale.value = logoScale;
+            }
+        }
+
         const clock = clockRef.current;
         const delta = clock ? clock.getDelta() : 0.016;
 
@@ -995,13 +1041,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         if (fractalGroupRef.current && settings.autoRotate && modeRef.current === 'home') {
             fractalGroupRef.current.rotation.y += Math.PI * 0.03 * delta;
         }
-        if (fractalGroupRef.current && modeRef.current === 'contact' && window.innerWidth < 640) {
-            const ry = fractalGroupRef.current.rotation.y;
-            const normY = Math.atan2(Math.sin(ry), Math.cos(ry));
-            fractalGroupRef.current.rotation.y = normY + (0 - normY) * 0.1;
-            fractalGroupRef.current.rotation.x += (0 - fractalGroupRef.current.rotation.x) * 0.1;
-        } else if (fractalGroupRef.current && (modeRef.current === 'about' || modeRef.current === 'contact')) {
-            fractalGroupRef.current.rotation.y += (modeRef.current === 'about' ? -1 : 1) * Math.PI * 0.008 * delta;
+        if (fractalGroupRef.current && modeRef.current === 'about') {
+            fractalGroupRef.current.rotation.y += -Math.PI * 0.008 * delta;
         }
 
         updateSplitChunks();
@@ -1064,14 +1105,17 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     return (
         <div
             style={{
-                position: 'absolute',
+                position: mode === 'contact' && window.innerWidth < 640 ? 'fixed' : 'absolute',
+                inset: mode === 'contact' && window.innerWidth < 640 ? 0 : undefined,
                 width: '100%',
-                height: '100%',
+                height: mode === 'contact' && window.innerWidth < 640 ? '100dvh' : '100%',
                 display: 'flex',
                 overflow: 'hidden',
                 backgroundColor: 'transparent',
                 willChange: 'transform',
                 transform: 'translateZ(0)',
+                zIndex: mode === 'contact' && window.innerWidth < 640 ? 1 : undefined,
+                pointerEvents: mode === 'contact' && window.innerWidth < 640 ? 'none' : undefined,
                 cursor: isCenterTarget ? (hoveredInfo ? 'pointer' : 'grab') : 'default',
             }}
         >
@@ -1099,8 +1143,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 position: 'absolute',
                 width: '100%',
                 height: '100%',
-                touchAction: 'none',
-                pointerEvents: mode === 'project' || mode === 'contact' ? 'auto' : 'none',
+                touchAction: mode === 'contact' && window.innerWidth < 640 ? 'pan-y' : 'none',
+                pointerEvents: mode === 'project' || (mode === 'contact' && window.innerWidth < 640) ? 'auto' : 'none',
                 zIndex: 1,
                 willChange: 'transform',
                 transform: 'translateZ(0)',
