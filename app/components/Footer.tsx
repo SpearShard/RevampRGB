@@ -3,8 +3,99 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
-import { LiquidGlassGL } from "../utils/liquid-glass";
 import { createDockBackdrop } from "../utils/dock-backdrop";
+
+const GLYPH_VERT = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const GLYPH_FRAG = `#version 300 es
+precision highp float;
+
+uniform sampler2D uBackground;
+uniform sampler2D uMaskTex;
+uniform sampler2D uHeightTex;
+uniform vec2 uResolution;
+uniform vec2 uTexel;
+
+out vec4 fragColor;
+
+void main() {
+  vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
+  vec4 m = texture(uMaskTex, uv);
+  float mask = clamp(m.a, 0.0, 1.0);
+  if (mask <= 0.01) {
+    discard;
+  }
+
+  vec3 tintSum = m.rgb;
+  float tintMax = max(max(tintSum.r, tintSum.g), max(tintSum.b, 0.001));
+  vec3 idNorm = tintSum / tintMax;
+  vec3 letterTint =
+    idNorm.r * vec3(1.0, 0.16, 0.24) +
+    idNorm.g * vec3(0.14, 0.96, 0.42) +
+    idNorm.b * vec3(0.14, 0.48, 1.0);
+
+  // Heightmap gradient gives true 3D curved bevel normals along every stroke of R, G, B
+  vec2 stepPx = uTexel * 2.5;
+  float hC = texture(uHeightTex, uv).a;
+  float hL = texture(uHeightTex, uv - vec2(stepPx.x, 0.0)).a;
+  float hR = texture(uHeightTex, uv + vec2(stepPx.x, 0.0)).a;
+  float hD = texture(uHeightTex, uv - vec2(0.0, stepPx.y)).a;
+  float hU = texture(uHeightTex, uv + vec2(0.0, stepPx.y)).a;
+
+  vec2 grad = vec2(hR - hL, hD - hU);
+  float gLen = length(grad);
+  vec2 g = gLen > 1e-4 ? grad / gLen : vec2(0.0);
+  float rim = clamp(1.0 - smoothstep(0.46, 0.94, hC), 0.0, 1.0);
+  float bevelSlope = rim * smoothstep(0.0, 0.08, gLen);
+
+  vec3 n = normalize(vec3(-g * bevelSlope * 1.45, 1.0));
+  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
+  vec2 disp = (rd.xy / max(-rd.z, 0.05)) * 0.055;
+
+  // Chromatic dispersion sampling of the live backdrop behind the footer
+  vec3 bgCol = vec3(
+    texture(uBackground, clamp(uv + disp * 1.12, 0.002, 0.998)).r,
+    texture(uBackground, clamp(uv + disp, 0.002, 0.998)).g,
+    texture(uBackground, clamp(uv + disp * 0.88, 0.002, 0.998)).b
+  );
+
+  float lum = dot(bgCol, vec3(0.2126, 0.7152, 0.0722));
+  bgCol = mix(vec3(lum), bgCol, 1.35);
+
+  // Tinted translucent liquid glass body + internal bevel luminescence
+  vec3 glassBody = mix(bgCol * 1.15, letterTint * 0.58, 0.52);
+  glassBody += letterTint * (0.14 + 0.34 * rim);
+
+  // Fresnel + Apple Liquid Glass key & fill specular catchlights
+  float fres = pow(1.0 - max(n.z, 0.0), 2.4);
+  vec2 L = normalize(vec2(-0.65, 0.76));
+  float key = pow(max(dot(-g, L), 0.0), 1.6);
+  float fill = pow(max(dot(-g, -L), 0.0), 1.8) * 0.55;
+  float edgeSparkle = smoothstep(0.35, 0.95, rim);
+  float spec = (key + fill) * edgeSparkle * 0.92;
+
+  vec3 col = mix(glassBody, mix(letterTint, vec3(0.95, 0.98, 1.0), 0.65), clamp(fres * 0.75, 0.0, 1.0));
+  col += mix(letterTint, vec3(1.0), 0.62) * spec;
+
+  float alpha = clamp(0.76 + fres * 0.18 + spec * 0.22, 0.0, 0.98) * mask;
+  fragColor = vec4(col, alpha);
+}`;
+
+function compileGlShader(gl: WebGL2RenderingContext, type: number, src: string) {
+  const sh = gl.createShader(type);
+  if (!sh) return null;
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    gl.deleteShader(sh);
+    return null;
+  }
+  return sh;
+}
 
 export default function Footer() {
   const pathname = usePathname();
@@ -80,145 +171,161 @@ export default function Footer() {
       return;
     }
     const wrap = mobileWrapRef.current;
-    const outCanvas = mobileCanvasRef.current;
-    if (!wrap || !outCanvas) return;
+    const canvas = mobileCanvasRef.current;
+    if (!wrap || !canvas) return;
 
-    const outCtx = outCanvas.getContext("2d");
-    if (!outCtx) return;
+    const gl = canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: true,
+      premultipliedAlpha: false,
+      powerPreference: "high-performance",
+    });
+    if (!gl) return;
 
-    const lgCanvas = document.createElement("canvas");
-    let lg: LiquidGlassGL;
-    try {
-      lg = new LiquidGlassGL(lgCanvas);
-    } catch {
-      return;
-    }
+    const vs = compileGlShader(gl, gl.VERTEX_SHADER, GLYPH_VERT);
+    const fs = compileGlShader(gl, gl.FRAGMENT_SHADER, GLYPH_FRAG);
+    if (!vs || !fs) return;
+    const prog = gl.createProgram();
+    if (!prog) return;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+    const makeTex = () => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    };
+
+    const bgTex = makeTex();
+    const maskTex = makeTex();
+    const heightTex = makeTex();
+
+    const uBackground = gl.getUniformLocation(prog, "uBackground");
+    const uMaskTex = gl.getUniformLocation(prog, "uMaskTex");
+    const uHeightTex = gl.getUniformLocation(prog, "uHeightTex");
+    const uResolution = gl.getUniformLocation(prog, "uResolution");
+    const uTexel = gl.getUniformLocation(prog, "uTexel");
 
     let paint = createDockBackdrop();
     const crop = document.createElement("canvas");
     const cropCtx = crop.getContext("2d");
+    const sharpCanvas = document.createElement("canvas");
+    const sharpCtx = sharpCanvas.getContext("2d");
+    const heightCanvas = document.createElement("canvas");
+    const heightCtx = heightCanvas.getContext("2d");
+
+    let lastGlyphKey = "";
     let rafId = 0;
     let markedReady = false;
 
     const letters: Array<{
       char: string;
       ref: React.RefObject<HTMLSpanElement | null>;
-      tint: [number, number, number];
-      rim: string;
+      fill: string;
     }> = [
-      { char: "R", ref: rSpanRef, tint: [1.0, 0.14, 0.2], rim: "rgba(255, 80, 95, 0.42)" },
-      { char: "G", ref: gSpanRef, tint: [0.12, 0.95, 0.38], rim: "rgba(65, 250, 125, 0.42)" },
-      { char: "B", ref: bSpanRef, tint: [0.04, 0.36, 1.0], rim: "rgba(70, 140, 255, 0.46)" },
+      { char: "R", ref: rSpanRef, fill: "#ff0000" },
+      { char: "G", ref: gSpanRef, fill: "#00ff00" },
+      { char: "B", ref: bSpanRef, fill: "#0000ff" },
     ];
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      if (!cropCtx) return;
+      if (!cropCtx || !sharpCtx || !heightCtx) return;
+
       const wr = wrap.getBoundingClientRect();
       if (wr.width < 4 || wr.height < 4 || wr.bottom < 0 || wr.top > window.innerHeight) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const backdrop = paint(wr, dpr, [wrap]);
-      if (!backdrop) return;
-
       const w = Math.round(wr.width * dpr);
       const h = Math.round(wr.height * dpr);
+
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
       if (crop.width !== w || crop.height !== h) {
         crop.width = w;
         crop.height = h;
       }
-      if (outCanvas.width !== w || outCanvas.height !== h) {
-        outCanvas.width = w;
-        outCanvas.height = h;
-      }
 
+      const backdrop = paint(wr, dpr, [wrap]);
+      if (!backdrop) return;
       cropCtx.fillStyle = "#050505";
       cropCtx.fillRect(0, 0, w, h);
       cropCtx.drawImage(backdrop, -wr.left * dpr, -wr.top * dpr);
 
-      lg.resize(wr.width, wr.height, dpr);
+      // Rebuild glyph mask & blurred bevel heightmap only when size/font layout changes
+      const glyphKey = `${w}x${h}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
+      if (glyphKey !== lastGlyphKey) {
+        lastGlyphKey = glyphKey;
+        sharpCanvas.width = w;
+        sharpCanvas.height = h;
+        heightCanvas.width = w;
+        heightCanvas.height = h;
+
+        sharpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sharpCtx.clearRect(0, 0, wr.width, wr.height);
+        sharpCtx.textAlign = "center";
+        sharpCtx.textBaseline = "middle";
+
+        for (const item of letters) {
+          const el = item.ref.current;
+          if (!el) continue;
+          const sr = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          sharpCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          sharpCtx.fillStyle = item.fill;
+          sharpCtx.fillText(
+            item.char,
+            sr.left - wr.left + sr.width * 0.5,
+            sr.top - wr.top + sr.height * 0.52
+          );
+        }
+
+        heightCtx.setTransform(1, 0, 0, 1, 0, 0);
+        heightCtx.clearRect(0, 0, w, h);
+        heightCtx.filter = `blur(${Math.max(4, Math.round(6 * dpr))}px)`;
+        heightCtx.drawImage(sharpCanvas, 0, 0);
+        heightCtx.filter = "none";
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, maskTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sharpCanvas);
+
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, heightTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, heightCanvas);
+      }
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, bgTex);
       try {
-        lg.setBackground(crop);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, crop);
       } catch {
         paint = createDockBackdrop();
         crop.width = 0;
         return;
       }
 
-      const shapes = letters
-        .map((item) => {
-          const el = item.ref.current;
-          if (!el) return null;
-          const sr = el.getBoundingClientRect();
-          if (sr.width < 2 || sr.height < 2) return null;
-          return {
-            x: sr.left - wr.left + sr.width * 0.5,
-            y: sr.top - wr.top + sr.height * 0.5,
-            width: sr.width,
-            height: sr.height,
-            radius: 10,
-            bezel: 14,
-            thickness: 34,
-            ior: 1.5,
-            dispersion: 0.075,
-            blur: 0.8,
-            tint: item.tint,
-            tintAmount: 0.38,
-            saturation: 1.35,
-            specular: 1.1,
-            fresnel: 0.28,
-            lightAngle: 135,
-            shadow: 0,
-          };
-        })
-        .filter((s): s is NonNullable<typeof s> => s !== null);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-      if (shapes.length === 0) return;
-      lg.draw(shapes);
-
-      outCtx.save();
-      outCtx.setTransform(1, 0, 0, 1, 0, 0);
-      outCtx.clearRect(0, 0, w, h);
-      outCtx.globalCompositeOperation = "source-over";
-      outCtx.drawImage(lgCanvas, 0, 0);
-
-      outCtx.scale(dpr, dpr);
-      outCtx.textAlign = "center";
-      outCtx.textBaseline = "middle";
-
-      // Mask the refracted Liquid Glass to the exact R, G, B glyph shapes
-      outCtx.globalCompositeOperation = "destination-in";
-      for (const item of letters) {
-        const el = item.ref.current;
-        if (!el) continue;
-        const sr = el.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        outCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        outCtx.fillStyle = "#fff";
-        outCtx.fillText(
-          item.char,
-          sr.left - wr.left + sr.width * 0.5,
-          sr.top - wr.top + sr.height * 0.52
-        );
-      }
-
-      // Subtle tinted glass rim around each letter
-      outCtx.globalCompositeOperation = "source-over";
-      outCtx.lineWidth = 1;
-      for (const item of letters) {
-        const el = item.ref.current;
-        if (!el) continue;
-        const sr = el.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        outCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        outCtx.strokeStyle = item.rim;
-        outCtx.strokeText(
-          item.char,
-          sr.left - wr.left + sr.width * 0.5,
-          sr.top - wr.top + sr.height * 0.52
-        );
-      }
-      outCtx.restore();
+      gl.useProgram(prog);
+      gl.uniform1i(uBackground, 0);
+      gl.uniform1i(uMaskTex, 1);
+      gl.uniform1i(uHeightTex, 2);
+      gl.uniform2f(uResolution, w, h);
+      gl.uniform2f(uTexel, 1 / Math.max(1, w), 1 / Math.max(1, h));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       if (!markedReady) {
         markedReady = true;
@@ -229,7 +336,12 @@ export default function Footer() {
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
-      lg.dispose();
+      gl.deleteTexture(bgTex);
+      gl.deleteTexture(maskTex);
+      gl.deleteTexture(heightTex);
+      gl.deleteProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
     };
   }, [hideMobileFooter]);
 
@@ -264,7 +376,7 @@ export default function Footer() {
       </footer>
 
       {!hideMobileFooter && (
-        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-24 pb-2 text-white md:hidden">
+        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-28 pb-10 text-white md:hidden">
           {/* Subtle Noise */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.025]"
@@ -274,19 +386,19 @@ export default function Footer() {
             }}
           />
 
-          <div className="relative z-10 flex items-center justify-between px-5 pb-6 font-mono text-[10px] uppercase tracking-[0.22em] text-white/45">
+          <div className="relative z-10 mx-5 flex items-center justify-between border-t border-white/10 pt-8 pb-8 font-mono text-[10.5px] uppercase tracking-[0.22em] text-white/50">
             <span>RGB Design Studio</span>
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 overflow-hidden py-3">
+          <div ref={mobileWrapRef} className="relative z-10 overflow-hidden py-6">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10 translate-y-[10%]">
-              <h2 className="flex select-none justify-center text-center text-[18.5vw] font-[500] uppercase leading-[0.84] tracking-[-0.09em] text-white">
+            <div className="relative z-10">
+              <h2 className="flex select-none justify-center text-center text-[19.5vw] font-[500] uppercase leading-[0.88] tracking-[-0.09em] text-white">
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]"}>
                   R
                 </span>
@@ -299,7 +411,7 @@ export default function Footer() {
                 <span className="text-white">&nbsp;Design</span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-20 w-full bg-gradient-to-t from-[#050505] to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-10 w-full bg-gradient-to-t from-[#050505] to-transparent" />
           </div>
         </footer>
       )}
