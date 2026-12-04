@@ -522,7 +522,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[32vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[16vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -530,7 +530,7 @@ export default function Footer() {
             />
             <div className="relative z-10 py-2">
               <h2
-                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[15vw] leading-[1.1] tracking-[0.02em]`}
+                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[5vw] leading-[1.1] tracking-[0.02em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
