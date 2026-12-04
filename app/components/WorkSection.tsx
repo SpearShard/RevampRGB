@@ -227,7 +227,7 @@ export default function WorksPage() {
     );
   }, [isDesktop]);
   return (
-    <main className="relative flex min-h-screen items-center overflow-hidden bg-[#050505] md:bg-transparent text-white">
+    <main className="relative flex min-h-screen items-center overflow-hidden bg-transparent text-white">
       <section className="relative z-10 w-full px-6 md:px-10">
         {/* Hero */}
         <div className="mb-10">

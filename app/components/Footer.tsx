@@ -96,7 +96,7 @@ export default function Footer() {
       </footer>
 
       {!hideMobileFooter && (
-        <footer className="relative z-[10] w-full overflow-hidden bg-[#050505] pt-14 text-white md:hidden">
+        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-14 text-white md:hidden">
           {/* Subtle Noise */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.025]"

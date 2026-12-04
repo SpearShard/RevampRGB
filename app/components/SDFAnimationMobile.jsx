@@ -882,8 +882,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const w = layoutViewportRef.current.width || window.innerWidth;
             const base = Math.min(w, h);
             const p = homeScrollCurrentRef.current;
-            const targetY = (-h * 0.08) * (1 - p) + (h * 0.03) * p;
-            const targetScale = base * (0.64 - 0.06 * Math.sin(p * Math.PI));
+            const enterScroll = Math.min(1, p / 0.12);
+            const smoothEnter = enterScroll * enterScroll * (3 - 2 * enterScroll);
+            const targetY = (-h * 0.08) * (1 - smoothEnter);
+            const targetScale = base * (0.64 - 0.04 * smoothEnter);
+            group.position.x += (0 - group.position.x) * 0.12;
             group.position.y += (targetY - group.position.y) * 0.12;
             const nextS = group.scale.x + (targetScale - group.scale.x) * 0.12;
             group.scale.setScalar(nextS);
@@ -923,11 +926,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 const k2y = Math.sin(orbAngle) * orbR * Math.cos(orbTilt) - chunk.centroid.y * k2s;
                 const k2z = Math.sin(orbAngle) * orbR * Math.sin(orbTilt) - chunk.centroid.z * k2s;
 
-                // Keyframe 3 (Footer ~1.0): horizontal RGB wave ribbon
-                const k3s = 0.68;
-                const k3x = (tNorm - 0.5) * 1.32 - chunk.centroid.x * k3s;
-                const k3y = 0.16 + Math.sin(tNorm * Math.PI * 2.5 + elapsed * 1.1) * 0.18 - chunk.centroid.y * k3s;
-                const k3z = Math.cos(tNorm * Math.PI * 2.0 + elapsed * 0.8) * 0.14 - chunk.centroid.z * k3s;
+                // Keyframe 3 (Footer ~1.0): centered 3D crystalline starburst
+                const k3s = 0.70;
+                const lat = (tNorm - 0.5) * Math.PI * 0.85;
+                const lon = i * 2.39996 + elapsed * 0.25;
+                const starR = 0.62 + (i % 2 === 0 ? 0.22 : -0.10);
+                const k3x = Math.cos(lat) * Math.cos(lon) * starR - chunk.centroid.x * k3s;
+                const k3y = Math.sin(lat) * starR - chunk.centroid.y * k3s;
+                const k3z = Math.cos(lat) * Math.sin(lon) * starR - chunk.centroid.z * k3s;
 
                 const w1 = smooth(0.02, 0.33, p);
                 const w2 = smooth(0.33, 0.68, p);
