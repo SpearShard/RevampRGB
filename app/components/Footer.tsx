@@ -2,8 +2,14 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
+
+const displaySans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+});
 
 const GLYPH_VERT = `#version 300 es
 void main() {
@@ -18,13 +24,12 @@ uniform sampler2D uBackground;
 uniform sampler2D uSdfTex;
 uniform vec2 uResolution;
 uniform vec2 uTexel;
-uniform vec2 uSplitX;
 
 out vec4 fragColor;
 
 float rawSd(vec2 uv) {
   float norm = texture(uSdfTex, clamp(uv, 0.001, 0.999)).r;
-  return norm * 32.0 - 16.0; // signed distance in buffer px (negative = inside glyph)
+  return norm * 32.0 - 16.0;
 }
 
 float sampleSd(vec2 uv) {
@@ -104,23 +109,15 @@ void main() {
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Subtle R / G / B tint per letter
-  vec3 letterTint = (uv.x < uSplitX.x)
-    ? vec3(1.0, 0.16, 0.24)
-    : (uv.x < uSplitX.y)
-      ? vec3(0.14, 0.96, 0.42)
-      : vec3(0.14, 0.48, 1.0);
-
-  // Saturation + slight tinted glass body
+  // Pure clear Apple Liquid Glass (no color tint)
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(lum), col, 1.3);
-  col = mix(col, letterTint, 0.10);
-  col += letterTint * 0.025;
+  col = mix(vec3(lum), col, 1.28);
+  col = mix(col, vec3(1.0), 0.045);
 
   // Fresnel rim
   float fres = pow(1.0 - n.z, 3.0) * 0.24;
-  vec3 rimTint = mix(vec3(0.93, 0.96, 1.0), letterTint, 0.16);
-  col = mix(col, rimTint, clamp(fres, 0.0, 1.0));
+  vec3 rimHighlight = vec3(0.94, 0.97, 1.0);
+  col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
   // Smooth specular edge light (key + fill)
   float lightAngle = 2.3561945; // 135 deg
@@ -129,8 +126,8 @@ void main() {
   float fill = pow(max(dot(g, -L), 0.0), 1.5) * 0.55;
   float edgeLine = exp(-depth / 1.6);
   float edgeGlow = exp(-depth / max(bezel * 0.45, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
-  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.90;
-  col += rimTint * spec;
+  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.92;
+  col += rimHighlight * spec;
 
   fragColor = vec4(col, mask);
 }`;
@@ -310,7 +307,6 @@ export default function Footer() {
     const uSdfTex = gl.getUniformLocation(prog, "uSdfTex");
     const uResolution = gl.getUniformLocation(prog, "uResolution");
     const uTexel = gl.getUniformLocation(prog, "uTexel");
-    const uSplitX = gl.getUniformLocation(prog, "uSplitX");
 
     let paint = createDockBackdrop();
     const crop = document.createElement("canvas");
@@ -319,10 +315,9 @@ export default function Footer() {
     const maskCtx = maskCanvas.getContext("2d");
 
     let lastGlyphKey = "";
-    let splitX0 = 0.34;
-    let splitX1 = 0.67;
     let rafId = 0;
     let markedReady = false;
+    let cancelled = false;
 
     const letters: Array<{
       char: string;
@@ -332,6 +327,10 @@ export default function Footer() {
       { char: "G", ref: gSpanRef },
       { char: "B", ref: bSpanRef },
     ];
+
+    document.fonts?.ready?.then(() => {
+      if (!cancelled) lastGlyphKey = "";
+    });
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
@@ -359,7 +358,6 @@ export default function Footer() {
       cropCtx.fillRect(0, 0, w, h);
       cropCtx.drawImage(backdrop, -wr.left * dpr, -wr.top * dpr);
 
-      // Build exact Euclidean SDF texture of thickened R, G, B at full dpr resolution when layout changes
       const glyphKey = `${w}x${h}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
       if (glyphKey !== lastGlyphKey) {
         lastGlyphKey = glyphKey;
@@ -373,25 +371,18 @@ export default function Footer() {
         maskCtx.strokeStyle = "#ffffff";
         maskCtx.lineJoin = "round";
         maskCtx.lineCap = "round";
-        maskCtx.lineWidth = Math.max(4, wr.width * 0.022);
+        maskCtx.lineWidth = Math.max(2, wr.width * 0.008);
 
-        const rects: DOMRect[] = [];
         for (const item of letters) {
           const el = item.ref.current;
           if (!el) continue;
           const sr = el.getBoundingClientRect();
-          rects.push(sr);
           const style = getComputedStyle(el);
           maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
           maskCtx.strokeText(item.char, cx, cy);
           maskCtx.fillText(item.char, cx, cy);
-        }
-
-        if (rects.length === 3 && wr.width > 0) {
-          splitX0 = ((rects[0].right + rects[1].left) * 0.5 - wr.left) / wr.width;
-          splitX1 = ((rects[1].right + rects[2].left) * 0.5 - wr.left) / wr.width;
         }
 
         const imgData = maskCtx.getImageData(0, 0, w, h).data;
@@ -402,7 +393,7 @@ export default function Footer() {
         const distIn = computeEdt2d(bin, w, h, false);
         const sdfBytes = new Uint8Array(w * h * 4);
         for (let i = 0; i < w * h; i++) {
-          const sd = distOut[i] - distIn[i]; // negative inside glyph (in buffer px)
+          const sd = distOut[i] - distIn[i];
           const enc = Math.max(0, Math.min(255, Math.round(((sd + 16.0) / 32.0) * 255)));
           const idx = i * 4;
           sdfBytes[idx] = enc;
@@ -437,7 +428,6 @@ export default function Footer() {
       gl.uniform1i(uSdfTex, 1);
       gl.uniform2f(uResolution, w, h);
       gl.uniform2f(uTexel, 1 / Math.max(1, w), 1 / Math.max(1, h));
-      gl.uniform2f(uSplitX, splitX0, splitX1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       if (!markedReady) {
@@ -448,6 +438,7 @@ export default function Footer() {
 
     rafId = requestAnimationFrame(tick);
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
       gl.deleteTexture(bgTex);
       gl.deleteTexture(sdfTex);
@@ -510,7 +501,9 @@ export default function Footer() {
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
             <div className="relative z-10">
-              <h2 className="flex select-none justify-center text-center text-[54vw] font-[800] uppercase leading-[0.84] tracking-[-0.06em]">
+              <h2
+                className={`${displaySans.className} flex select-none justify-center text-center text-[52vw] font-extrabold uppercase leading-[0.84] tracking-[-0.07em]`}
+              >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
                 </span>
