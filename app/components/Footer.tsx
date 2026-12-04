@@ -7,7 +7,7 @@ import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
 const displayScript = localFont({
-  src: "../fonts/InstagramSans.otf",
+  src: "../fonts/ColusRegular.otf",
   display: "swap",
 });
 
@@ -522,7 +522,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[24vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[20vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -530,7 +530,7 @@ export default function Footer() {
             />
             <div className="relative z-10 py-2">
               <h2
-                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[18vw] font-bold uppercase leading-[0.92] tracking-[-0.04em]`}
+                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[14vw] uppercase leading-[0.95] tracking-[-0.02em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
