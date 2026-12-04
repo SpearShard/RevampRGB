@@ -11,8 +11,6 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-// Exact same Apple Liquid Glass shader math as liquid-glass.ts, driven by an
-// exact Euclidean signed-distance texture of the R, G, B letterforms.
 const GLYPH_FRAG = `#version 300 es
 precision highp float;
 
@@ -20,12 +18,24 @@ uniform sampler2D uBackground;
 uniform sampler2D uSdfTex;
 uniform vec2 uResolution;
 uniform vec2 uTexel;
+uniform vec2 uSplitX;
 
 out vec4 fragColor;
 
-float sampleSd(vec2 uv) {
+float rawSd(vec2 uv) {
   float norm = texture(uSdfTex, clamp(uv, 0.001, 0.999)).r;
-  return norm * 48.0 - 24.0; // signed distance in CSS px (negative = inside glyph)
+  return norm * 32.0 - 16.0; // signed distance in buffer px (negative = inside glyph)
+}
+
+float sampleSd(vec2 uv) {
+  vec2 o = uTexel * 0.75;
+  return (
+    rawSd(uv) * 0.4 +
+    rawSd(uv + vec2(o.x, 0.0)) * 0.15 +
+    rawSd(uv - vec2(o.x, 0.0)) * 0.15 +
+    rawSd(uv + vec2(0.0, o.y)) * 0.15 +
+    rawSd(uv - vec2(0.0, o.y)) * 0.15
+  );
 }
 
 vec3 bg(vec2 uv) {
@@ -58,7 +68,7 @@ void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
 
   float d = sampleSd(uv);
-  float mask = clamp(0.5 - d, 0.0, 1.0);
+  float mask = smoothstep(0.9, -0.9, d);
   if (mask <= 0.005) {
     discard;
   }
@@ -70,16 +80,16 @@ void main() {
     discard;
   }
 
-  // Exact LiquidGlassGL convex squircle bezel
+  // Smooth squircle convex bezel
   float depth = max(-d, 0.0);
-  float bezel = 14.0;
+  float bezel = 22.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
   float fall = max(1.0 - u4, 1e-4);
-  float slope = min(u * u * u * pow(fall, -0.75), 6.0);
+  float slope = min(u * u * u * pow(fall, -0.75), 5.0);
 
-  vec2 e = uTexel * 1.5;
+  vec2 e = uTexel * 2.0;
   vec2 gRaw = vec2(
     sampleSd(uv + vec2(e.x, 0.0)) - sampleSd(uv - vec2(e.x, 0.0)),
     sampleSd(uv - vec2(0.0, e.y)) - sampleSd(uv + vec2(0.0, e.y))
@@ -90,28 +100,37 @@ void main() {
   // Snell refraction
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 36.0;
+  vec2 dispPx = lateral * 48.0;
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Saturation + subtle clear glass tint
+  // Subtle R / G / B tint per letter
+  vec3 letterTint = (uv.x < uSplitX.x)
+    ? vec3(1.0, 0.16, 0.24)
+    : (uv.x < uSplitX.y)
+      ? vec3(0.14, 0.96, 0.42)
+      : vec3(0.14, 0.48, 1.0);
+
+  // Saturation + slight tinted glass body
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(lum), col, 1.3);
-  col = mix(col, vec3(1.0), 0.04);
+  col = mix(col, letterTint, 0.10);
+  col += letterTint * 0.025;
 
   // Fresnel rim
   float fres = pow(1.0 - n.z, 3.0) * 0.24;
-  col = mix(col, vec3(0.93, 0.96, 1.0), clamp(fres, 0.0, 1.0));
+  vec3 rimTint = mix(vec3(0.93, 0.96, 1.0), letterTint, 0.16);
+  col = mix(col, rimTint, clamp(fres, 0.0, 1.0));
 
-  // Specular edge light (key + fill) — identical to LiquidGlassGL
+  // Smooth specular edge light (key + fill)
   float lightAngle = 2.3561945; // 135 deg
   vec2 L = vec2(cos(lightAngle), -sin(lightAngle));
   float key = pow(max(dot(g, L), 0.0), 1.5);
   float fill = pow(max(dot(g, -L), 0.0), 1.5) * 0.55;
-  float edgeLine = exp(-depth / 1.1);
+  float edgeLine = exp(-depth / 1.6);
   float edgeGlow = exp(-depth / max(bezel * 0.45, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
-  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.95;
-  col += spec;
+  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.90;
+  col += rimTint * spec;
 
   fragColor = vec4(col, mask);
 }`;
@@ -128,7 +147,6 @@ function compileGlShader(gl: WebGL2RenderingContext, type: number, src: string) 
   return sh;
 }
 
-// 1D squared Euclidean distance transform (Felzenszwalb & Huttenlocher)
 function edt1d(f: Float32Array, n: number, v: Int32Array, z: Float32Array, d: Float32Array) {
   let k = 0;
   v[0] = 0;
@@ -292,6 +310,7 @@ export default function Footer() {
     const uSdfTex = gl.getUniformLocation(prog, "uSdfTex");
     const uResolution = gl.getUniformLocation(prog, "uResolution");
     const uTexel = gl.getUniformLocation(prog, "uTexel");
+    const uSplitX = gl.getUniformLocation(prog, "uSplitX");
 
     let paint = createDockBackdrop();
     const crop = document.createElement("canvas");
@@ -300,6 +319,8 @@ export default function Footer() {
     const maskCtx = maskCanvas.getContext("2d");
 
     let lastGlyphKey = "";
+    let splitX0 = 0.34;
+    let splitX1 = 0.67;
     let rafId = 0;
     let markedReady = false;
 
@@ -338,42 +359,51 @@ export default function Footer() {
       cropCtx.fillRect(0, 0, w, h);
       cropCtx.drawImage(backdrop, -wr.left * dpr, -wr.top * dpr);
 
-      // Build exact Euclidean SDF texture of R, G, B at 1x CSS px resolution when layout changes
-      const w1 = Math.max(1, Math.round(wr.width));
-      const h1 = Math.max(1, Math.round(wr.height));
-      const glyphKey = `${w1}x${h1}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
+      // Build exact Euclidean SDF texture of thickened R, G, B at full dpr resolution when layout changes
+      const glyphKey = `${w}x${h}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
       if (glyphKey !== lastGlyphKey) {
         lastGlyphKey = glyphKey;
-        maskCanvas.width = w1;
-        maskCanvas.height = h1;
-        maskCtx.clearRect(0, 0, w1, h1);
+        maskCanvas.width = w;
+        maskCanvas.height = h;
+        maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        maskCtx.clearRect(0, 0, wr.width, wr.height);
         maskCtx.textAlign = "center";
         maskCtx.textBaseline = "middle";
         maskCtx.fillStyle = "#ffffff";
+        maskCtx.strokeStyle = "#ffffff";
+        maskCtx.lineJoin = "round";
+        maskCtx.lineCap = "round";
+        maskCtx.lineWidth = Math.max(4, wr.width * 0.022);
 
+        const rects: DOMRect[] = [];
         for (const item of letters) {
           const el = item.ref.current;
           if (!el) continue;
           const sr = el.getBoundingClientRect();
+          rects.push(sr);
           const style = getComputedStyle(el);
-          maskCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          maskCtx.fillText(
-            item.char,
-            sr.left - wr.left + sr.width * 0.5,
-            sr.top - wr.top + sr.height * 0.52
-          );
+          maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
+          const cx = sr.left - wr.left + sr.width * 0.5;
+          const cy = sr.top - wr.top + sr.height * 0.52;
+          maskCtx.strokeText(item.char, cx, cy);
+          maskCtx.fillText(item.char, cx, cy);
         }
 
-        const imgData = maskCtx.getImageData(0, 0, w1, h1).data;
-        const bin = new Uint8Array(w1 * h1);
-        for (let i = 0; i < w1 * h1; i++) bin[i] = imgData[i * 4 + 3];
+        if (rects.length === 3 && wr.width > 0) {
+          splitX0 = ((rects[0].right + rects[1].left) * 0.5 - wr.left) / wr.width;
+          splitX1 = ((rects[1].right + rects[2].left) * 0.5 - wr.left) / wr.width;
+        }
 
-        const distOut = computeEdt2d(bin, w1, h1, true);
-        const distIn = computeEdt2d(bin, w1, h1, false);
-        const sdfBytes = new Uint8Array(w1 * h1 * 4);
-        for (let i = 0; i < w1 * h1; i++) {
-          const sd = distOut[i] - distIn[i]; // negative inside glyph
-          const enc = Math.max(0, Math.min(255, Math.round(((sd + 24.0) / 48.0) * 255)));
+        const imgData = maskCtx.getImageData(0, 0, w, h).data;
+        const bin = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) bin[i] = imgData[i * 4 + 3];
+
+        const distOut = computeEdt2d(bin, w, h, true);
+        const distIn = computeEdt2d(bin, w, h, false);
+        const sdfBytes = new Uint8Array(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+          const sd = distOut[i] - distIn[i]; // negative inside glyph (in buffer px)
+          const enc = Math.max(0, Math.min(255, Math.round(((sd + 16.0) / 32.0) * 255)));
           const idx = i * 4;
           sdfBytes[idx] = enc;
           sdfBytes[idx + 1] = enc;
@@ -383,7 +413,7 @@ export default function Footer() {
 
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, sdfTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w1, h1, 0, gl.RGBA, gl.UNSIGNED_BYTE, sdfBytes);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, sdfBytes);
       }
 
       gl.activeTexture(gl.TEXTURE0);
@@ -407,6 +437,7 @@ export default function Footer() {
       gl.uniform1i(uSdfTex, 1);
       gl.uniform2f(uResolution, w, h);
       gl.uniform2f(uTexel, 1 / Math.max(1, w), 1 / Math.max(1, h));
+      gl.uniform2f(uSplitX, splitX0, splitX1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       if (!markedReady) {
@@ -479,7 +510,7 @@ export default function Footer() {
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
             <div className="relative z-10">
-              <h2 className="flex select-none justify-center text-center text-[54vw] font-[600] uppercase leading-[0.84] tracking-[-0.08em]">
+              <h2 className="flex select-none justify-center text-center text-[54vw] font-[800] uppercase leading-[0.84] tracking-[-0.06em]">
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
                 </span>
