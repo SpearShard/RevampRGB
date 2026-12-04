@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
 import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
+import LiquidSurface from './LiquidSurface';
 import { createDockBackdrop } from '../utils/dock-backdrop';
 
 interface NavLink {
@@ -40,7 +41,7 @@ export default function Navbar() {
   }, []);
 
   const mobileMenuRef = useRef<HTMLDivElement>(null);
-  const mobileGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+
   const desktopGlassCanvasRef = useRef<HTMLCanvasElement>(null);
   const enterGlassCanvasRef = useRef<HTMLCanvasElement>(null);
   const desktopPointerNormXRef = useRef(0.5);
@@ -127,105 +128,6 @@ export default function Navbar() {
     }
   }, [pathname]);
 
-  useEffect(() => {
-    if (isDesktop || typeof window === 'undefined') return;
-    const canvas = mobileGlassCanvasRef.current;
-    if (!canvas) return;
-
-    let lg: LiquidGlassGL | null = null;
-    try {
-      lg = new LiquidGlassGL(canvas);
-    } catch {
-      return;
-    }
-
-    let rafId = 0;
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (!lg) return;
-
-      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
-
-      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
-      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
-        try {
-          lg.setBackground(fractalCanvas);
-        } catch {
-          // ignore transient resize frame
-        }
-      }
-
-      const shapes: LiquidGlassShape[] = [];
-      // The top-left RGB mark stays completely clean; only the menu controls
-      // receive the mobile WebGL glass treatment.
-      const btnEl = mobileMenuBtnRef.current;
-      const panelEl = mobileMenuPanelRef.current;
-
-      if (btnEl) {
-        const btnOpacity = parseFloat(getComputedStyle(btnEl).opacity || '0');
-        if (btnOpacity > 0.05) {
-          const br = btnEl.getBoundingClientRect();
-          if (br.width > 4 && br.height > 4) {
-            shapes.push({
-              x: br.left + br.width * 0.5,
-              y: br.top + br.height * 0.5,
-              width: br.width,
-              height: br.height,
-              radius: 13,
-              bezel: 14,
-              thickness: 28,
-              ior: 1.5,
-              dispersion: 0.055,
-              blur: 1.5,
-              tint: [1, 1, 1],
-              tintAmount: 0.06,
-              saturation: 1.25,
-              specular: 0.85,
-              fresnel: 0.24,
-              lightAngle: 135,
-              shadow: 0.22,
-            });
-          }
-        }
-      }
-
-      if (panelEl) {
-        const panelOpacity = parseFloat(getComputedStyle(panelEl).opacity || '0');
-        if (panelOpacity > 0.05) {
-          const pr = panelEl.getBoundingClientRect();
-          if (pr.width > 4 && pr.height > 4) {
-            shapes.push({
-              x: pr.left + pr.width * 0.5,
-              y: pr.top + pr.height * 0.5,
-              width: pr.width,
-              height: pr.height,
-              radius: 20,
-              bezel: 24,
-              thickness: 44,
-              ior: 1.5,
-              dispersion: 0.055,
-              blur: 1.6,
-              tint: [1, 1, 1],
-              tintAmount: 0.06,
-              saturation: 1.25,
-              specular: 0.85,
-              fresnel: 0.24,
-              lightAngle: 135,
-              shadow: 0.28,
-            });
-          }
-        }
-      }
-
-      lg.draw(shapes);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      lg?.dispose();
-    };
-  }, [isDesktop]);
 
   useEffect(() => {
     if (!isDesktop || typeof window === 'undefined') return;
@@ -551,7 +453,11 @@ export default function Navbar() {
       </svg>
 
       {/* Top Left Logo */}
-      <header ref={logoShellRef} className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none">
+      <header
+        ref={logoShellRef}
+        className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none max-sm:isolate max-sm:overflow-hidden max-sm:rounded-[13px] max-sm:px-2 max-sm:py-1.5"
+      >
+        {!isDesktop && <LiquidSurface radius={13} />}
         <Link
           href="/"
           onClick={(e) => {
@@ -569,14 +475,7 @@ export default function Navbar() {
         </Link>
       </header>
 
-      {/* Mobile Top-Right WebGL2 Liquid Glass Canvas */}
-      {!isDesktop && (
-        <canvas
-          ref={mobileGlassCanvasRef}
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[49] h-full w-full sm:hidden"
-        />
-      )}
+
 
       {/* Mobile Top-Right Expanding Hamburger Menu */}
       <div ref={mobileMenuRef} className="fixed top-2.5 right-4 z-50 select-none sm:hidden">
@@ -587,10 +486,11 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen((open) => !open)}
           aria-expanded={mobileMenuOpen}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] bg-transparent transition-[opacity,transform,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
+          className={`relative isolate ml-auto flex h-10 w-10 items-center justify-center overflow-hidden rounded-[13px] transition-[opacity,transform,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
             mobileMenuOpen ? 'pointer-events-none opacity-0 scale-[0.82] rotate-[-12deg]' : 'opacity-100 scale-100 rotate-0'
           }`}
         >
+          {!isDesktop && <LiquidSurface radius={13} />}
           <span className="flex flex-col items-end gap-[5px]">
             <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
             <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
@@ -600,12 +500,13 @@ export default function Navbar() {
 
         <div
           ref={mobileMenuPanelRef}
-          className={`origin-top-right overflow-hidden rounded-[20px] bg-transparent transition-[opacity,transform,clip-path,filter,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,clip-path] ${
+          className={`relative isolate origin-top-right overflow-hidden rounded-[20px] transition-[opacity,transform,clip-path,filter,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,clip-path] ${
             mobileMenuOpen
               ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100 blur-0 [clip-path:inset(0_0_0_0_round_20px)]'
               : 'pointer-events-none -mt-10 w-[212px] scale-[0.94] opacity-0 blur-[5px] [clip-path:inset(0_0_92%_0_round_20px)]'
           }`}
         >
+          {!isDesktop && <LiquidSurface radius={20} />}
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
             <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
               Menu

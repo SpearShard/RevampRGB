@@ -81,6 +81,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const contactSwitchProgressRef = useRef(1);
     const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
+    const homeScrollTargetRef = useRef(0);
+    const homeScrollCurrentRef = useRef(0);
 
     const centeredRef = useRef(centered);
     const expandRef = useRef({ value: centered ? 1 : 0 });
@@ -443,11 +445,19 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const idx = Number(event.detail?.index);
             if (!Number.isNaN(idx)) aboutIndexRef.current = ((idx % 3) + 3) % 3;
         };
+        const onHomeScroll = () => {
+            if (typeof window === 'undefined') return;
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            homeScrollTargetRef.current = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+        };
+        onHomeScroll();
+        window.addEventListener('scroll', onHomeScroll, { passive: true });
         window.addEventListener('rgb:about-select', onAboutSelect);
         window.addEventListener('rgb:contact-select', onContactSelect);
         window.addEventListener('rgb:index-hover', onIndexHover);
         window.addEventListener('rgb:index-clear', onIndexClear);
         return () => {
+            window.removeEventListener('scroll', onHomeScroll);
             window.removeEventListener('rgb:about-select', onAboutSelect);
             window.removeEventListener('rgb:contact-select', onContactSelect);
             window.removeEventListener('rgb:index-hover', onIndexHover);
@@ -864,10 +874,97 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
         const baseSplit = 0.28;
+        const isMobileHome = modeRef.current === 'home' && window.innerWidth < 640;
+
+        if (isMobileHome) {
+            homeScrollCurrentRef.current += (homeScrollTargetRef.current - homeScrollCurrentRef.current) * 0.1;
+            const h = layoutViewportRef.current.height || window.innerHeight;
+            const w = layoutViewportRef.current.width || window.innerWidth;
+            const base = Math.min(w, h);
+            const p = homeScrollCurrentRef.current;
+            const targetY = (-h * 0.08) * (1 - p) + (h * 0.03) * p;
+            const targetScale = base * (0.64 - 0.06 * Math.sin(p * Math.PI));
+            group.position.y += (targetY - group.position.y) * 0.12;
+            const nextS = group.scale.x + (targetScale - group.scale.x) * 0.12;
+            group.scale.setScalar(nextS);
+        }
 
         for (let i = 0; i < chunks.length; i++) {
             const chunk = chunks[i];
             const isHovered = hoveredIdxRef.current === chunk.index;
+
+            if (isMobileHome) {
+                const elapsed = clockRef.current?.elapsedTime ?? 0;
+                const p = homeScrollCurrentRef.current;
+                const total = Math.max(1, chunks.length);
+                const tNorm = total === 1 ? 0.5 : i / (total - 1);
+                const smooth = (a, b, x) => {
+                    const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+                    return u * u * (3 - 2 * u);
+                };
+
+                // Keyframe 1 (Works ~0.33): spiral constellation
+                const spAngle = i * 0.72 + elapsed * 0.18;
+                const spR = 0.42 + tNorm * 0.52;
+                const k1s = 0.74;
+                const k1x = Math.cos(spAngle) * spR - chunk.centroid.x * k1s;
+                const k1y = Math.sin(spAngle) * spR * 0.85 - chunk.centroid.y * k1s;
+                const k1z = (tNorm - 0.5) * 0.36 - chunk.centroid.z * k1s;
+
+                // Keyframe 2 (About ~0.68): 3-ring orbital gyroscope
+                const ring = chunk.index % 3;
+                const ringMembers = Math.max(1, Math.ceil(total / 3));
+                const posInRing = Math.floor(chunk.index / 3);
+                const orbAngle = (posInRing / ringMembers) * Math.PI * 2 + elapsed * (ring === 1 ? -0.24 : 0.2);
+                const orbR = 0.42 + ring * 0.22;
+                const orbTilt = ring === 0 ? 0.8 : ring === 1 ? -0.75 : 1.2;
+                const k2s = 0.72;
+                const k2x = Math.cos(orbAngle) * orbR - chunk.centroid.x * k2s;
+                const k2y = Math.sin(orbAngle) * orbR * Math.cos(orbTilt) - chunk.centroid.y * k2s;
+                const k2z = Math.sin(orbAngle) * orbR * Math.sin(orbTilt) - chunk.centroid.z * k2s;
+
+                // Keyframe 3 (Footer ~1.0): horizontal RGB wave ribbon
+                const k3s = 0.68;
+                const k3x = (tNorm - 0.5) * 1.32 - chunk.centroid.x * k3s;
+                const k3y = 0.16 + Math.sin(tNorm * Math.PI * 2.5 + elapsed * 1.1) * 0.18 - chunk.centroid.y * k3s;
+                const k3z = Math.cos(tNorm * Math.PI * 2.0 + elapsed * 0.8) * 0.14 - chunk.centroid.z * k3s;
+
+                const w1 = smooth(0.02, 0.33, p);
+                const w2 = smooth(0.33, 0.68, p);
+                const w3 = smooth(0.68, 0.98, p);
+
+                let tx = k1x * w1;
+                let ty = k1y * w1;
+                let tz = k1z * w1;
+                let formationScale = 1.0 + (k1s - 1.0) * w1;
+
+                tx = tx * (1 - w2) + k2x * w2;
+                ty = ty * (1 - w2) + k2y * w2;
+                tz = tz * (1 - w2) + k2z * w2;
+                formationScale = formationScale * (1 - w2) + k2s * w2;
+
+                tx = tx * (1 - w3) + k3x * w3;
+                ty = ty * (1 - w3) + k3y * w3;
+                tz = tz * (1 - w3) + k3z * w3;
+                formationScale = formationScale * (1 - w3) + k3s * w3;
+
+                const targetHover = 0.45 * w1 + 0.58 * w2 + 0.78 * w3;
+                const targetDim = 1.0 - 0.35 * w1 + 0.10 * w2 + 0.15 * w3;
+
+                chunk.openVal += (0 - chunk.openVal) * 0.14;
+                chunk.hoverMix += (targetHover - chunk.hoverMix) * 0.14;
+                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.14;
+                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.14;
+                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.14;
+                const nextScale = chunk.mesh.scale.x + (formationScale - chunk.mesh.scale.x) * 0.14;
+                chunk.mesh.scale.setScalar(nextScale);
+                chunk.mesh.visible = true;
+                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
+                chunk.material.uniforms.uHoverMix.value = chunk.hoverMix;
+                chunk.material.uniforms.uBaseDim.value += (targetDim - chunk.material.uniforms.uBaseDim.value) * 0.14;
+                chunk.material.uniforms.uContactLetterMode.value = 0.0;
+                continue;
+            }
 
             if (expand < 0.01) {
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
