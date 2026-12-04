@@ -110,14 +110,21 @@ export default function PersistentFractal() {
     }
 
     const syncScroll = () => {
-      if (wrapperRef.current) {
+      if (!wrapperRef.current) return;
+      if (window.innerWidth < 640) {
+        wrapperRef.current.style.transform = 'translate3d(0, 0, 0)';
+      } else {
         wrapperRef.current.style.transform = `translate3d(0, ${-window.scrollY}px, 0)`;
       }
     };
 
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
-    return () => window.removeEventListener('scroll', syncScroll);
+    window.addEventListener('resize', syncScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('resize', syncScroll);
+    };
   }, [isHomeMode]);
 
   if (!isFractalRoute) return null;
