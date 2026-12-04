@@ -22,11 +22,36 @@ uniform vec2 uTexel;
 
 out vec4 fragColor;
 
+float ign(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+vec4 sampleMasked(vec2 uv, float blurPx) {
+  if (blurPx < 0.5) {
+    return texture(uMaskTex, uv);
+  }
+  float rot = ign(gl_FragCoord.xy) * 6.2831853;
+  vec4 acc = vec4(0.0);
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i) + 0.5;
+    float rr = sqrt(fi / 8.0);
+    float a = fi * 2.39996323 + rot;
+    vec2 o = vec2(cos(a), sin(a)) * rr * blurPx * uTexel;
+    acc += texture(uMaskTex, clamp(uv + o, 0.001, 0.999));
+  }
+  return acc / 8.0;
+}
+
 void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
-  vec4 m = texture(uMaskTex, uv);
-  float mask = clamp(m.a, 0.0, 1.0);
-  if (mask <= 0.01) {
+
+  // Progressive blur + fade toward the bottom so only the top part stands out
+  float bottomFade = 1.0 - smoothstep(0.28, 0.94, uv.y);
+  float bottomBlurPx = smoothstep(0.25, 0.95, uv.y) * 18.0;
+
+  vec4 m = sampleMasked(uv, bottomBlurPx);
+  float mask = clamp(m.a, 0.0, 1.0) * bottomFade;
+  if (mask <= 0.005) {
     discard;
   }
 
@@ -39,7 +64,7 @@ void main() {
     idNorm.b * vec3(0.14, 0.48, 1.0);
 
   // Heightmap gradient gives true 3D curved bevel normals along every stroke of R, G, B
-  vec2 stepPx = uTexel * 2.5;
+  vec2 stepPx = uTexel * 3.0;
   float hC = texture(uHeightTex, uv).a;
   float hL = texture(uHeightTex, uv - vec2(stepPx.x, 0.0)).a;
   float hR = texture(uHeightTex, uv + vec2(stepPx.x, 0.0)).a;
@@ -49,39 +74,41 @@ void main() {
   vec2 grad = vec2(hR - hL, hD - hU);
   float gLen = length(grad);
   vec2 g = gLen > 1e-4 ? grad / gLen : vec2(0.0);
-  float rim = clamp(1.0 - smoothstep(0.46, 0.94, hC), 0.0, 1.0);
-  float bevelSlope = rim * smoothstep(0.0, 0.08, gLen);
+  float rim = clamp(1.0 - smoothstep(0.45, 0.92, hC), 0.0, 1.0);
+  float bevelSlope = rim * smoothstep(0.0, 0.07, gLen);
 
-  vec3 n = normalize(vec3(-g * bevelSlope * 1.45, 1.0));
+  vec3 n = normalize(vec3(-g * bevelSlope * 1.6, 1.0));
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
-  vec2 disp = (rd.xy / max(-rd.z, 0.05)) * 0.055;
+  vec2 disp = (rd.xy / max(-rd.z, 0.05)) * 0.085;
 
   // Chromatic dispersion sampling of the live backdrop behind the footer
+  vec4 bgG = texture(uBackground, clamp(uv + disp, 0.002, 0.998));
   vec3 bgCol = vec3(
-    texture(uBackground, clamp(uv + disp * 1.12, 0.002, 0.998)).r,
-    texture(uBackground, clamp(uv + disp, 0.002, 0.998)).g,
-    texture(uBackground, clamp(uv + disp * 0.88, 0.002, 0.998)).b
+    texture(uBackground, clamp(uv + disp * 1.15, 0.002, 0.998)).r,
+    bgG.g,
+    texture(uBackground, clamp(uv + disp * 0.85, 0.002, 0.998)).b
   );
+  float bgLum = dot(bgCol, vec3(0.2126, 0.7152, 0.0722));
+  bgCol = mix(vec3(bgLum), bgCol, 1.35);
 
-  float lum = dot(bgCol, vec3(0.2126, 0.7152, 0.0722));
-  bgCol = mix(vec3(lum), bgCol, 1.35);
+  // Clear Apple Liquid Glass with only a very faint RGB tint
+  vec3 glassBody = mix(bgCol * 1.12, letterTint, 0.14);
+  glassBody += letterTint * (0.035 + 0.06 * rim);
 
-  // Tinted translucent liquid glass body + internal bevel luminescence
-  vec3 glassBody = mix(bgCol * 1.15, letterTint * 0.58, 0.52);
-  glassBody += letterTint * (0.14 + 0.34 * rim);
-
-  // Fresnel + Apple Liquid Glass key & fill specular catchlights
-  float fres = pow(1.0 - max(n.z, 0.0), 2.4);
+  // Crisp Fresnel + Apple Liquid Glass key & fill specular catchlights
+  float fres = pow(1.0 - max(n.z, 0.0), 2.5);
   vec2 L = normalize(vec2(-0.65, 0.76));
-  float key = pow(max(dot(-g, L), 0.0), 1.6);
-  float fill = pow(max(dot(-g, -L), 0.0), 1.8) * 0.55;
-  float edgeSparkle = smoothstep(0.35, 0.95, rim);
-  float spec = (key + fill) * edgeSparkle * 0.92;
+  float key = pow(max(dot(-g, L), 0.0), 1.5);
+  float fill = pow(max(dot(-g, -L), 0.0), 1.7) * 0.55;
+  float edgeLine = smoothstep(0.55, 0.96, rim);
+  float edgeGlow = smoothstep(0.25, 0.85, rim) * 0.28;
+  float spec = (key + fill) * (edgeLine + edgeGlow) * 1.05;
 
-  vec3 col = mix(glassBody, mix(letterTint, vec3(0.95, 0.98, 1.0), 0.65), clamp(fres * 0.75, 0.0, 1.0));
-  col += mix(letterTint, vec3(1.0), 0.62) * spec;
+  vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), letterTint, 0.18);
+  vec3 col = mix(glassBody, rimHighlight, clamp(fres * 0.72, 0.0, 1.0));
+  col += rimHighlight * spec;
 
-  float alpha = clamp(0.76 + fres * 0.18 + spec * 0.22, 0.0, 0.98) * mask;
+  float alpha = clamp(0.28 + bgLum * 0.55 + fres * 0.55 + spec * 0.75, 0.0, 0.96) * mask;
   fragColor = vec4(col, alpha);
 }`;
 
@@ -260,7 +287,6 @@ export default function Footer() {
       cropCtx.fillRect(0, 0, w, h);
       cropCtx.drawImage(backdrop, -wr.left * dpr, -wr.top * dpr);
 
-      // Rebuild glyph mask & blurred bevel heightmap only when size/font layout changes
       const glyphKey = `${w}x${h}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
       if (glyphKey !== lastGlyphKey) {
         lastGlyphKey = glyphKey;
@@ -290,7 +316,7 @@ export default function Footer() {
 
         heightCtx.setTransform(1, 0, 0, 1, 0, 0);
         heightCtx.clearRect(0, 0, w, h);
-        heightCtx.filter = `blur(${Math.max(4, Math.round(6 * dpr))}px)`;
+        heightCtx.filter = `blur(${Math.max(6, Math.round(9 * dpr))}px)`;
         heightCtx.drawImage(sharpCanvas, 0, 0);
         heightCtx.filter = "none";
 
@@ -376,7 +402,7 @@ export default function Footer() {
       </footer>
 
       {!hideMobileFooter && (
-        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-28 pb-10 text-white md:hidden">
+        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-28 text-white md:hidden">
           {/* Subtle Noise */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.025]"
@@ -386,32 +412,31 @@ export default function Footer() {
             }}
           />
 
-          <div className="relative z-10 mx-5 flex items-center justify-between border-t border-white/10 pt-8 pb-8 font-mono text-[10.5px] uppercase tracking-[0.22em] text-white/50">
+          <div className="relative z-10 mx-5 flex items-center justify-between border-t border-white/10 pt-8 pb-6 font-mono text-[10.5px] uppercase tracking-[0.22em] text-white/50">
             <span>RGB Design Studio</span>
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 overflow-hidden py-6">
+          <div ref={mobileWrapRef} className="relative z-10 h-[34vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10">
-              <h2 className="flex select-none justify-center text-center text-[19.5vw] font-[500] uppercase leading-[0.88] tracking-[-0.09em] text-white">
-                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]"}>
+            <div className="relative z-10 translate-y-[4%]">
+              <h2 className="flex select-none justify-center text-center text-[50vw] font-[600] uppercase leading-[0.82] tracking-[-0.08em]">
+                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
                 </span>
-                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-[#1ff261]"}>
+                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-[#1ff261]/25"}>
                   G
                 </span>
-                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-[#0056e6]"}>
+                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-[#0056e6]/25"}>
                   B
                 </span>
-                <span className="text-white">&nbsp;Design</span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-10 w-full bg-gradient-to-t from-[#050505] to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-20 w-full bg-gradient-to-t from-[#050505] via-[#050505]/70 to-transparent" />
           </div>
         </footer>
       )}
