@@ -25,6 +25,7 @@ uniform sampler2D uBackground;
 uniform sampler2D uSdfTex;
 uniform vec2 uResolution;
 uniform vec2 uTexel;
+uniform vec3 uSplitX;
 
 out vec4 fragColor;
 
@@ -88,7 +89,7 @@ void main() {
 
   // Curved squircle bezel for crystal-clear lens refraction
   float depth = max(-d, 0.0);
-  float bezel = 28.0;
+  float bezel = 26.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
@@ -106,18 +107,30 @@ void main() {
   // Snell refraction + chromatic dispersion
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.52);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 85.0;
+  vec2 dispPx = lateral * 80.0;
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Ultra-clear neutral glass (minimal milkiness so backdrop refracts cleanly)
+  // Very light R / G / B tint on the first three letters, pure clear glass on DESIGN
+  bool isR = uv.x < uSplitX.x;
+  bool isG = !isR && uv.x < uSplitX.y;
+  bool isB = !isR && !isG && uv.x < uSplitX.z;
+  vec3 letterTint = isR
+    ? vec3(1.0, 0.22, 0.28)
+    : isG
+      ? vec3(0.18, 0.96, 0.44)
+      : isB
+        ? vec3(0.20, 0.52, 1.0)
+        : vec3(0.96, 0.98, 1.0);
+  float tintAmt = (isR || isG || isB) ? 0.09 : 0.03;
+
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(lum), col, 1.35);
-  col = mix(col * 1.12, vec3(0.96, 0.98, 1.0), 0.03);
+  col = mix(col * 1.12, letterTint, tintAmt);
 
   // Crisp Fresnel rim
   float fres = pow(1.0 - n.z, 2.8) * 0.28;
-  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
+  vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), letterTint, (isR || isG || isB) ? 0.14 : 0.0);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
   // Sharp Apple Liquid Glass key & fill specular catchlights
@@ -207,6 +220,7 @@ export default function Footer() {
   const rSpanRef = useRef<HTMLSpanElement>(null);
   const gSpanRef = useRef<HTMLSpanElement>(null);
   const bSpanRef = useRef<HTMLSpanElement>(null);
+  const designSpanRef = useRef<HTMLSpanElement>(null);
   const [glassReady, setGlassReady] = useState(false);
 
   const hideMobileFooter =
@@ -308,6 +322,7 @@ export default function Footer() {
     const uSdfTex = gl.getUniformLocation(prog, "uSdfTex");
     const uResolution = gl.getUniformLocation(prog, "uResolution");
     const uTexel = gl.getUniformLocation(prog, "uTexel");
+    const uSplitX = gl.getUniformLocation(prog, "uSplitX");
 
     let paint = createDockBackdrop();
     const crop = document.createElement("canvas");
@@ -316,17 +331,21 @@ export default function Footer() {
     const maskCtx = maskCanvas.getContext("2d");
 
     let lastGlyphKey = "";
+    let splitX0 = 0.16;
+    let splitX1 = 0.28;
+    let splitX2 = 0.40;
     let rafId = 0;
     let markedReady = false;
     let cancelled = false;
 
-    const letters: Array<{
-      char: string;
+    const spans: Array<{
+      text: string;
       ref: React.RefObject<HTMLSpanElement | null>;
     }> = [
-      { char: "R", ref: rSpanRef },
-      { char: "G", ref: gSpanRef },
-      { char: "B", ref: bSpanRef },
+      { text: "R", ref: rSpanRef },
+      { text: "G", ref: gSpanRef },
+      { text: "B", ref: bSpanRef },
+      { text: "DESIGN", ref: designSpanRef },
     ];
 
     document.fonts?.ready?.then(() => {
@@ -370,15 +389,23 @@ export default function Footer() {
         maskCtx.textBaseline = "middle";
         maskCtx.fillStyle = "#ffffff";
 
-        for (const item of letters) {
+        const rects: DOMRect[] = [];
+        for (const item of spans) {
           const el = item.ref.current;
           if (!el) continue;
           const sr = el.getBoundingClientRect();
+          rects.push(sr);
           const style = getComputedStyle(el);
           maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
-          maskCtx.fillText(item.char, cx, cy);
+          maskCtx.fillText(item.text, cx, cy);
+        }
+
+        if (rects.length === 4 && wr.width > 0) {
+          splitX0 = ((rects[0].right + rects[1].left) * 0.5 - wr.left) / wr.width;
+          splitX1 = ((rects[1].right + rects[2].left) * 0.5 - wr.left) / wr.width;
+          splitX2 = ((rects[2].right + rects[3].left) * 0.5 - wr.left) / wr.width;
         }
 
         const imgData = maskCtx.getImageData(0, 0, w, h).data;
@@ -424,6 +451,7 @@ export default function Footer() {
       gl.uniform1i(uSdfTex, 1);
       gl.uniform2f(uResolution, w, h);
       gl.uniform2f(uTexel, 1 / Math.max(1, w), 1 / Math.max(1, h));
+      gl.uniform3f(uSplitX, splitX0, splitX1, splitX2);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       if (!markedReady) {
@@ -490,7 +518,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[52vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -498,16 +526,19 @@ export default function Footer() {
             />
             <div className="relative z-10">
               <h2
-                className={`${displaySans.className} flex select-none justify-center text-center text-[58vw] font-extrabold uppercase leading-[0.86] tracking-[0.01em]`}
+                className={`${displaySans.className} flex select-none justify-center whitespace-nowrap text-center text-[38vw] font-extrabold uppercase leading-[0.86] tracking-[0.01em]`}
               >
-                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
+                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
                 </span>
-                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
+                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-[#1ff261]/25"}>
                   G
                 </span>
-                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
+                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-[#0056e6]/25"}>
                   B
+                </span>
+                <span ref={designSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
+                  Design
                 </span>
               </h2>
             </div>
