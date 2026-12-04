@@ -2,13 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
-const displaySans = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["700"],
+const displaySans = localFont({
+  src: "../fonts/Baunk.ttf",
+  display: "swap",
 });
 
 const GLYPH_VERT = `#version 300 es
@@ -78,8 +78,8 @@ void main() {
     discard;
   }
 
-  // Only the lower 1/5 fades out gently
-  float bottomFade = 1.0 - smoothstep(0.80, 0.98, uv.y);
+  // Only the bottom ~10% fades out
+  float bottomFade = 1.0 - smoothstep(0.88, 0.99, uv.y);
   mask *= bottomFade;
   if (mask <= 0.005) {
     discard;
@@ -374,7 +374,7 @@ export default function Footer() {
           if (!el) continue;
           const sr = el.getBoundingClientRect();
           const style = getComputedStyle(el);
-          maskCtx.font = `700 ${style.fontSize} ${style.fontFamily}`;
+          maskCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
           maskCtx.fillText(item.char, cx, cy);
@@ -489,7 +489,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[46vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -497,7 +497,7 @@ export default function Footer() {
             />
             <div className="relative z-10">
               <h2
-                className={`${displaySans.className} flex select-none justify-center text-center text-[48vw] font-bold uppercase leading-[0.84] tracking-[-0.04em]`}
+                className={`${displaySans.className} flex select-none justify-center text-center text-[36vw] uppercase leading-[0.9] tracking-[-0.04em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
@@ -510,7 +510,7 @@ export default function Footer() {
                 </span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[20%] w-full bg-gradient-to-t from-[#050505] to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[10%] w-full bg-gradient-to-t from-[#050505] to-transparent" />
           </div>
         </footer>
       )}
