@@ -932,7 +932,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 const lon = i * 2.39996 + elapsed * 0.25;
                 const starR = 0.62 + (i % 2 === 0 ? 0.22 : -0.10);
                 const k3x = Math.cos(lat) * Math.cos(lon) * starR - chunk.centroid.x * k3s;
-                const k3y = Math.sin(lat) * starR - chunk.centroid.y * k3s;
+                const k3y = Math.sin(lat) * starR - 0.32 - chunk.centroid.y * k3s;
                 const k3z = Math.cos(lat) * Math.sin(lon) * starR - chunk.centroid.z * k3s;
 
                 const w1 = smooth(0.02, 0.33, p);

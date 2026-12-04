@@ -11,106 +11,109 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+// Exact same Apple Liquid Glass shader math as liquid-glass.ts, driven by an
+// exact Euclidean signed-distance texture of the R, G, B letterforms.
 const GLYPH_FRAG = `#version 300 es
 precision highp float;
 
 uniform sampler2D uBackground;
-uniform sampler2D uMaskTex;
-uniform sampler2D uHeightTex;
+uniform sampler2D uSdfTex;
 uniform vec2 uResolution;
 uniform vec2 uTexel;
 
 out vec4 fragColor;
 
+float sampleSd(vec2 uv) {
+  float norm = texture(uSdfTex, clamp(uv, 0.001, 0.999)).r;
+  return norm * 48.0 - 24.0; // signed distance in CSS px (negative = inside glyph)
+}
+
+vec3 bg(vec2 uv) {
+  return texture(uBackground, clamp(uv, 0.002, 0.998)).rgb;
+}
+
 float ign(vec2 p) {
   return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
-vec4 sampleMasked(vec2 uv, float blurPx) {
-  if (blurPx < 0.5) {
-    return texture(uMaskTex, uv);
-  }
+vec3 glassSample(vec2 uv, vec2 dispPx) {
+  vec2 disp = dispPx * uTexel;
+  vec2 dR = disp * 1.055;
+  vec2 dG = disp;
+  vec2 dB = disp * 0.945;
+
   float rot = ign(gl_FragCoord.xy) * 6.2831853;
-  vec4 acc = vec4(0.0);
+  vec3 acc = vec3(0.0);
   for (int i = 0; i < 8; i++) {
     float fi = float(i) + 0.5;
     float rr = sqrt(fi / 8.0);
     float a = fi * 2.39996323 + rot;
-    vec2 o = vec2(cos(a), sin(a)) * rr * blurPx * uTexel;
-    acc += texture(uMaskTex, clamp(uv + o, 0.001, 0.999));
+    vec2 o = vec2(cos(a), sin(a)) * rr * 1.2 * uTexel;
+    acc += vec3(bg(uv + dR + o).r, bg(uv + dG + o).g, bg(uv + dB + o).b);
   }
   return acc / 8.0;
-}
-
-float sampleHeightSmooth(vec2 uv) {
-  vec2 s = uTexel * 4.5;
-  return (
-    texture(uHeightTex, uv).a * 0.4 +
-    texture(uHeightTex, uv + vec2(s.x, 0.0)).a * 0.15 +
-    texture(uHeightTex, uv - vec2(s.x, 0.0)).a * 0.15 +
-    texture(uHeightTex, uv + vec2(0.0, s.y)).a * 0.15 +
-    texture(uHeightTex, uv - vec2(0.0, s.y)).a * 0.15
-  );
 }
 
 void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
 
-  // Only the lower 1/5 fades and blurs out so the letters stay crisp and readable
-  float bottomFade = 1.0 - smoothstep(0.78, 0.98, uv.y);
-  float bottomBlurPx = smoothstep(0.78, 0.98, uv.y) * 10.0;
-
-  vec4 m = sampleMasked(uv, bottomBlurPx);
-  float mask = clamp(m.a, 0.0, 1.0) * bottomFade;
+  float d = sampleSd(uv);
+  float mask = clamp(0.5 - d, 0.0, 1.0);
   if (mask <= 0.005) {
     discard;
   }
 
-  // Smooth, polished curved bevel normals
-  vec2 stepPx = uTexel * 5.0;
-  float hC = sampleHeightSmooth(uv);
-  float hL = sampleHeightSmooth(uv - vec2(stepPx.x, 0.0));
-  float hR = sampleHeightSmooth(uv + vec2(stepPx.x, 0.0));
-  float hD = sampleHeightSmooth(uv - vec2(0.0, stepPx.y));
-  float hU = sampleHeightSmooth(uv + vec2(0.0, stepPx.y));
+  // Only the lower 1/5 fades out gently
+  float bottomFade = 1.0 - smoothstep(0.80, 0.98, uv.y);
+  mask *= bottomFade;
+  if (mask <= 0.005) {
+    discard;
+  }
 
-  vec2 grad = vec2(hR - hL, hD - hU);
-  float gLen = length(grad);
-  vec2 g = gLen > 1e-4 ? grad / gLen : vec2(0.0);
-  float rim = clamp(1.0 - smoothstep(0.42, 0.88, hC), 0.0, 1.0);
-  float bevelSlope = rim * smoothstep(0.0, 0.14, gLen);
+  // Exact LiquidGlassGL convex squircle bezel
+  float depth = max(-d, 0.0);
+  float bezel = 14.0;
+  float t = clamp(depth / bezel, 0.0, 1.0);
+  float u = 1.0 - t;
+  float u4 = u * u * u * u;
+  float fall = max(1.0 - u4, 1e-4);
+  float slope = min(u * u * u * pow(fall, -0.75), 6.0);
 
-  vec3 n = normalize(vec3(-g * bevelSlope * 0.62, 1.0));
-  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.48);
-  vec2 disp = (rd.xy / max(-rd.z, 0.1)) * 0.035;
-
-  // Chromatic dispersion sampling of the live backdrop behind the footer
-  vec4 bgG = texture(uBackground, clamp(uv + disp, 0.002, 0.998));
-  vec3 bgCol = vec3(
-    texture(uBackground, clamp(uv + disp * 1.15, 0.002, 0.998)).r,
-    bgG.g,
-    texture(uBackground, clamp(uv + disp * 0.85, 0.002, 0.998)).b
+  vec2 e = uTexel * 1.5;
+  vec2 gRaw = vec2(
+    sampleSd(uv + vec2(e.x, 0.0)) - sampleSd(uv - vec2(e.x, 0.0)),
+    sampleSd(uv - vec2(0.0, e.y)) - sampleSd(uv + vec2(0.0, e.y))
   );
-  float bgLum = dot(bgCol, vec3(0.2126, 0.7152, 0.0722));
-  bgCol = mix(vec3(bgLum), bgCol, 1.25);
+  vec2 g = normalize(gRaw + vec2(1e-5));
+  vec3 n = normalize(vec3(g * slope, 1.0));
 
-  // Pure clear Apple Liquid Glass (no color tint)
-  vec3 clearGlass = mix(bgCol, vec3(0.92, 0.95, 1.0), 0.05);
+  // Snell refraction
+  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
+  vec2 lateral = rd.xy / max(-rd.z, 1e-3);
+  vec2 dispPx = lateral * 36.0;
 
-  // Smooth Fresnel sheen + crisp white specular edge catchlights
-  float fres = pow(1.0 - max(n.z, 0.0), 2.2);
-  vec2 L = normalize(vec2(-0.65, 0.76));
-  float key = pow(max(dot(-g, L), 0.0), 1.6);
-  float fill = pow(max(dot(-g, -L), 0.0), 1.8) * 0.45;
-  float edgeLine = smoothstep(0.62, 0.96, rim);
-  float spec = (key + fill) * edgeLine * 0.95;
+  vec3 col = glassSample(uv, dispPx);
 
-  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
-  vec3 col = mix(clearGlass, rimHighlight, clamp(fres * 0.58, 0.0, 1.0));
-  col += rimHighlight * spec;
+  // Saturation + subtle clear glass tint
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(lum), col, 1.3);
+  col = mix(col, vec3(1.0), 0.04);
 
-  float alpha = clamp(0.16 + bgLum * 0.65 + fres * 0.52 + spec * 0.78, 0.0, 0.95) * mask;
-  fragColor = vec4(col, alpha);
+  // Fresnel rim
+  float fres = pow(1.0 - n.z, 3.0) * 0.24;
+  col = mix(col, vec3(0.93, 0.96, 1.0), clamp(fres, 0.0, 1.0));
+
+  // Specular edge light (key + fill) — identical to LiquidGlassGL
+  float lightAngle = 2.3561945; // 135 deg
+  vec2 L = vec2(cos(lightAngle), -sin(lightAngle));
+  float key = pow(max(dot(g, L), 0.0), 1.5);
+  float fill = pow(max(dot(g, -L), 0.0), 1.5) * 0.55;
+  float edgeLine = exp(-depth / 1.1);
+  float edgeGlow = exp(-depth / max(bezel * 0.45, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
+  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.95;
+  col += spec;
+
+  fragColor = vec4(col, mask);
 }`;
 
 function compileGlShader(gl: WebGL2RenderingContext, type: number, src: string) {
@@ -123,6 +126,58 @@ function compileGlShader(gl: WebGL2RenderingContext, type: number, src: string) 
     return null;
   }
   return sh;
+}
+
+// 1D squared Euclidean distance transform (Felzenszwalb & Huttenlocher)
+function edt1d(f: Float32Array, n: number, v: Int32Array, z: Float32Array, d: Float32Array) {
+  let k = 0;
+  v[0] = 0;
+  z[0] = -1e20;
+  z[1] = 1e20;
+  for (let q = 1; q < n; q++) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) {
+      k--;
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    }
+    k++;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = 1e20;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) k++;
+    const dx = q - v[k];
+    d[q] = dx * dx + f[v[k]];
+  }
+}
+
+function computeEdt2d(binaryMask: Uint8Array, w: number, h: number, targetInside: boolean): Float32Array {
+  const INF = 1e12;
+  const grid = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const isSet = binaryMask[i] > 127;
+    grid[i] = (targetInside ? isSet : !isSet) ? 0 : INF;
+  }
+  const maxDim = Math.max(w, h);
+  const f = new Float32Array(maxDim);
+  const d = new Float32Array(maxDim);
+  const v = new Int32Array(maxDim);
+  const z = new Float32Array(maxDim + 1);
+
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
+    edt1d(f, h, v, z, d);
+    for (let y = 0; y < h; y++) grid[y * w + x] = d[y];
+  }
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) f[x] = grid[row + x];
+    edt1d(f, w, v, z, d);
+    for (let x = 0; x < w; x++) grid[row + x] = Math.sqrt(d[x]);
+  }
+  return grid;
 }
 
 export default function Footer() {
@@ -204,7 +259,7 @@ export default function Footer() {
 
     const gl = canvas.getContext("webgl2", {
       alpha: true,
-      antialias: true,
+      antialias: false,
       premultipliedAlpha: false,
       powerPreference: "high-performance",
     });
@@ -231,22 +286,18 @@ export default function Footer() {
     };
 
     const bgTex = makeTex();
-    const maskTex = makeTex();
-    const heightTex = makeTex();
+    const sdfTex = makeTex();
 
     const uBackground = gl.getUniformLocation(prog, "uBackground");
-    const uMaskTex = gl.getUniformLocation(prog, "uMaskTex");
-    const uHeightTex = gl.getUniformLocation(prog, "uHeightTex");
+    const uSdfTex = gl.getUniformLocation(prog, "uSdfTex");
     const uResolution = gl.getUniformLocation(prog, "uResolution");
     const uTexel = gl.getUniformLocation(prog, "uTexel");
 
     let paint = createDockBackdrop();
     const crop = document.createElement("canvas");
     const cropCtx = crop.getContext("2d");
-    const sharpCanvas = document.createElement("canvas");
-    const sharpCtx = sharpCanvas.getContext("2d");
-    const heightCanvas = document.createElement("canvas");
-    const heightCtx = heightCanvas.getContext("2d");
+    const maskCanvas = document.createElement("canvas");
+    const maskCtx = maskCanvas.getContext("2d");
 
     let lastGlyphKey = "";
     let rafId = 0;
@@ -263,7 +314,7 @@ export default function Footer() {
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      if (!cropCtx || !sharpCtx || !heightCtx) return;
+      if (!cropCtx || !maskCtx) return;
 
       const wr = wrap.getBoundingClientRect();
       if (wr.width < 4 || wr.height < 4 || wr.bottom < 0 || wr.top > window.innerHeight) return;
@@ -287,46 +338,52 @@ export default function Footer() {
       cropCtx.fillRect(0, 0, w, h);
       cropCtx.drawImage(backdrop, -wr.left * dpr, -wr.top * dpr);
 
-      const glyphKey = `${w}x${h}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
+      // Build exact Euclidean SDF texture of R, G, B at 1x CSS px resolution when layout changes
+      const w1 = Math.max(1, Math.round(wr.width));
+      const h1 = Math.max(1, Math.round(wr.height));
+      const glyphKey = `${w1}x${h1}:${rSpanRef.current?.getBoundingClientRect().left.toFixed(1)}`;
       if (glyphKey !== lastGlyphKey) {
         lastGlyphKey = glyphKey;
-        sharpCanvas.width = w;
-        sharpCanvas.height = h;
-        heightCanvas.width = w;
-        heightCanvas.height = h;
-
-        sharpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        sharpCtx.clearRect(0, 0, wr.width, wr.height);
-        sharpCtx.textAlign = "center";
-        sharpCtx.textBaseline = "middle";
-        sharpCtx.fillStyle = "#ffffff";
+        maskCanvas.width = w1;
+        maskCanvas.height = h1;
+        maskCtx.clearRect(0, 0, w1, h1);
+        maskCtx.textAlign = "center";
+        maskCtx.textBaseline = "middle";
+        maskCtx.fillStyle = "#ffffff";
 
         for (const item of letters) {
           const el = item.ref.current;
           if (!el) continue;
           const sr = el.getBoundingClientRect();
           const style = getComputedStyle(el);
-          sharpCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          sharpCtx.fillText(
+          maskCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          maskCtx.fillText(
             item.char,
             sr.left - wr.left + sr.width * 0.5,
             sr.top - wr.top + sr.height * 0.52
           );
         }
 
-        heightCtx.setTransform(1, 0, 0, 1, 0, 0);
-        heightCtx.clearRect(0, 0, w, h);
-        heightCtx.filter = `blur(${Math.max(8, Math.round(12 * dpr))}px)`;
-        heightCtx.drawImage(sharpCanvas, 0, 0);
-        heightCtx.filter = "none";
+        const imgData = maskCtx.getImageData(0, 0, w1, h1).data;
+        const bin = new Uint8Array(w1 * h1);
+        for (let i = 0; i < w1 * h1; i++) bin[i] = imgData[i * 4 + 3];
+
+        const distOut = computeEdt2d(bin, w1, h1, true);
+        const distIn = computeEdt2d(bin, w1, h1, false);
+        const sdfBytes = new Uint8Array(w1 * h1 * 4);
+        for (let i = 0; i < w1 * h1; i++) {
+          const sd = distOut[i] - distIn[i]; // negative inside glyph
+          const enc = Math.max(0, Math.min(255, Math.round(((sd + 24.0) / 48.0) * 255)));
+          const idx = i * 4;
+          sdfBytes[idx] = enc;
+          sdfBytes[idx + 1] = enc;
+          sdfBytes[idx + 2] = enc;
+          sdfBytes[idx + 3] = 255;
+        }
 
         gl.activeTexture(gl.TEXTURE1);
-        gl.bindTexture(gl.TEXTURE_2D, maskTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sharpCanvas);
-
-        gl.activeTexture(gl.TEXTURE2);
-        gl.bindTexture(gl.TEXTURE_2D, heightTex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, heightCanvas);
+        gl.bindTexture(gl.TEXTURE_2D, sdfTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w1, h1, 0, gl.RGBA, gl.UNSIGNED_BYTE, sdfBytes);
       }
 
       gl.activeTexture(gl.TEXTURE0);
@@ -347,8 +404,7 @@ export default function Footer() {
 
       gl.useProgram(prog);
       gl.uniform1i(uBackground, 0);
-      gl.uniform1i(uMaskTex, 1);
-      gl.uniform1i(uHeightTex, 2);
+      gl.uniform1i(uSdfTex, 1);
       gl.uniform2f(uResolution, w, h);
       gl.uniform2f(uTexel, 1 / Math.max(1, w), 1 / Math.max(1, h));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -363,8 +419,7 @@ export default function Footer() {
     return () => {
       cancelAnimationFrame(rafId);
       gl.deleteTexture(bgTex);
-      gl.deleteTexture(maskTex);
-      gl.deleteTexture(heightTex);
+      gl.deleteTexture(sdfTex);
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
