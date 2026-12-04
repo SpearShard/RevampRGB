@@ -2,13 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Space_Grotesk } from "next/font/google";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
-const displaySans = Plus_Jakarta_Sans({
+const displaySans = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["700", "800"],
+  weight: ["700"],
 });
 
 const GLYPH_VERT = `#version 300 es
@@ -53,9 +53,9 @@ float ign(vec2 p) {
 
 vec3 glassSample(vec2 uv, vec2 dispPx) {
   vec2 disp = dispPx * uTexel;
-  vec2 dR = disp * 1.055;
+  vec2 dR = disp * 1.12;
   vec2 dG = disp;
-  vec2 dB = disp * 0.945;
+  vec2 dB = disp * 0.88;
 
   float rot = ign(gl_FragCoord.xy) * 6.2831853;
   vec3 acc = vec3(0.0);
@@ -63,7 +63,7 @@ vec3 glassSample(vec2 uv, vec2 dispPx) {
     float fi = float(i) + 0.5;
     float rr = sqrt(fi / 8.0);
     float a = fi * 2.39996323 + rot;
-    vec2 o = vec2(cos(a), sin(a)) * rr * 1.2 * uTexel;
+    vec2 o = vec2(cos(a), sin(a)) * rr * 0.9 * uTexel;
     acc += vec3(bg(uv + dR + o).r, bg(uv + dG + o).g, bg(uv + dB + o).b);
   }
   return acc / 8.0;
@@ -73,7 +73,7 @@ void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
 
   float d = sampleSd(uv);
-  float mask = smoothstep(0.9, -0.9, d);
+  float mask = smoothstep(0.85, -0.85, d);
   if (mask <= 0.005) {
     discard;
   }
@@ -85,14 +85,14 @@ void main() {
     discard;
   }
 
-  // Smooth squircle convex bezel
+  // Deep curved squircle bezel for strong, clear lens refraction
   float depth = max(-d, 0.0);
-  float bezel = 22.0;
+  float bezel = 34.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
   float fall = max(1.0 - u4, 1e-4);
-  float slope = min(u * u * u * pow(fall, -0.75), 5.0);
+  float slope = min(u * u * u * pow(fall, -0.75), 5.5);
 
   vec2 e = uTexel * 2.0;
   vec2 gRaw = vec2(
@@ -102,31 +102,31 @@ void main() {
   vec2 g = normalize(gRaw + vec2(1e-5));
   vec3 n = normalize(vec3(g * slope, 1.0));
 
-  // Snell refraction
-  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
+  // Strong Snell refraction + chromatic dispersion
+  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.52);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 48.0;
+  vec2 dispPx = lateral * 96.0;
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Pure clear Apple Liquid Glass (no color tint)
+  // Boost clarity & crisp neutral glass luminance
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(lum), col, 1.28);
-  col = mix(col, vec3(1.0), 0.045);
+  col = mix(vec3(lum), col, 1.38);
+  col = mix(col * 1.18, vec3(0.92, 0.96, 1.0), 0.10);
 
-  // Fresnel rim
-  float fres = pow(1.0 - n.z, 3.0) * 0.24;
-  vec3 rimHighlight = vec3(0.94, 0.97, 1.0);
+  // Bright Fresnel rim
+  float fres = pow(1.0 - n.z, 2.6) * 0.34;
+  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
-  // Smooth specular edge light (key + fill)
+  // Crisp Apple Liquid Glass key & fill specular catchlights
   float lightAngle = 2.3561945; // 135 deg
   vec2 L = vec2(cos(lightAngle), -sin(lightAngle));
-  float key = pow(max(dot(g, L), 0.0), 1.5);
-  float fill = pow(max(dot(g, -L), 0.0), 1.5) * 0.55;
-  float edgeLine = exp(-depth / 1.6);
+  float key = pow(max(dot(g, L), 0.0), 1.45);
+  float fill = pow(max(dot(g, -L), 0.0), 1.55) * 0.6;
+  float edgeLine = exp(-depth / 1.5);
   float edgeGlow = exp(-depth / max(bezel * 0.45, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
-  float spec = (key + fill) * (edgeLine + 0.28 * edgeGlow) * 0.92;
+  float spec = (key + fill) * (edgeLine + 0.32 * edgeGlow) * 1.15;
   col += rimHighlight * spec;
 
   fragColor = vec4(col, mask);
@@ -368,20 +368,15 @@ export default function Footer() {
         maskCtx.textAlign = "center";
         maskCtx.textBaseline = "middle";
         maskCtx.fillStyle = "#ffffff";
-        maskCtx.strokeStyle = "#ffffff";
-        maskCtx.lineJoin = "round";
-        maskCtx.lineCap = "round";
-        maskCtx.lineWidth = Math.max(2, wr.width * 0.008);
 
         for (const item of letters) {
           const el = item.ref.current;
           if (!el) continue;
           const sr = el.getBoundingClientRect();
           const style = getComputedStyle(el);
-          maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
+          maskCtx.font = `700 ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
-          maskCtx.strokeText(item.char, cx, cy);
           maskCtx.fillText(item.char, cx, cy);
         }
 
@@ -494,7 +489,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[48vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[46vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -502,7 +497,7 @@ export default function Footer() {
             />
             <div className="relative z-10">
               <h2
-                className={`${displaySans.className} flex select-none justify-center text-center text-[52vw] font-extrabold uppercase leading-[0.84] tracking-[-0.07em]`}
+                className={`${displaySans.className} flex select-none justify-center text-center text-[48vw] font-bold uppercase leading-[0.84] tracking-[-0.04em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
