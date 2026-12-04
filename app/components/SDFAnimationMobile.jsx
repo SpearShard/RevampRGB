@@ -1044,8 +1044,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 1.12 : 0.82;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const logoChunkCount = Math.min(chunks.length, Math.max(5, Math.ceil(chunks.length * 0.42)));
-                const formsLogo = chunk.index < logoChunkCount;
+                const formsLogo = true;
 
                 chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
