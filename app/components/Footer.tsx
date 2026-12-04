@@ -7,7 +7,8 @@ import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
 const displaySans = localFont({
-  src: "../fonts/Baunk.ttf",
+  src: "../fonts/Thunder-VF.woff2",
+  weight: "100 900",
   display: "swap",
 });
 
@@ -53,9 +54,9 @@ float ign(vec2 p) {
 
 vec3 glassSample(vec2 uv, vec2 dispPx) {
   vec2 disp = dispPx * uTexel;
-  vec2 dR = disp * 1.12;
+  vec2 dR = disp * 1.10;
   vec2 dG = disp;
-  vec2 dB = disp * 0.88;
+  vec2 dB = disp * 0.90;
 
   float rot = ign(gl_FragCoord.xy) * 6.2831853;
   vec3 acc = vec3(0.0);
@@ -63,7 +64,7 @@ vec3 glassSample(vec2 uv, vec2 dispPx) {
     float fi = float(i) + 0.5;
     float rr = sqrt(fi / 8.0);
     float a = fi * 2.39996323 + rot;
-    vec2 o = vec2(cos(a), sin(a)) * rr * 0.9 * uTexel;
+    vec2 o = vec2(cos(a), sin(a)) * rr * 0.55 * uTexel;
     acc += vec3(bg(uv + dR + o).r, bg(uv + dG + o).g, bg(uv + dB + o).b);
   }
   return acc / 8.0;
@@ -85,9 +86,9 @@ void main() {
     discard;
   }
 
-  // Deep curved squircle bezel for strong, clear lens refraction
+  // Curved squircle bezel for crystal-clear lens refraction
   float depth = max(-d, 0.0);
-  float bezel = 34.0;
+  float bezel = 28.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
@@ -102,31 +103,31 @@ void main() {
   vec2 g = normalize(gRaw + vec2(1e-5));
   vec3 n = normalize(vec3(g * slope, 1.0));
 
-  // Strong Snell refraction + chromatic dispersion
+  // Snell refraction + chromatic dispersion
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.52);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 96.0;
+  vec2 dispPx = lateral * 85.0;
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Boost clarity & crisp neutral glass luminance
+  // Ultra-clear neutral glass (minimal milkiness so backdrop refracts cleanly)
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(lum), col, 1.38);
-  col = mix(col * 1.18, vec3(0.92, 0.96, 1.0), 0.10);
+  col = mix(vec3(lum), col, 1.35);
+  col = mix(col * 1.12, vec3(0.96, 0.98, 1.0), 0.03);
 
-  // Bright Fresnel rim
-  float fres = pow(1.0 - n.z, 2.6) * 0.34;
+  // Crisp Fresnel rim
+  float fres = pow(1.0 - n.z, 2.8) * 0.28;
   vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
-  // Crisp Apple Liquid Glass key & fill specular catchlights
+  // Sharp Apple Liquid Glass key & fill specular catchlights
   float lightAngle = 2.3561945; // 135 deg
   vec2 L = vec2(cos(lightAngle), -sin(lightAngle));
   float key = pow(max(dot(g, L), 0.0), 1.45);
   float fill = pow(max(dot(g, -L), 0.0), 1.55) * 0.6;
-  float edgeLine = exp(-depth / 1.5);
-  float edgeGlow = exp(-depth / max(bezel * 0.45, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
-  float spec = (key + fill) * (edgeLine + 0.32 * edgeGlow) * 1.15;
+  float edgeLine = exp(-depth / 1.4);
+  float edgeGlow = exp(-depth / max(bezel * 0.42, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
+  float spec = (key + fill) * (edgeLine + 0.26 * edgeGlow) * 1.08;
   col += rimHighlight * spec;
 
   fragColor = vec4(col, mask);
@@ -374,7 +375,7 @@ export default function Footer() {
           if (!el) continue;
           const sr = el.getBoundingClientRect();
           const style = getComputedStyle(el);
-          maskCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
           maskCtx.fillText(item.char, cx, cy);
@@ -489,7 +490,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[52vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -497,7 +498,7 @@ export default function Footer() {
             />
             <div className="relative z-10">
               <h2
-                className={`${displaySans.className} flex select-none justify-center text-center text-[36vw] uppercase leading-[0.9] tracking-[-0.04em]`}
+                className={`${displaySans.className} flex select-none justify-center text-center text-[58vw] font-extrabold uppercase leading-[0.86] tracking-[0.01em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
