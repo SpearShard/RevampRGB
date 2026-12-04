@@ -42,12 +42,23 @@ vec4 sampleMasked(vec2 uv, float blurPx) {
   return acc / 8.0;
 }
 
+float sampleHeightSmooth(vec2 uv) {
+  vec2 s = uTexel * 4.5;
+  return (
+    texture(uHeightTex, uv).a * 0.4 +
+    texture(uHeightTex, uv + vec2(s.x, 0.0)).a * 0.15 +
+    texture(uHeightTex, uv - vec2(s.x, 0.0)).a * 0.15 +
+    texture(uHeightTex, uv + vec2(0.0, s.y)).a * 0.15 +
+    texture(uHeightTex, uv - vec2(0.0, s.y)).a * 0.15
+  );
+}
+
 void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
 
-  // Progressive blur + fade toward the bottom so only the top part stands out
-  float bottomFade = 1.0 - smoothstep(0.28, 0.94, uv.y);
-  float bottomBlurPx = smoothstep(0.25, 0.95, uv.y) * 18.0;
+  // Only the lower 1/5 fades and blurs out so the letters stay crisp and readable
+  float bottomFade = 1.0 - smoothstep(0.78, 0.98, uv.y);
+  float bottomBlurPx = smoothstep(0.78, 0.98, uv.y) * 10.0;
 
   vec4 m = sampleMasked(uv, bottomBlurPx);
   float mask = clamp(m.a, 0.0, 1.0) * bottomFade;
@@ -55,31 +66,23 @@ void main() {
     discard;
   }
 
-  vec3 tintSum = m.rgb;
-  float tintMax = max(max(tintSum.r, tintSum.g), max(tintSum.b, 0.001));
-  vec3 idNorm = tintSum / tintMax;
-  vec3 letterTint =
-    idNorm.r * vec3(1.0, 0.16, 0.24) +
-    idNorm.g * vec3(0.14, 0.96, 0.42) +
-    idNorm.b * vec3(0.14, 0.48, 1.0);
-
-  // Heightmap gradient gives true 3D curved bevel normals along every stroke of R, G, B
-  vec2 stepPx = uTexel * 3.0;
-  float hC = texture(uHeightTex, uv).a;
-  float hL = texture(uHeightTex, uv - vec2(stepPx.x, 0.0)).a;
-  float hR = texture(uHeightTex, uv + vec2(stepPx.x, 0.0)).a;
-  float hD = texture(uHeightTex, uv - vec2(0.0, stepPx.y)).a;
-  float hU = texture(uHeightTex, uv + vec2(0.0, stepPx.y)).a;
+  // Smooth, polished curved bevel normals
+  vec2 stepPx = uTexel * 5.0;
+  float hC = sampleHeightSmooth(uv);
+  float hL = sampleHeightSmooth(uv - vec2(stepPx.x, 0.0));
+  float hR = sampleHeightSmooth(uv + vec2(stepPx.x, 0.0));
+  float hD = sampleHeightSmooth(uv - vec2(0.0, stepPx.y));
+  float hU = sampleHeightSmooth(uv + vec2(0.0, stepPx.y));
 
   vec2 grad = vec2(hR - hL, hD - hU);
   float gLen = length(grad);
   vec2 g = gLen > 1e-4 ? grad / gLen : vec2(0.0);
-  float rim = clamp(1.0 - smoothstep(0.45, 0.92, hC), 0.0, 1.0);
-  float bevelSlope = rim * smoothstep(0.0, 0.07, gLen);
+  float rim = clamp(1.0 - smoothstep(0.42, 0.88, hC), 0.0, 1.0);
+  float bevelSlope = rim * smoothstep(0.0, 0.14, gLen);
 
-  vec3 n = normalize(vec3(-g * bevelSlope * 1.6, 1.0));
-  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.5);
-  vec2 disp = (rd.xy / max(-rd.z, 0.05)) * 0.085;
+  vec3 n = normalize(vec3(-g * bevelSlope * 0.62, 1.0));
+  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.48);
+  vec2 disp = (rd.xy / max(-rd.z, 0.1)) * 0.035;
 
   // Chromatic dispersion sampling of the live backdrop behind the footer
   vec4 bgG = texture(uBackground, clamp(uv + disp, 0.002, 0.998));
@@ -89,26 +92,24 @@ void main() {
     texture(uBackground, clamp(uv + disp * 0.85, 0.002, 0.998)).b
   );
   float bgLum = dot(bgCol, vec3(0.2126, 0.7152, 0.0722));
-  bgCol = mix(vec3(bgLum), bgCol, 1.35);
+  bgCol = mix(vec3(bgLum), bgCol, 1.25);
 
-  // Clear Apple Liquid Glass with only a very faint RGB tint
-  vec3 glassBody = mix(bgCol * 1.12, letterTint, 0.14);
-  glassBody += letterTint * (0.035 + 0.06 * rim);
+  // Pure clear Apple Liquid Glass (no color tint)
+  vec3 clearGlass = mix(bgCol, vec3(0.92, 0.95, 1.0), 0.05);
 
-  // Crisp Fresnel + Apple Liquid Glass key & fill specular catchlights
-  float fres = pow(1.0 - max(n.z, 0.0), 2.5);
+  // Smooth Fresnel sheen + crisp white specular edge catchlights
+  float fres = pow(1.0 - max(n.z, 0.0), 2.2);
   vec2 L = normalize(vec2(-0.65, 0.76));
-  float key = pow(max(dot(-g, L), 0.0), 1.5);
-  float fill = pow(max(dot(-g, -L), 0.0), 1.7) * 0.55;
-  float edgeLine = smoothstep(0.55, 0.96, rim);
-  float edgeGlow = smoothstep(0.25, 0.85, rim) * 0.28;
-  float spec = (key + fill) * (edgeLine + edgeGlow) * 1.05;
+  float key = pow(max(dot(-g, L), 0.0), 1.6);
+  float fill = pow(max(dot(-g, -L), 0.0), 1.8) * 0.45;
+  float edgeLine = smoothstep(0.62, 0.96, rim);
+  float spec = (key + fill) * edgeLine * 0.95;
 
-  vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), letterTint, 0.18);
-  vec3 col = mix(glassBody, rimHighlight, clamp(fres * 0.72, 0.0, 1.0));
+  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
+  vec3 col = mix(clearGlass, rimHighlight, clamp(fres * 0.58, 0.0, 1.0));
   col += rimHighlight * spec;
 
-  float alpha = clamp(0.28 + bgLum * 0.55 + fres * 0.55 + spec * 0.75, 0.0, 0.96) * mask;
+  float alpha = clamp(0.16 + bgLum * 0.65 + fres * 0.52 + spec * 0.78, 0.0, 0.95) * mask;
   fragColor = vec4(col, alpha);
 }`;
 
@@ -254,11 +255,10 @@ export default function Footer() {
     const letters: Array<{
       char: string;
       ref: React.RefObject<HTMLSpanElement | null>;
-      fill: string;
     }> = [
-      { char: "R", ref: rSpanRef, fill: "#ff0000" },
-      { char: "G", ref: gSpanRef, fill: "#00ff00" },
-      { char: "B", ref: bSpanRef, fill: "#0000ff" },
+      { char: "R", ref: rSpanRef },
+      { char: "G", ref: gSpanRef },
+      { char: "B", ref: bSpanRef },
     ];
 
     const tick = () => {
@@ -299,6 +299,7 @@ export default function Footer() {
         sharpCtx.clearRect(0, 0, wr.width, wr.height);
         sharpCtx.textAlign = "center";
         sharpCtx.textBaseline = "middle";
+        sharpCtx.fillStyle = "#ffffff";
 
         for (const item of letters) {
           const el = item.ref.current;
@@ -306,7 +307,6 @@ export default function Footer() {
           const sr = el.getBoundingClientRect();
           const style = getComputedStyle(el);
           sharpCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-          sharpCtx.fillStyle = item.fill;
           sharpCtx.fillText(
             item.char,
             sr.left - wr.left + sr.width * 0.5,
@@ -316,7 +316,7 @@ export default function Footer() {
 
         heightCtx.setTransform(1, 0, 0, 1, 0, 0);
         heightCtx.clearRect(0, 0, w, h);
-        heightCtx.filter = `blur(${Math.max(6, Math.round(9 * dpr))}px)`;
+        heightCtx.filter = `blur(${Math.max(8, Math.round(12 * dpr))}px)`;
         heightCtx.drawImage(sharpCanvas, 0, 0);
         heightCtx.filter = "none";
 
@@ -417,26 +417,26 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[34vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[48vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10 translate-y-[4%]">
-              <h2 className="flex select-none justify-center text-center text-[50vw] font-[600] uppercase leading-[0.82] tracking-[-0.08em]">
-                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
+            <div className="relative z-10">
+              <h2 className="flex select-none justify-center text-center text-[54vw] font-[600] uppercase leading-[0.84] tracking-[-0.08em]">
+                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   R
                 </span>
-                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-[#1ff261]/25"}>
+                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   G
                 </span>
-                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-[#0056e6]/25"}>
+                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
                   B
                 </span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-20 w-full bg-gradient-to-t from-[#050505] via-[#050505]/70 to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[20%] w-full bg-gradient-to-t from-[#050505] to-transparent" />
           </div>
         </footer>
       )}
