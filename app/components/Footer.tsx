@@ -6,9 +6,8 @@ import localFont from "next/font/local";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
-const displaySans = localFont({
-  src: "../fonts/Thunder-VF.woff2",
-  weight: "100 900",
+const displayScript = localFont({
+  src: "../fonts/Rockybilly.ttf",
   display: "swap",
 });
 
@@ -89,7 +88,7 @@ void main() {
 
   // Curved squircle bezel for crystal-clear lens refraction
   float depth = max(-d, 0.0);
-  float bezel = 26.0;
+  float bezel = 22.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
@@ -107,11 +106,11 @@ void main() {
   // Snell refraction + chromatic dispersion
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.52);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 80.0;
+  vec2 dispPx = lateral * 75.0;
 
   vec3 col = glassSample(uv, dispPx);
 
-  // Very light R / G / B tint on the first three letters, pure clear glass on DESIGN
+  // Very light R / G / B tint on the first three letters, pure clear glass on Design
   bool isR = uv.x < uSplitX.x;
   bool isG = !isR && uv.x < uSplitX.y;
   bool isB = !isR && !isG && uv.x < uSplitX.z;
@@ -345,7 +344,7 @@ export default function Footer() {
       { text: "R", ref: rSpanRef },
       { text: "G", ref: gSpanRef },
       { text: "B", ref: bSpanRef },
-      { text: "DESIGN", ref: designSpanRef },
+      { text: "Design", ref: designSpanRef },
     ];
 
     document.fonts?.ready?.then(() => {
@@ -388,6 +387,10 @@ export default function Footer() {
         maskCtx.textAlign = "center";
         maskCtx.textBaseline = "middle";
         maskCtx.fillStyle = "#ffffff";
+        maskCtx.strokeStyle = "#ffffff";
+        maskCtx.lineJoin = "round";
+        maskCtx.lineCap = "round";
+        maskCtx.lineWidth = Math.max(1.5, wr.width * 0.008);
 
         const rects: DOMRect[] = [];
         for (const item of spans) {
@@ -396,9 +399,10 @@ export default function Footer() {
           const sr = el.getBoundingClientRect();
           rects.push(sr);
           const style = getComputedStyle(el);
-          maskCtx.font = `800 ${style.fontSize} ${style.fontFamily}`;
+          maskCtx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
           const cx = sr.left - wr.left + sr.width * 0.5;
           const cy = sr.top - wr.top + sr.height * 0.52;
+          maskCtx.strokeText(item.text, cx, cy);
           maskCtx.fillText(item.text, cx, cy);
         }
 
@@ -518,15 +522,15 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[32vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10">
+            <div className="relative z-10 py-2">
               <h2
-                className={`${displaySans.className} flex select-none justify-center whitespace-nowrap text-center text-[38vw] font-extrabold uppercase leading-[0.86] tracking-[0.01em]`}
+                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[15vw] leading-[1.1] tracking-[0.02em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
