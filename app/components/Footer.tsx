@@ -58,16 +58,7 @@ vec3 glassSample(vec2 uv, vec2 dispPx) {
   vec2 dG = disp;
   vec2 dB = disp * 0.90;
 
-  float rot = ign(gl_FragCoord.xy) * 6.2831853;
-  vec3 acc = vec3(0.0);
-  for (int i = 0; i < 8; i++) {
-    float fi = float(i) + 0.5;
-    float rr = sqrt(fi / 8.0);
-    float a = fi * 2.39996323 + rot;
-    vec2 o = vec2(cos(a), sin(a)) * rr * 0.55 * uTexel;
-    acc += vec3(bg(uv + dR + o).r, bg(uv + dG + o).g, bg(uv + dB + o).b);
-  }
-  return acc / 8.0;
+  return vec3(bg(uv + dR).r, bg(uv + dG).g, bg(uv + dB).b);
 }
 
 void main() {
@@ -121,14 +112,14 @@ void main() {
       : isB
         ? vec3(0.20, 0.52, 1.0)
         : vec3(0.96, 0.98, 1.0);
-  float tintAmt = (isR || isG || isB) ? 0.09 : 0.03;
+  float tintAmt = (isR || isG || isB) ? 0.05 : 0.0;
 
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(lum), col, 1.35);
-  col = mix(col * 1.12, letterTint, tintAmt);
+  col = mix(col * 1.06, letterTint, tintAmt);
 
   // Crisp Fresnel rim
-  float fres = pow(1.0 - n.z, 2.8) * 0.28;
+  float fres = pow(1.0 - n.z, 3.2) * 0.20;
   vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), letterTint, (isR || isG || isB) ? 0.14 : 0.0);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
@@ -507,7 +498,7 @@ export default function Footer() {
       </footer>
 
       {!hideMobileFooter && (
-        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-28 text-white md:hidden">
+        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-36 text-white md:hidden">
           {/* Subtle Noise */}
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.025]"
@@ -522,7 +513,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[20vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -530,7 +521,7 @@ export default function Footer() {
             />
             <div className="relative z-10 py-2">
               <h2
-                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[14vw] uppercase leading-[0.95] tracking-[-0.02em]`}
+                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[28vw] uppercase leading-[0.92] tracking-[-0.02em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
                   R
