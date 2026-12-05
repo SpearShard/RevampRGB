@@ -29,54 +29,49 @@ export default function LiquidSurface({ radius }: { radius: number }) {
     const crop = document.createElement('canvas');
     const cropCtx = crop.getContext('2d');
     let rafId = 0;
+    let frame = 0;
+    let lastBackdrop: HTMLCanvasElement | null = null;
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
+      frame++;
       const r = canvas.getBoundingClientRect();
-      const layoutW = host.offsetWidth || r.width;
-      const layoutH = host.offsetHeight || r.height;
       // Skip all work while off screen.
       if (!cropCtx || r.width < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
       if (parseFloat(getComputedStyle(host).opacity || "1") < 0.02) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const backdrop = paint(r, dpr, [host]);
+      const dpr = 1;
+      if (!lastBackdrop || frame % 4 === 1) {
+        lastBackdrop = paint(r, dpr, [host]);
+      }
+      const backdrop = lastBackdrop;
       if (!backdrop) return;
 
-      const w = Math.round(layoutW * dpr);
-      const h = Math.round(layoutH * dpr);
+      const w = Math.round(r.width * dpr);
+      const h = Math.round(r.height * dpr);
       if (crop.width !== w || crop.height !== h) {
         crop.width = w;
         crop.height = h;
       }
       cropCtx.fillStyle = '#050505';
       cropCtx.fillRect(0, 0, w, h);
-      cropCtx.drawImage(
-        backdrop,
-        r.left * dpr,
-        r.top * dpr,
-        r.width * dpr,
-        r.height * dpr,
-        0,
-        0,
-        w,
-        h
-      );
+      cropCtx.drawImage(backdrop, -r.left * dpr, -r.top * dpr);
 
-      lg.resize(layoutW, layoutH, dpr);
+      lg.resize(r.width, r.height, dpr);
       try {
         lg.setBackground(crop);
       } catch (error) {
         console.warn('Glass backdrop upload failed:', error);
         paint = createDockBackdrop();
+        lastBackdrop = null;
         crop.width = 0;
         return;
       }
       lg.draw([
         {
-          x: layoutW / 2,
-          y: layoutH / 2,
-          width: layoutW,
-          height: layoutH,
+          x: r.width / 2,
+          y: r.height / 2,
+          width: r.width,
+          height: r.height,
           radius: radiusRef.current,
           bezel: 24,
           thickness: 46,

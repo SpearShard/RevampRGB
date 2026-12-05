@@ -17,7 +17,9 @@ import {
     Group,
     BufferGeometry,
     BufferAttribute,
-    Raycaster
+    Raycaster,
+    Points,
+    AdditiveBlending
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import gsap from 'gsap';
@@ -106,6 +108,9 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const scratchToChunk = useRef(new Vector3());
     const logoCameraRightRef = useRef(new Vector3(1, 0, 0));
     const logoCameraUpRef = useRef(new Vector3(0, 1, 0));
+    const contactNodesRef = useRef(null);
+    const contactNodeDataRef = useRef(null);
+    const contactLastNodeTabRef = useRef(-1);
 
     useEffect(() => {
         projectsRef.current = projects;
@@ -793,6 +798,148 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         chunksRef.current = createdChunks;
         chunkMeshesRef.current = chunkMeshes;
 
+        // Build gravitational fractal node cloud for mobile /contact logos (Email, Instagram, YouTube)
+        const NODE_COUNT = 420;
+        const sampleSeg = (ax, ay, bx, by, t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
+        const sampleRoundRect = (hw, hh, r, t) => {
+            const p = ((t % 1) + 1) % 1;
+            const seg = Math.floor(p * 8);
+            const u = (p * 8) - seg;
+            const sx = hw - r, sy = hh - r;
+            if (seg === 0) return sampleSeg(-sx, hh, sx, hh, u);
+            if (seg === 1) { const a = Math.PI * 0.5 - u * Math.PI * 0.5; return [sx + Math.cos(a) * r, sy + Math.sin(a) * r]; }
+            if (seg === 2) return sampleSeg(hw, sy, hw, -sy, u);
+            if (seg === 3) { const a = -u * Math.PI * 0.5; return [sx + Math.cos(a) * r, -sy + Math.sin(a) * r]; }
+            if (seg === 4) return sampleSeg(sx, -hh, -sx, -hh, u);
+            if (seg === 5) { const a = -Math.PI * 0.5 - u * Math.PI * 0.5; return [-sx + Math.cos(a) * r, -sy + Math.sin(a) * r]; }
+            if (seg === 6) return sampleSeg(-hw, -sy, -hw, sy, u);
+            const a = Math.PI - u * Math.PI * 0.5;
+            return [-sx + Math.cos(a) * r, sy + Math.sin(a) * r];
+        };
+        const targets0 = new Float32Array(NODE_COUNT * 3); // Email
+        const targets1 = new Float32Array(NODE_COUNT * 3); // Instagram
+        const targets2 = new Float32Array(NODE_COUNT * 3); // YouTube
+        const curPos = new Float32Array(NODE_COUNT * 3);
+        const vel = new Float32Array(NODE_COUNT * 3);
+        const nodeColors = new Float32Array(NODE_COUNT * 3);
+        const nodeSeeds = new Float32Array(NODE_COUNT);
+
+        for (let n = 0; n < NODE_COUNT; n++) {
+            const t = n / NODE_COUNT;
+            const zJitter = ((n * 17) % 19 - 9) * 0.0055;
+            const col = RGB_ACCENTS[n % 3].vec;
+            nodeColors[n * 3] = col.x;
+            nodeColors[n * 3 + 1] = col.y;
+            nodeColors[n * 3 + 2] = col.z;
+            nodeSeeds[n] = ((n * 73) % 100) / 100;
+
+            // 0: Email (outer rounded envelope + V flap)
+            let p0;
+            if (t < 0.62) {
+                p0 = sampleRoundRect(0.32, 0.22, 0.05, t / 0.62);
+            } else if (t < 0.81) {
+                p0 = sampleSeg(-0.27, 0.16, 0.0, -0.02, (t - 0.62) / 0.19);
+            } else {
+                p0 = sampleSeg(0.0, -0.02, 0.27, 0.16, (t - 0.81) / 0.19);
+            }
+            targets0[n * 3] = p0[0];
+            targets0[n * 3 + 1] = p0[1];
+            targets0[n * 3 + 2] = zJitter;
+
+            // 1: Instagram (rounded frame + center lens circle + top-right dot)
+            let p1;
+            if (t < 0.56) {
+                p1 = sampleRoundRect(0.26, 0.26, 0.075, t / 0.56);
+            } else if (t < 0.92) {
+                const a = ((t - 0.56) / 0.36) * Math.PI * 2;
+                p1 = [Math.cos(a) * 0.115, Math.sin(a) * 0.115];
+            } else {
+                const a = ((t - 0.92) / 0.08) * Math.PI * 2;
+                p1 = [0.165 + Math.cos(a) * 0.024, 0.165 + Math.sin(a) * 0.024];
+            }
+            targets1[n * 3] = p1[0];
+            targets1[n * 3 + 1] = p1[1];
+            targets1[n * 3 + 2] = zJitter;
+
+            // 2: YouTube (wide rounded frame + center play triangle)
+            let p2;
+            if (t < 0.64) {
+                p2 = sampleRoundRect(0.34, 0.23, 0.065, t / 0.64);
+            } else {
+                const u = (t - 0.64) / 0.36;
+                if (u < 0.333) p2 = sampleSeg(-0.075, 0.105, 0.115, 0.0, u / 0.333);
+                else if (u < 0.666) p2 = sampleSeg(0.115, 0.0, -0.075, -0.105, (u - 0.333) / 0.333);
+                else p2 = sampleSeg(-0.075, -0.105, -0.075, 0.105, (u - 0.666) / 0.334);
+            }
+            targets2[n * 3] = p2[0];
+            targets2[n * 3 + 1] = p2[1];
+            targets2[n * 3 + 2] = zJitter;
+
+            // Initial scattered orbit
+            const initA = t * Math.PI * 2;
+            curPos[n * 3] = Math.cos(initA) * 0.38;
+            curPos[n * 3 + 1] = Math.sin(initA) * 0.38;
+            curPos[n * 3 + 2] = zJitter;
+        }
+
+        const nodeGeom = new BufferGeometry();
+        nodeGeom.setAttribute('position', new BufferAttribute(curPos, 3));
+        nodeGeom.setAttribute('aColor', new BufferAttribute(nodeColors, 3));
+        nodeGeom.setAttribute('aSeed', new BufferAttribute(nodeSeeds, 1));
+
+        const nodeMat = new ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: AdditiveBlending,
+            uniforms: {
+                uOpacity: { value: 0.0 },
+                uTime: { value: 0.0 },
+                uAccent: { value: RGB_ACCENTS[0].vec.clone() },
+            },
+            vertexShader: /* glsl */`
+                attribute vec3 aColor;
+                attribute float aSeed;
+                varying vec3 vColor;
+                varying float vSeed;
+                uniform float uTime;
+                void main() {
+                    vColor = aColor;
+                    vSeed = aSeed;
+                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                    float pulse = 0.85 + 0.3 * sin(uTime * 3.0 + aSeed * 6.2831);
+                    gl_PointSize = (5.2 + aSeed * 3.2) * pulse;
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: /* glsl */`
+                varying vec3 vColor;
+                varying float vSeed;
+                uniform float uOpacity;
+                uniform vec3 uAccent;
+                void main() {
+                    vec2 uv = gl_PointCoord - vec2(0.5);
+                    float d = length(uv);
+                    if (d > 0.5) discard;
+                    float core = smoothstep(0.5, 0.06, d);
+                    vec3 col = mix(vColor, mix(vColor, uAccent, 0.45), 0.5) + vec3(0.28) * smoothstep(0.22, 0.0, d);
+                    gl_FragColor = vec4(col, core * uOpacity);
+                }
+            `,
+        });
+
+        const contactNodes = new Points(nodeGeom, nodeMat);
+        contactNodes.visible = false;
+        contactNodes.frustumCulled = false;
+        group.add(contactNodes);
+        contactNodesRef.current = contactNodes;
+        contactNodeDataRef.current = {
+            count: NODE_COUNT,
+            targets: [targets0, targets1, targets2],
+            curPos,
+            vel,
+            seeds: nodeSeeds,
+        };
+
         animateGroupToTarget(modeRef.current, true);
 
         gsap.from(group.scale, { duration: 1.8, x: 0.1, y: 0.1, z: 0.1, ease: 'power3.out' });
@@ -871,6 +1018,84 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
         const baseSplit = 0.28;
         const isMobileHome = modeRef.current === 'home' && isMobileViewportRef.current;
+        const isMobileContactFrame = modeRef.current === 'contact' && isMobileViewportRef.current;
+        let contactCamRight = null;
+        let contactCamUp = null;
+        let contactCamFwd = null;
+
+        if (isMobileContactFrame) {
+            const invQ = group.quaternion.clone().invert();
+            contactCamRight = logoCameraRightRef.current.clone().applyQuaternion(invQ).normalize();
+            contactCamUp = logoCameraUpRef.current.clone().applyQuaternion(invQ).normalize();
+            contactCamFwd = contactCamRight.clone().cross(contactCamUp).normalize();
+
+            const nodesMesh = contactNodesRef.current;
+            const nodeData = contactNodeDataRef.current;
+            if (nodesMesh && nodeData) {
+                nodesMesh.visible = true;
+                const elapsed = clockRef.current?.elapsedTime ?? 0;
+                const currentTab = contactIndexRef.current % 3;
+                const mat = nodesMesh.material;
+                mat.uniforms.uOpacity.value += (0.95 - mat.uniforms.uOpacity.value) * 0.12;
+                mat.uniforms.uTime.value = elapsed;
+                mat.uniforms.uAccent.value.lerp(RGB_ACCENTS[currentTab].vec, 0.1);
+
+                // Gravitational impulse when switching contact channel
+                if (contactLastNodeTabRef.current !== currentTab) {
+                    const prev = contactLastNodeTabRef.current;
+                    contactLastNodeTabRef.current = currentTab;
+                    if (prev !== -1) {
+                        for (let n = 0; n < nodeData.count; n++) {
+                            const i3 = n * 3;
+                            const px = nodeData.curPos[i3];
+                            const py = nodeData.curPos[i3 + 1];
+                            const len = Math.max(0.05, Math.hypot(px, py));
+                            // Swirl + radial burst before gravity pulls nodes into the next logo
+                            nodeData.vel[i3] += (-py / len) * 0.038 + (px / len) * 0.022;
+                            nodeData.vel[i3 + 1] += (px / len) * 0.038 + (py / len) * 0.022;
+                        }
+                    }
+                }
+
+                const tgt = nodeData.targets[currentTab];
+                const posAttr = nodesMesh.geometry.getAttribute('position');
+                for (let n = 0; n < nodeData.count; n++) {
+                    const i3 = n * 3;
+                    const seed = nodeData.seeds[n];
+                    const tx = tgt[i3];
+                    const ty = tgt[i3 + 1];
+                    const tz = tgt[i3 + 2];
+
+                    // Transform target from camera plane into group local space
+                    const wx = contactCamRight.x * tx + contactCamUp.x * ty + contactCamFwd.x * (tz + 0.12);
+                    const wy = contactCamRight.y * tx + contactCamUp.y * ty + contactCamFwd.y * (tz + 0.12);
+                    const wz = contactCamRight.z * tx + contactCamUp.z * ty + contactCamFwd.z * (tz + 0.12);
+
+                    const dx = wx - nodeData.curPos[i3];
+                    const dy = wy - nodeData.curPos[i3 + 1];
+                    const dz = wz - nodeData.curPos[i3 + 2];
+
+                    // Gravitational pull + subtle micro-orbit breath
+                    const pull = 0.095 + seed * 0.035;
+                    const swirl = 0.0014 * Math.sin(elapsed * 2.2 + seed * 12.0);
+                    nodeData.vel[i3] = (nodeData.vel[i3] + dx * pull - dy * swirl) * 0.74;
+                    nodeData.vel[i3 + 1] = (nodeData.vel[i3 + 1] + dy * pull + dx * swirl) * 0.74;
+                    nodeData.vel[i3 + 2] = (nodeData.vel[i3 + 2] + dz * pull) * 0.74;
+
+                    nodeData.curPos[i3] += nodeData.vel[i3];
+                    nodeData.curPos[i3 + 1] += nodeData.vel[i3 + 1];
+                    nodeData.curPos[i3 + 2] += nodeData.vel[i3 + 2];
+                }
+                posAttr.needsUpdate = true;
+            }
+        } else if (contactNodesRef.current) {
+            const nodesMesh = contactNodesRef.current;
+            nodesMesh.material.uniforms.uOpacity.value += (0.0 - nodesMesh.material.uniforms.uOpacity.value) * 0.18;
+            if (nodesMesh.material.uniforms.uOpacity.value < 0.01) {
+                nodesMesh.visible = false;
+            }
+            contactLastNodeTabRef.current = -1;
+        }
 
         if (isMobileHome) {
             homeScrollCurrentRef.current += (homeScrollTargetRef.current - homeScrollCurrentRef.current) * 0.1;
@@ -1045,24 +1270,31 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
-                const currentTab = contactIndexRef.current % 3;
+                // All fractal pieces revolve in 3 concentric RGB circles parallel to the camera
+                // around the central gravitational node logo.
+                chunk.material.uniforms.uContactLetterMode.value = 0.0;
+                const ringIdx = chunk.index % 3;
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[ringIdx].vec, 0.18);
 
-                chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
-                chunk.material.uniforms.uActiveLetter.value = currentTab;
-                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
-                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
-                chunk.material.uniforms.uTime.value = elapsed;
-
-                // Keep the fractal whole with all RGB colors; the shader cuts out the logo as non-color.
-                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
-                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.18);
-                const damping = 0.16;
-                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
-                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
-                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
-                chunk.mesh.rotation.set(0, 0, 0);
-                targetHover = 0.85;
-                formationScale = 1.0;
+                const inRingIndex = Math.floor(chunk.index / 3);
+                const perRingCount = Math.max(1, Math.ceil((chunks.length - ringIdx) / 3));
+                const speeds = [0.36, -0.25, 0.17];
+                const radii = [0.54, 0.74, 0.94];
+                const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7;
+                const radius = radii[ringIdx];
+                const cx = Math.cos(angle) * radius;
+                const cy = Math.sin(angle) * radius;
+                const cz = -0.16 - ringIdx * 0.06;
+                const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz;
+                const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz;
+                const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz;
+                const damping = 0.09;
+                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
+                chunk.mesh.rotation.set(0, 0, angle + Math.PI * 0.5);
+                targetHover = 0.92;
+                formationScale = 0.56;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
