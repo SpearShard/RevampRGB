@@ -10,6 +10,8 @@ import { createDockBackdrop } from '../utils/dock-backdrop';
  */
 export default function LiquidSurface({ radius }: { radius: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const radiusRef = useRef(radius);
+  radiusRef.current = radius;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,7 +65,7 @@ export default function LiquidSurface({ radius }: { radius: number }) {
           y: r.height / 2,
           width: r.width,
           height: r.height,
-          radius,
+          radius: radiusRef.current,
           bezel: 24,
           thickness: 46,
           dispersion: 0.045,
@@ -83,7 +85,7 @@ export default function LiquidSurface({ radius }: { radius: number }) {
       cancelAnimationFrame(rafId);
       lg.dispose();
     };
-  }, [radius]);
+  }, []);
 
   return (
     <canvas

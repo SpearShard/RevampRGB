@@ -44,8 +44,6 @@ export default function Navbar() {
 
   const desktopGlassCanvasRef = useRef<HTMLCanvasElement>(null);
   const desktopPointerNormXRef = useRef(0.5);
-  const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
-  const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const logoShellRef = useRef<HTMLElement>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
@@ -474,77 +472,84 @@ export default function Navbar() {
 
 
 
-      {/* Mobile Top-Right Expanding Hamburger Menu */}
-      <div ref={mobileMenuRef} className="fixed top-2.5 right-4 z-50 select-none sm:hidden">
-
-        <button
-          ref={mobileMenuBtnRef}
-          type="button"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-          aria-expanded={mobileMenuOpen}
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative isolate ml-auto flex h-10 w-10 items-center justify-center overflow-hidden rounded-[13px] transition-[opacity,transform,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 ${
-            mobileMenuOpen ? 'pointer-events-none opacity-0 scale-[0.82] rotate-[-12deg]' : 'opacity-100 scale-100 rotate-0'
-          }`}
-        >
-          {!isDesktop && <LiquidSurface radius={13} />}
-          <span className="flex flex-col items-end gap-[5px]">
-            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-            <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
-            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-          </span>
-        </button>
-
+      {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
+      <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
         <div
-          ref={mobileMenuPanelRef}
-          className={`relative isolate origin-top-right overflow-hidden rounded-[20px] transition-[opacity,transform,clip-path,filter,border-radius] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,opacity,clip-path] ${
+          className={`relative isolate ml-auto overflow-hidden transition-[width,height,border-radius,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
             mobileMenuOpen
-              ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100 blur-0 [clip-path:inset(0_0_0_0_round_20px)]'
-              : 'pointer-events-none -mt-10 w-[212px] scale-[0.94] opacity-0 blur-[5px] [clip-path:inset(0_0_92%_0_round_20px)]'
+              ? 'h-[248px] w-[216px] rounded-[22px]'
+              : 'h-10 w-10 rounded-[13px] active:scale-95'
           }`}
         >
-          {!isDesktop && mobileMenuOpen && <LiquidSurface radius={20} />}
-          <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
-            <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
-              Menu
-            </span>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close navigation menu"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition-colors active:bg-white/15"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
+          {!isDesktop && <LiquidSurface radius={mobileMenuOpen ? 22 : 13} />}
 
-          <nav className="flex flex-col gap-0.5 p-2">
-            {LINKS.map((link) => {
-              const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(link.href);
-                  }}
-                  className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-all duration-200 no-underline ${
-                    isActive
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-white/65 active:bg-white/[0.07] hover:bg-white/[0.05] hover:text-white'
-                  }`}
-                >
-                  <span className="text-xs font-medium uppercase tracking-[0.14em]">
-                    {link.label}
-                  </span>
-                  <span className="font-mono text-[10px] text-white/30">{link.code}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          {/* 3-line Hamburger Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-expanded={mobileMenuOpen}
+            aria-label="Open navigation menu"
+            className={`absolute inset-0 z-20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out ${
+              mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'opacity-100 scale-100 rotate-0'
+            }`}
+          >
+            <span className="flex flex-col items-end gap-[5px]">
+              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+              <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
+              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+            </span>
+          </button>
+
+          {/* Expanded Menu Content */}
+          <div
+            className={`relative z-10 w-[216px] transition-[opacity,transform] ${
+              mobileMenuOpen
+                ? 'pointer-events-auto opacity-100 translate-y-0 duration-300 delay-100 ease-out'
+                : 'pointer-events-none opacity-0 -translate-y-1.5 duration-150 ease-in'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
+              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+                Menu
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/75 transition-colors active:bg-white/20"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <nav className="flex flex-col gap-0.5 p-2">
+              {LINKS.map((link) => {
+                const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
+                return (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTo(link.href);
+                    }}
+                    className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-colors duration-200 no-underline ${
+                      isActive
+                        ? 'bg-white/[0.12] text-white'
+                        : 'text-white/70 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
+                    }`}
+                  >
+                    <span className="text-xs font-medium uppercase tracking-[0.14em]">
+                      {link.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-white/35">{link.code}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
       </div>
 
