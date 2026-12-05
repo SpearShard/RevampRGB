@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import localFont from "next/font/local";
-import { Red_Hat_Display } from "next/font/google";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
@@ -12,11 +11,6 @@ const panchangFont = localFont({
   display: "swap",
 });
 
-const redHatDisplay = Red_Hat_Display({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  display: "swap",
-});
 
 const GLYPH_VERT = `#version 300 es
 void main() {
@@ -465,7 +459,7 @@ export default function Footer() {
   ]);
 
   useLiquidGlyphFooter({
-    active: isDesktop && !hideDesktopFooter,
+    active: false,
     wrapRef: desktopWrapRef,
     canvasRef: desktopCanvasRef,
     spanConfigs: desktopSpansRef.current,
@@ -551,34 +545,18 @@ export default function Footer() {
         />
 
         <div className="relative z-10">
-          <div ref={desktopWrapRef} className="relative overflow-hidden">
-            <canvas
-              ref={desktopCanvasRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 h-full w-full"
-            />
-            <div className="relative z-10 translate-y-[12%]">
+          <div className="relative overflow-hidden">
+            <div className="translate-y-[14%]">
               <h2
-                className={`${redHatDisplay.className} flex select-none items-baseline justify-center whitespace-nowrap text-center text-[6rem] font-extrabold uppercase leading-[0.82] tracking-[-0.06em] md:text-[10.5rem] lg:text-[14rem] xl:text-[17.5rem]`}
+                className={`${panchangFont.className} flex select-none items-baseline justify-center whitespace-nowrap text-center text-[4rem] uppercase leading-[0.85] tracking-[-0.05em] text-white sm:text-[5.5rem] md:text-[7.5rem] lg:text-[10rem] xl:text-[12.5rem]`}
               >
-                <span ref={rDeskRef} className={desktopGlassReady ? "text-transparent" : "text-[#ff2433]/25"}>
-                  R
-                </span>
-                <span ref={gDeskRef} className={desktopGlassReady ? "text-transparent" : "text-[#1ff261]/25"}>
-                  G
-                </span>
-                <span ref={bDeskRef} className={desktopGlassReady ? "text-transparent" : "text-[#0056e6]/25"}>
-                  B
-                </span>
-                <span
-                  ref={designDeskRef}
-                  className={`ml-[0.14em] ${desktopGlassReady ? "text-transparent" : "text-white/25"}`}
-                >
-                  Design
-                </span>
+                <span className="transition-colors duration-500 hover:text-[#ff2433]">R</span>
+                <span className="transition-colors duration-500 hover:text-[#1ff261]">G</span>
+                <span className="transition-colors duration-500 hover:text-[#0056e6]">B</span>
+                <span className="ml-[0.12em]">Design</span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[180px] w-full bg-gradient-to-t from-[#050505] to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 h-[180px] w-full bg-gradient-to-t from-[#050505] to-transparent" />
           </div>
         </div>
       </footer>

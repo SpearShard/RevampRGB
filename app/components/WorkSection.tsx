@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import localFont from "next/font/local";
+
+const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
 import LiquidSurface from "./LiquidSurface";
 import { useRouter } from "next/navigation";
 import projectsData from "@/app/data/projects.json";
@@ -227,7 +230,7 @@ export default function WorksPage() {
     );
   }, [isDesktop]);
   return (
-    <main className="relative flex min-h-screen items-center overflow-hidden bg-transparent text-white">
+    <main className="relative flex min-h-screen items-center overflow-hidden bg-transparent pt-20 text-white md:pt-24">
       <section className="relative z-10 w-full px-6 md:px-10">
         {/* Hero */}
         <div className="mb-10">
@@ -235,7 +238,7 @@ export default function WorksPage() {
             Selected Works
           </p>
 
-          <h1 className="text-[4rem] font-[450] tracking-[-0.08em] text-white md:text-[6rem]">
+          <h1 className={`${panchangHeading.className} text-[3.2rem] uppercase leading-[0.92] tracking-[-0.03em] text-white md:text-[4.6rem]`}>
             Works
           </h1>
         </div>
@@ -488,7 +491,7 @@ export default function WorksPage() {
               </div>
 
               <div className="desktop-work-title will-change-[transform,opacity,filter]">
-                <h2 className="max-w-[560px] text-[2.8rem] font-[450] leading-[0.92] tracking-[-0.07em] text-white md:text-[4rem]">
+                <h2 className={`${panchangHeading.className} max-w-[640px] text-[2.1rem] uppercase leading-[0.98] tracking-[-0.02em] text-white md:text-[3rem]`}>
                   {projects[active].title}
                 </h2>
 

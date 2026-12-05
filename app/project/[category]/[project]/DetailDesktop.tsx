@@ -4,6 +4,9 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import localFont from "next/font/local";
+
+const panchangHeading = localFont({ src: "../../../fonts/Panchang-Bold.woff2", display: "swap" });
 import gsap from "gsap";
 import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import projectsData from "@/app/data/projects.json";
@@ -208,7 +211,7 @@ export default function DetailDesktop({ params }: PageProps) {
         {/* Hero Split */}
         <section className="detail-reveal grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-5 space-y-5">
-            <h1 className="text-[clamp(2.5rem,4.6vw,4.6rem)] font-medium leading-[0.96] tracking-[-0.03em] text-white">
+            <h1 className={`${panchangHeading.className} text-[clamp(2rem,3.6vw,3.6rem)] uppercase leading-[0.98] tracking-[-0.02em] text-white`}>
               {project.title}
             </h1>
             {project.subtitle && (
