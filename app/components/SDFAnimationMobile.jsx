@@ -878,6 +878,27 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
         const baseSplit = 0.28;
         const isMobileHome = modeRef.current === 'home' && isMobileViewportRef.current;
+        const isMobileContactFrame = modeRef.current === 'contact' && isMobileViewportRef.current;
+        let contactFrontSet = null;
+        let contactPetalMap = null;
+        let contactCamRight = null;
+        let contactCamUp = null;
+        let contactCamFwd = null;
+
+        if (isMobileContactFrame && chunks.length > 0) {
+            const invQ = group.quaternion.clone().invert();
+            contactCamRight = logoCameraRightRef.current.clone().applyQuaternion(invQ).normalize();
+            contactCamUp = logoCameraUpRef.current.clone().applyQuaternion(invQ).normalize();
+            contactCamFwd = contactCamRight.clone().cross(contactCamUp).normalize();
+            const ranked = [...chunks].sort((a, b) => b.centroid.dot(contactCamFwd) - a.centroid.dot(contactCamFwd));
+            const frontCount = Math.min(chunks.length, Math.max(6, Math.ceil(chunks.length * 0.5)));
+            contactFrontSet = new Set(ranked.slice(0, frontCount).map((c) => c.index));
+            contactPetalMap = new Map();
+            let pIdx = 0;
+            for (const c of ranked.slice(frontCount)) {
+                contactPetalMap.set(c.index, pIdx++);
+            }
+        }
 
         if (isMobileHome) {
             homeScrollCurrentRef.current += (homeScrollTargetRef.current - homeScrollCurrentRef.current) * 0.1;
@@ -1047,8 +1068,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 0.86 : 0.64;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const logoChunkCount = Math.min(chunks.length, Math.max(6, Math.ceil(chunks.length * 0.55)));
-                const formsLogo = chunk.index < logoChunkCount;
+                const formsLogo = contactFrontSet ? contactFrontSet.has(chunk.index) : true;
 
                 chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
@@ -1057,8 +1077,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uTime.value = elapsed;
 
                 if (formsLogo) {
-                    // Keep only the central shards needed to trace the selected
-                    // contact glyph with their existing colors.
+                    // Only the front-facing fractal shards stay centered to carry the changing logo.
                     chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
                     chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
                     const damping = 0.16;
@@ -1069,9 +1088,9 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     targetHover = 0.46;
                     formationScale = 1.0;
                 } else {
-                    // Remaining shards revolve in 3 concentric RGB circles around the logo.
-                    const petalIndex = chunk.index - logoChunkCount;
-                    const petalCount = Math.max(1, chunks.length - logoChunkCount);
+                    // Remaining shards revolve in 3 concentric RGB circles parallel to the camera.
+                    const petalIndex = contactPetalMap?.get(chunk.index) ?? 0;
+                    const petalCount = Math.max(1, contactPetalMap?.size ?? 1);
                     const ringIdx = petalIndex % 3;
                     const ringColor = RGB_ACCENTS[ringIdx].vec;
                     chunk.material.uniforms.uContactLetterMode.value = 0.0;
@@ -1079,21 +1098,23 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
                     const inRingIndex = Math.floor(petalIndex / 3);
                     const perRingCount = Math.max(1, Math.ceil((petalCount - ringIdx) / 3));
-                    const speeds = [0.34, -0.24, 0.17];
-                    const radii = [0.68, 0.94, 1.20];
+                    const speeds = [0.36, -0.25, 0.17];
+                    const radii = [0.52, 0.72, 0.92];
                     const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7;
                     const radius = radii[ringIdx];
-                    const targetX = Math.cos(angle) * radius;
-                    const targetY = Math.sin(angle) * radius;
-                    const targetZ = -0.18 + ringIdx * 0.08;
+                    const cx = Math.cos(angle) * radius;
+                    const cy = Math.sin(angle) * radius;
+                    const cz = -0.18 - ringIdx * 0.06;
+                    const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz;
+                    const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz;
+                    const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz;
                     const damping = 0.09;
                     chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                     chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                     chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                    chunk.mesh.rotation.z = angle + Math.PI * 0.5;
-                    chunk.mesh.rotation.y = Math.sin(angle) * 0.2;
+                    chunk.mesh.rotation.set(0, 0, angle + Math.PI * 0.5);
                     targetHover = 0.95;
-                    formationScale = 0.62;
+                    formationScale = 0.60;
                 }
             } else {
                 lastContactTabRef.current = -1;
