@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import localFont from 'next/font/local';
+
+const panchangHeading = localFont({ src: '../fonts/Panchang-Bold.woff2', display: 'swap' });
 import { gsap } from 'gsap';
 
 const STEPS = [
@@ -69,7 +72,7 @@ export default function PrismInteriorSection() {
 
                     <h2 
                         ref={headlineRef}
-                        className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 text-[clamp(1.65rem,3.6vw,3.35rem)] font-extrabold leading-[1.02] tracking-tighter uppercase transition-shadow duration-300 will-change-[background-image]"
+                        className={`${panchangHeading.className} grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 text-[clamp(1.3rem,2.6vw,2.45rem)] leading-[1.05] tracking-[-0.02em] uppercase transition-shadow duration-300 will-change-[background-image]`}
                         style={{
                             ['--prism-x' as string]: '20%',
                             ['--prism-y' as string]: '20%',
