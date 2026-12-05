@@ -20,7 +20,7 @@ export default function LandingPage() {
     }, []);
 
     useEffect(() => {
-        const isWaitingForLoader = Boolean(document.querySelector("[data-home-loader]"));
+        const isWaitingForLoader = Boolean(document.querySelector("[data-home-loader]")) && document.documentElement.dataset.rgbLoaderRevealed !== "true";
         const revealDuration = 2.5;
         const lineDuration = 1.8;
         const itemDuration = 1.6;

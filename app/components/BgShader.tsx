@@ -141,7 +141,7 @@ export default function AutonomousAuraShader() {
         window.addEventListener('resize', handleResize);
 
         const clock = new THREE.Clock();
-        const hasLoader = Boolean(document.querySelector("[data-home-loader]"));
+        const hasLoader = Boolean(document.querySelector("[data-home-loader]")) && document.documentElement.dataset.rgbLoaderRevealed !== "true";
         let loaderRevealed = !hasLoader;
         let isInView = false;
         let homeIsActive = document.documentElement.dataset.rgbHomeActive !== "false";

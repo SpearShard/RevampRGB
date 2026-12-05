@@ -8,6 +8,8 @@ export default function HomeLoader() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isVisible, setIsVisible] = useState(() => {
     if (pathname !== "/") return false;
     if (typeof window !== "undefined") {
@@ -38,11 +40,16 @@ export default function HomeLoader() {
       clearTimeout(stallTimerRef.current);
       stallTimerRef.current = null;
     }
+    if (startupWatchdogRef.current) {
+      clearTimeout(startupWatchdogRef.current);
+      startupWatchdogRef.current = null;
+    }
 
     try { window.sessionStorage.setItem("rgb:loader-seen", "1"); } catch {}
     document.documentElement.dataset.rgbLoaderRevealed = "true";
     setIsExiting(true);
     window.dispatchEvent(new Event("home-loader:reveal"));
+    exitTimerRef.current = setTimeout(() => setIsVisible(false), 750);
   }, []);
 
   const startPlayback = useCallback(() => {
@@ -78,7 +85,14 @@ export default function HomeLoader() {
       if (!hasFinished.current) {
         finishLoader();
       }
-    }, 9500);
+    }, 9000);
+
+    // If mobile autoplay silently stalls at 0s (e.g. Low Power Mode), reveal after 2.2s
+    startupWatchdogRef.current = setTimeout(() => {
+      if (!hasFinished.current && (!video || video.currentTime < 0.05)) {
+        finishLoader();
+      }
+    }, 2200);
 
     const handleCanPlay = () => {
       startPlayback();
@@ -141,6 +155,8 @@ export default function HomeLoader() {
 
       if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
       if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
+      if (startupWatchdogRef.current) clearTimeout(startupWatchdogRef.current);
+      if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     };
   }, [isVisible, startPlayback, finishLoader]);
 
