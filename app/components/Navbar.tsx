@@ -474,7 +474,7 @@ export default function Navbar() {
       {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
       <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
         <div
-          className={`relative isolate ml-auto overflow-hidden border border-white/15 bg-[#090a0f]/80 backdrop-blur-xl transition-[width,height,border-radius,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
+          className={`relative isolate ml-auto overflow-hidden border border-white/12 bg-[#08090e]/75 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md transition-[width,height,border-radius,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
             mobileMenuOpen
               ? 'h-[212px] w-[216px] rounded-[22px]'
               : 'h-10 w-10 rounded-[13px] active:scale-95'
@@ -507,14 +507,14 @@ export default function Navbar() {
             }`}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
-              <span className="rounded-md bg-[#0a0c12]/35 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75">
+              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/55">
                 Menu
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0a0c12]/35 text-white/85 transition-colors active:bg-white/20"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/85 transition-colors active:bg-white/20"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M18 6L6 18M6 6l12 12" />
@@ -539,10 +539,10 @@ export default function Navbar() {
                         : 'text-white/85 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
                     }`}
                   >
-                    <span className="rounded-md bg-[#0a0c12]/38 px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em] text-white">
+                    <span className="text-xs font-medium uppercase tracking-[0.14em] text-white">
                       {link.label}
                     </span>
-                    <span className="rounded-md bg-[#0a0c12]/38 px-1.5 py-0.5 font-mono text-[10px] text-white/65">
+                    <span className="font-mono text-[10px] text-white/45">
                       {link.code}
                     </span>
                   </Link>

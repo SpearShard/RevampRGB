@@ -315,9 +315,8 @@ export default function WorksPage() {
           {/* Inline Borderless Liquid Glass Scale (morphs into /project dock on tap) */}
           <div
             ref={inlineDockRef}
-            className="relative isolate w-full max-w-[330px] overflow-hidden rounded-[22px] pb-3 pt-2.5"
+            className="relative w-full max-w-[330px] overflow-hidden rounded-[22px] border border-white/12 bg-[#08090e]/75 pb-3 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
           >
-            <LiquidSurface radius={22} variant="clear" />
             <div className="flex items-center justify-between gap-3 px-4">
               <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/65">
                 Selected Works

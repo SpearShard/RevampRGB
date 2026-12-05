@@ -174,13 +174,13 @@ export default function LandingPage() {
             {/* Stacked one below the other on the left-middle side (clear of the right-side fractal on desktop) */}
             <div 
                 ref={textGroupRef}
-                className="relative z-10 w-full max-w-[1600px] mx-auto max-sm:h-full max-sm:justify-end max-sm:pb-12 flex flex-col items-start justify-center gap-3.5 md:gap-4 pointer-events-none px-2"
+                className="relative z-10 w-full max-w-[1600px] mx-auto max-sm:h-full max-sm:justify-end max-sm:pb-24 flex flex-col items-start justify-center gap-3.5 md:gap-4 pointer-events-none px-2"
             >
                 <div className="editorial-item will-change-transform">
                     <h1 className="m-0">
                         <span
                             ref={mobileDesignRef}
-                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[11.5vw] will-change-[background-image]`}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
                             style={{
                                 ['--prism-x' as string]: '20%',
                                 backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #ff2433 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',
@@ -209,7 +209,7 @@ export default function LandingPage() {
                     <h2 className="m-0">
                         <span
                             ref={mobileResearchRef}
-                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[10vw] will-change-[background-image]`}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
                             style={{
                                 ['--prism-x' as string]: '20%',
                                 backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #1ff261 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',
@@ -238,7 +238,7 @@ export default function LandingPage() {
                     <h3 className="m-0">
                         <span
                             ref={mobileIntersectionsRef}
-                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.8vw] will-change-[background-image]`}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
                             style={{
                                 ['--prism-x' as string]: '20%',
                                 backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #0056e6 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',

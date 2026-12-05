@@ -430,8 +430,8 @@ export default function DetailMobile({ params }: PageProps) {
             onClick={(e) => e.stopPropagation()}
             className="fixed left-4 right-4 top-16 z-20 flex items-center justify-between"
           >
-            <span className="rounded-full border border-white/15 bg-[#090a0f]/80 px-3 py-1 text-[11px] font-medium tabular-nums tracking-[0.16em] text-white/75 backdrop-blur-md">
-              {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")}
+            <span className="rounded-full border border-white/15 bg-[#090a0f]/80 px-3 py-1 text-[10.5px] font-medium tabular-nums tracking-[0.14em] text-white/80 backdrop-blur-md">
+              {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")} · Pinch to zoom
             </span>
             <button
               type="button"
@@ -459,6 +459,10 @@ export default function DetailMobile({ params }: PageProps) {
 
               <div
                 ref={sliderRef}
+                style={{ touchAction: "pan-x" }}
+                onTouchStart={(e) => e.stopPropagation()}
+                onTouchMove={(e) => e.stopPropagation()}
+                onTouchEnd={(e) => e.stopPropagation()}
                 onScroll={() => {
                   if (isProgrammaticScrollRef.current) return;
                   const el = sliderRef.current;
@@ -470,8 +474,9 @@ export default function DetailMobile({ params }: PageProps) {
                     setPanOffset({ x: 0, y: 0 });
                   }
                 }}
-                className="flex w-full snap-x snap-mandatory items-end overflow-x-auto px-[calc(50%-24px)] py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="flex w-full snap-x snap-mandatory items-end overflow-x-auto py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               >
+                <div className="w-[calc(50%-24px)] shrink-0" aria-hidden="true" />
                 {allMediaImages.map((_, idx) => {
                   const active = idx === lightboxIndex;
                   const near = Math.abs(idx - lightboxIndex) === 1;
@@ -499,10 +504,11 @@ export default function DetailMobile({ params }: PageProps) {
                     </button>
                   );
                 })}
+                <div className="w-[calc(50%-24px)] shrink-0" aria-hidden="true" />
               </div>
 
               <div className="text-center text-[9px] uppercase tracking-[0.22em] text-white/40">
-                ← Slide · Pinch to zoom →
+                ← Slide →
               </div>
             </div>
           )}
