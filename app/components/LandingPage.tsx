@@ -127,7 +127,6 @@ export default function LandingPage() {
             <div 
                 ref={textGroupRef}
                 className="relative z-10 w-full max-w-[1600px] h-full max-h-[600px] max-md:!max-h-none mx-auto flex flex-col justify-between pointer-events-none"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
             >
                 
                 {/* ZONE 01: Top Structural Row */}
@@ -151,7 +150,6 @@ export default function LandingPage() {
                     <div className="editorial-item md:col-start-2 md:col-span-2 flex flex-col gap-4 will-change-transform">
                         <h2 
                             className="mix-blend-difference text-[clamp(1.3rem,2.8vw,2.4rem)] m-0 font-normal leading-[1.1] text-white tracking-[-0.01em]"
-                            style={{ fontFamily: "'Space Mono', monospace" }}
                         >
                             Generating organic fluidity through rigid structural node parameters.
                         </h2>

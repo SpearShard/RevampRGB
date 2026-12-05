@@ -1047,7 +1047,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 formationScale = isAboutColorMatch ? 0.86 : 0.64;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const formsLogo = true;
+                const logoChunkCount = Math.min(chunks.length, Math.max(6, Math.ceil(chunks.length * 0.55)));
+                const formsLogo = chunk.index < logoChunkCount;
 
                 chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
@@ -1057,7 +1058,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
                 if (formsLogo) {
                     // Keep only the central shards needed to trace the selected
-                    // contact glyph; the remaining pieces become a separate lotus.
+                    // contact glyph with their existing colors.
                     chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
                     chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
                     const damping = 0.16;
@@ -1068,26 +1069,31 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     targetHover = 0.46;
                     formationScale = 1.0;
                 } else {
-                    // Spare shards orbit as a slow, layered lotus beneath the
-                    // logo. Their individual rotation keeps the petals alive
-                    // without disturbing the central contact mark.
-                    chunk.material.uniforms.uContactLetterMode.value = 0.0;
-                    chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.18);
+                    // Remaining shards revolve in 3 concentric RGB circles around the logo.
                     const petalIndex = chunk.index - logoChunkCount;
                     const petalCount = Math.max(1, chunks.length - logoChunkCount);
-                    const angle = elapsed * 0.11 + (petalIndex / petalCount) * Math.PI * 2;
-                    const radius = 0.42 + (petalIndex % 2) * 0.18;
+                    const ringIdx = petalIndex % 3;
+                    const ringColor = RGB_ACCENTS[ringIdx].vec;
+                    chunk.material.uniforms.uContactLetterMode.value = 0.0;
+                    chunk.material.uniforms.uHoverColor.value.lerp(ringColor, 0.18);
+
+                    const inRingIndex = Math.floor(petalIndex / 3);
+                    const perRingCount = Math.max(1, Math.ceil((petalCount - ringIdx) / 3));
+                    const speeds = [0.34, -0.24, 0.17];
+                    const radii = [0.68, 0.94, 1.20];
+                    const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7;
+                    const radius = radii[ringIdx];
                     const targetX = Math.cos(angle) * radius;
-                    const targetY = -0.98 + Math.sin(angle) * 0.12;
-                    const targetZ = Math.sin(angle) * radius * 0.72;
-                    const damping = 0.075;
+                    const targetY = Math.sin(angle) * radius;
+                    const targetZ = -0.18 + ringIdx * 0.08;
+                    const damping = 0.09;
                     chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                     chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                     chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                    chunk.mesh.rotation.y = angle + Math.PI * 0.5;
-                    chunk.mesh.rotation.z = Math.sin(angle) * 0.16;
-                    targetHover = 0.18;
-                    formationScale = 0.72;
+                    chunk.mesh.rotation.z = angle + Math.PI * 0.5;
+                    chunk.mesh.rotation.y = Math.sin(angle) * 0.2;
+                    targetHover = 0.95;
+                    formationScale = 0.62;
                 }
             } else {
                 lastContactTabRef.current = -1;
