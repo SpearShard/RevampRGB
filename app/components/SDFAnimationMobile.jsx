@@ -272,8 +272,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                         ? vec3(1.0, 0.22, 0.48)
                         : vec3(1.0, 0.12, 0.10);
                 vec3 glyphColor = mix(previousColor, channelColor, transition);
-                vec3 nonColorBase = mutedTone * 0.25;
-                vec3 letterSurface = mix(standardColor, nonColorBase, clamp(logoMask, 0.0, 1.0));
+                float edgeGlow = exp(-abs(shapeDistance) * 52.0) * logoMask;
+                float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
+                vec3 darkBase = mutedTone * 0.16;
+                vec3 letterSurface = darkBase + glyphColor * logoMask * shimmer * 2.4;
+                letterSurface += glyphColor * edgeGlow * 0.36;
                 gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
             }
@@ -289,7 +292,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         // The orthographic camera is centered at world x=0. Mobile layouts use
         // that same origin so each route can compose the fractal around its own UI.
         if (nextMode === 'home') {
-            return { scale: base * (mobile ? 0.64 : 0.85), x: mobile ? 0 : w * 0.5, y: mobile ? -h * 0.08 : 0, rotationZ: 0 };
+            return { scale: base * (mobile ? 0.54 : 0.85), x: mobile ? 0 : w * 0.5, y: mobile ? h * 0.16 : 0, rotationZ: 0 };
         }
         if (nextMode === 'detail') {
             return { scale: base * (mobile ? 0.48 : 0.9), x: mobile ? 0 : w * 0.25, y: mobile ? h * 0.04 : h * 0.06, rotationZ: Math.PI / 2 };
@@ -1004,7 +1007,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             contactCamFwd = contactCamRight.clone().cross(contactCamUp).normalize();
 
             const logoMesh = contactLogoMeshRef.current;
-            if (logoMesh) {
+            if (false && logoMesh) {
                 logoMesh.visible = true;
                 const elapsed = clockRef.current?.elapsedTime ?? 0;
                 const currentTab = contactIndexRef.current % 3;
@@ -1032,8 +1035,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const p = homeScrollCurrentRef.current;
             const enterScroll = Math.min(1, p / 0.12);
             const smoothEnter = enterScroll * enterScroll * (3 - 2 * enterScroll);
-            const targetY = (-h * 0.08) * (1 - smoothEnter);
-            const targetScale = base * (0.64 - 0.04 * smoothEnter);
+            const targetY = (h * 0.16) * (1 - smoothEnter);
+            const targetScale = base * (0.54 - 0.02 * smoothEnter);
             group.position.x += (0 - group.position.x) * 0.12;
             group.position.y += (targetY - group.position.y) * 0.12;
             const nextS = group.scale.x + (targetScale - group.scale.x) * 0.12;
@@ -1198,32 +1201,23 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
-                // All fractal pieces revolve in 3 concentric RGB circles parallel to the camera
-                // around the central gravitational node logo.
-                chunk.material.uniforms.uContactLetterMode.value = 0.0;
-                const ringIdx = chunk.index % 3;
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[ringIdx].vec, 0.18);
+                const currentTab = contactIndexRef.current % 3;
+                chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
+                chunk.material.uniforms.uActiveLetter.value = currentTab;
+                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
+                chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
+                chunk.material.uniforms.uTime.value = elapsed;
 
-                const inRingIndex = Math.floor(chunk.index / 3);
-                const perRingCount = Math.max(1, Math.ceil((chunks.length - ringIdx) / 3));
-                const speeds = [0.36, -0.25, 0.17];
-                const radii = [0.54, 0.74, 0.94];
-                const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7;
-                const radius = radii[ringIdx];
-                const cx = Math.cos(angle) * radius;
-                const cy = Math.sin(angle) * radius;
-                const cz = -0.16 - ringIdx * 0.06;
-                const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz;
-                const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz;
-                const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz;
-                const damping = 0.09;
-                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
-                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                const rotZ = Math.atan2(Math.sin(angle + Math.PI * 0.5), Math.cos(angle + Math.PI * 0.5));
-                chunk.mesh.rotation.set(0, 0, rotZ);
-                targetHover = 0.92;
-                formationScale = 0.56;
+                // All fractal pieces assemble together so the whole fractal forms the changing logo shapes.
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.14);
+                const damping = 0.16;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
+                chunk.mesh.rotation.set(0, 0, 0);
+                targetHover = 0.52;
+                formationScale = 1.0;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;

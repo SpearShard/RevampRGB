@@ -474,13 +474,12 @@ export default function Navbar() {
       {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
       <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
         <div
-          className={`relative isolate ml-auto overflow-hidden transition-[width,height,border-radius,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
+          className={`relative isolate ml-auto overflow-hidden border border-white/15 bg-[#090a0f]/80 backdrop-blur-xl transition-[width,height,border-radius,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
             mobileMenuOpen
               ? 'h-[212px] w-[216px] rounded-[22px]'
               : 'h-10 w-10 rounded-[13px] active:scale-95'
           }`}
         >
-          {!isDesktop && <LiquidSurface radius={mobileMenuOpen ? 22 : 13} />}
 
           {/* 3-line Hamburger Trigger */}
           <button

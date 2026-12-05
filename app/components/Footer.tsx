@@ -562,7 +562,7 @@ export default function Footer() {
       </footer>
 
       {!hideMobileFooter && (
-        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-36 text-white md:hidden">
+        <footer className="relative z-[10] w-full overflow-hidden bg-transparent pt-6 text-white md:hidden">
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.025]"
             style={{
