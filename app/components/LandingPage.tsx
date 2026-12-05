@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import LiquidGlassText from "./LiquidGlassText";
 
 const GalleryShader = dynamic(() => import("./BgShader"), { ssr: false });
 
@@ -111,7 +112,7 @@ export default function LandingPage() {
     return (
         <section 
             ref={sectionRef} 
-            className="relative w-full h-screen min-h-[100svh] bg-[#060608] overflow-hidden flex items-start md:items-center justify-center px-5 pt-28 pb-8 md:p-16 select-none"
+            className="relative w-full h-screen min-h-[100svh] bg-[#060608] overflow-hidden flex items-center justify-center px-5 pt-20 pb-8 md:p-16 select-none"
         >
 
             {/* ABSOLUTE VIEWPORT RENDER ENGINE LAYER (FRACTAL IS MOUNTED PERSISTENTLY IN LAYOUT) */}
@@ -119,53 +120,60 @@ export default function LandingPage() {
                 ref={canvasContainerRef} 
                 className="fixed inset-0 w-full h-screen z-0 overflow-hidden pointer-events-none"
             >
-                {/* Full-bleed Red Green Blue liquid base matrix shader */}
                 {isDesktop === true && <GalleryShader />}
             </div>
 
-            {/* HIGH-END INDUSTRIAL ARCHITECTURE LAYOUT */}
+            {/* ARCHITECTURAL LAYOUT: Tightly grouped on mobile, full-bleed triad on desktop */}
             <div 
                 ref={textGroupRef}
-                className="relative z-10 w-full max-w-[1600px] h-full max-h-[600px] max-md:!max-h-none mx-auto flex flex-col justify-between pointer-events-none"
+                className="relative z-10 w-full max-w-[1600px] h-auto md:h-full md:max-h-[600px] mx-auto flex flex-col justify-center gap-6 md:justify-between md:gap-0 pointer-events-none"
             >
                 
-                {/* ZONE 01: Top Structural Row */}
+                {/* ZONE 01: Design (Red border tint) */}
                 <div className="w-full flex flex-col gap-4">
-                    
                     <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2">
-                        <div className="editorial-item md:col-span-2 flex flex-col gap-1 will-change-transform">
-                            
-                            <h1 className="text-[clamp(2.2rem,5vw,4.2rem)] m-0 font-bold leading-[0.95] text-[#ff2433] uppercase tracking-[-0.02em]">
-                                Design
+                        <div className="editorial-item md:col-span-3 flex flex-col gap-1 will-change-transform">
+                            <h1 className="m-0">
+                                <LiquidGlassText
+                                    text="Design"
+                                    borderTint={[1.0, 0.24, 0.30]}
+                                    fallbackColorClass="text-[#ff2433]/30"
+                                    className="text-[11.5vw] md:text-[clamp(2.8rem,5.2vw,4.8rem)]"
+                                />
                             </h1>
-                        </div>
-                        <div className="editorial-item md:col-start-4 text-left md:text-right flex items-start md:justify-end will-change-transform">
-                           
                         </div>
                     </div>
                 </div>
 
-                {/* ZONE 02: Central Asymmetric Cross-Section */}
-                <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 my-auto">
-                    <div className="editorial-item md:col-start-2 md:col-span-2 flex flex-col gap-4 will-change-transform">
-                        <h2 
-                            className="text-[clamp(2rem,4.5vw,3.8rem)] m-0 font-bold leading-[1.0] text-[#1ff261] uppercase tracking-[-0.02em]"
-                        >
-                            Research
+                {/* ZONE 02: Research (Green border tint) */}
+                <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 md:my-auto">
+                    <div className="editorial-item md:col-start-2 md:col-span-3 flex flex-col gap-4 will-change-transform">
+                        <h2 className="m-0">
+                            <LiquidGlassText
+                                text="Research"
+                                borderTint={[0.20, 0.96, 0.44]}
+                                fallbackColorClass="text-[#1ff261]/30"
+                                className="text-[10vw] md:text-[clamp(2.5rem,4.6vw,4.3rem)]"
+                            />
                         </h2>
                     </div>
                 </div>
 
-                {/* ZONE 03: Bottom Technical Grounding Row */}
+                {/* ZONE 03: Intersections (Blue border tint) */}
                 <div className="w-full flex flex-col gap-4">
                     <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 items-end">
-                        <div className="editorial-item md:col-start-3 md:col-span-2 text-left md:text-right will-change-transform">
-                            <h3 className="text-[clamp(2rem,4.5vw,3.8rem)] m-0 font-bold leading-[0.9] text-[#0056e6] uppercase tracking-[-0.02em]">
-                                Intersections
+                        <div className="editorial-item md:col-start-2 md:col-span-3 text-left md:text-right will-change-transform">
+                            <h3 className="m-0">
+                                <LiquidGlassText
+                                    text="Intersections"
+                                    borderTint={[0.22, 0.56, 1.0]}
+                                    fallbackColorClass="text-[#0056e6]/30"
+                                    className="text-[7.8vw] md:text-[clamp(2.1rem,3.8vw,3.5rem)]"
+                                />
                             </h3>
                         </div>
                     </div>
-                    <div className="editorial-line w-full h-[1px] bg-white/20 will-change-transform" />
+                    <div className="editorial-line hidden md:block w-full h-[1px] bg-white/20 will-change-transform" />
                 </div>
 
             </div>

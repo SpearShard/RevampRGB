@@ -505,17 +505,17 @@ export default function WorksPage() {
 
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
-          <div className="relative isolate flex flex-col items-center gap-2 rounded-[20px] px-5 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
-            {showWorksHint && <LiquidSurface radius={20} />}
-            <div className="flex w-full items-center justify-between gap-6 px-1">
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
+          <div className="relative isolate flex flex-col items-center gap-3 rounded-[22px] px-7 py-4 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
+            {showWorksHint && <LiquidSurface radius={22} />}
+            <div className="flex w-full items-center justify-between gap-8 px-1">
+              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-white/65">
                 {projects[active].title}
               </span>
-              <span className="font-mono text-[10px] tabular-nums text-white/45">
+              <span className="font-mono text-[11px] tabular-nums text-white/50">
                 {projects[active].id}/{String(projects.length).padStart(2, "0")}
               </span>
             </div>
-            <div className="flex items-end rounded-[12px] bg-white/[0.05] px-2.5 py-1.5 ring-1 ring-inset ring-white/20">
+            <div className="flex items-end px-1 pt-1">
               {projects.map((proj, idx) => {
                 const dist = Math.abs(idx - active);
                 const isTickActive = dist === 0;
@@ -528,21 +528,21 @@ export default function WorksPage() {
                     onFocus={() => selectDesktopSlide(idx)}
                     onClick={() => selectDesktopSlide(idx)}
                     aria-label={`Preview ${proj.title}`}
-                    className="group/tick flex h-9 w-[64px] items-end justify-between px-2 focus:outline-none cursor-pointer"
+                    className="group/tick flex h-11 w-[82px] items-end justify-between px-2.5 focus:outline-none cursor-pointer"
                   >
-                    <span className="h-2 w-px bg-white/20" />
-                    <span className="h-3 w-px bg-white/30" />
+                    <span className="h-2.5 w-px bg-white/20" />
+                    <span className="h-4 w-px bg-white/30" />
                     <span
                       className={`rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isTickActive
-                          ? "h-7 w-[2.5px] bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]"
+                          ? "h-9 w-[3px] bg-white shadow-[0_0_14px_rgba(255,255,255,0.85)]"
                           : isNeighbor
-                            ? "h-5 w-[1.5px] bg-white/60"
-                            : "h-3.5 w-[1.5px] bg-white/35 group-hover/tick:bg-white/65"
+                            ? "h-6 w-[2px] bg-white/60"
+                            : "h-4 w-[1.5px] bg-white/35 group-hover/tick:bg-white/65"
                       }`}
                     />
-                    <span className="h-3 w-px bg-white/30" />
-                    <span className="h-2 w-px bg-white/20" />
+                    <span className="h-4 w-px bg-white/30" />
+                    <span className="h-2.5 w-px bg-white/20" />
                   </button>
                 );
               })}

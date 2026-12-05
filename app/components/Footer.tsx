@@ -16,6 +16,11 @@ const panchangFont = localFont({
   display: "swap",
 });
 
+const boxingFont = localFont({
+  src: "../fonts/Boxing-Regular.woff2",
+  display: "swap",
+});
+
 const GLYPH_VERT = `#version 300 es
 void main() {
   vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -489,7 +494,7 @@ export default function Footer() {
         <div className="relative z-10">
           <div className="relative overflow-hidden">
             <div className="translate-y-[18%]">
-              <h2 className={`${panchangFont.className} flex select-none items-baseline justify-center text-center text-[4rem] font-[700] uppercase leading-[0.85] tracking-[-0.04em] text-white sm:text-[5.5rem] md:text-[7.5rem] lg:text-[10.5rem] xl:text-[13.5rem]`}>
+              <h2 className={`${boxingFont.className} flex select-none items-baseline justify-center text-center text-[5rem] font-normal uppercase leading-[0.85] tracking-[0.02em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[13.5rem] xl:text-[17rem]`}>
                 <span className="transition-colors duration-500 hover:text-red-500">R</span>
                 <span className="transition-colors duration-500 hover:text-green-500">G</span>
                 <span className="transition-colors duration-500 hover:text-blue-500">B</span>
