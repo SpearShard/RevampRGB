@@ -410,22 +410,11 @@ export default function MobileDock() {
       }
     };
 
-    const onContactSelectSync = (event: Event) => {
-      if (mode !== "contact" || isTouchingRulerRef.current) return;
-      const idx = (event as CustomEvent<{ index?: number }>).detail?.index;
-      if (typeof idx === "number" && !Number.isNaN(idx) && idx !== activeIndexRef.current) {
-        setContactIndex(idx);
-        springSnapTo(idx);
-      }
-    };
-
     window.addEventListener("rgb:fractal-hover", onFractalHover);
     window.addEventListener("rgb:project-jump-category", onJumpCategory);
-    window.addEventListener("rgb:contact-select", onContactSelectSync);
     return () => {
       window.removeEventListener("rgb:fractal-hover", onFractalHover);
       window.removeEventListener("rgb:project-jump-category", onJumpCategory);
-      window.removeEventListener("rgb:contact-select", onContactSelectSync);
     };
   }, [mode, entries, categoryGroups, springSnapTo]);
 

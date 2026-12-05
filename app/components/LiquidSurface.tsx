@@ -40,19 +40,17 @@ export default function LiquidSurface({ radius }: { radius: number }) {
       const backdrop = paint(r, dpr, [host]);
       if (!backdrop) return;
 
-      const lw = Math.max(4, host.offsetWidth || r.width);
-      const lh = Math.max(4, host.offsetHeight || r.height);
-      const w = Math.round(lw * dpr);
-      const h = Math.round(lh * dpr);
+      const w = Math.round(r.width * dpr);
+      const h = Math.round(r.height * dpr);
       if (crop.width !== w || crop.height !== h) {
         crop.width = w;
         crop.height = h;
       }
       cropCtx.fillStyle = '#050505';
       cropCtx.fillRect(0, 0, w, h);
-      cropCtx.drawImage(backdrop, -r.left * dpr, -r.top * dpr, r.width * dpr, r.height * dpr, 0, 0, w, h);
+      cropCtx.drawImage(backdrop, -r.left * dpr, -r.top * dpr);
 
-      lg.resize(lw, lh, dpr);
+      lg.resize(r.width, r.height, dpr);
       try {
         lg.setBackground(crop);
       } catch (error) {
@@ -63,10 +61,10 @@ export default function LiquidSurface({ radius }: { radius: number }) {
       }
       lg.draw([
         {
-          x: lw / 2,
-          y: lh / 2,
-          width: lw,
-          height: lh,
+          x: r.width / 2,
+          y: r.height / 2,
+          width: r.width,
+          height: r.height,
           radius: radiusRef.current,
           bezel: 24,
           thickness: 46,
