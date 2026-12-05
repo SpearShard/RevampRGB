@@ -40,9 +40,7 @@ export default function LiquidSurface({ radius }: { radius: number }) {
       if (!cropCtx || r.width < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
       if (parseFloat(getComputedStyle(host).opacity || "1") < 0.02) return;
       const dpr = 1;
-      if (!lastBackdrop || frame % 4 === 1) {
-        lastBackdrop = paint(r, dpr, [host]);
-      }
+      lastBackdrop = paint(r, dpr, [host]);
       const backdrop = lastBackdrop;
       if (!backdrop) return;
 

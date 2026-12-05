@@ -17,9 +17,7 @@ import {
     Group,
     BufferGeometry,
     BufferAttribute,
-    Raycaster,
-    Points,
-    AdditiveBlending
+    Raycaster
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import gsap from 'gsap';
@@ -108,9 +106,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const scratchToChunk = useRef(new Vector3());
     const logoCameraRightRef = useRef(new Vector3(1, 0, 0));
     const logoCameraUpRef = useRef(new Vector3(0, 1, 0));
-    const contactNodesRef = useRef(null);
-    const contactNodeDataRef = useRef(null);
-    const contactLastNodeTabRef = useRef(-1);
+    const contactLogoMeshRef = useRef(null);
 
     useEffect(() => {
         projectsRef.current = projects;
@@ -722,6 +718,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 bucket.normals.push(normAttr.getX(v), normAttr.getY(v), normAttr.getZ(v));
             }
         }
+        const contactLogoGeom = geometry.clone();
         geometry.dispose();
 
         const group = new Group();
@@ -798,147 +795,124 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         chunksRef.current = createdChunks;
         chunkMeshesRef.current = chunkMeshes;
 
-        // Build gravitational fractal node cloud for mobile /contact logos (Email, Instagram, YouTube)
-        const NODE_COUNT = 420;
-        const sampleSeg = (ax, ay, bx, by, t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
-        const sampleRoundRect = (hw, hh, r, t) => {
-            const p = ((t % 1) + 1) % 1;
-            const seg = Math.floor(p * 8);
-            const u = (p * 8) - seg;
-            const sx = hw - r, sy = hh - r;
-            if (seg === 0) return sampleSeg(-sx, hh, sx, hh, u);
-            if (seg === 1) { const a = Math.PI * 0.5 - u * Math.PI * 0.5; return [sx + Math.cos(a) * r, sy + Math.sin(a) * r]; }
-            if (seg === 2) return sampleSeg(hw, sy, hw, -sy, u);
-            if (seg === 3) { const a = -u * Math.PI * 0.5; return [sx + Math.cos(a) * r, -sy + Math.sin(a) * r]; }
-            if (seg === 4) return sampleSeg(sx, -hh, -sx, -hh, u);
-            if (seg === 5) { const a = -Math.PI * 0.5 - u * Math.PI * 0.5; return [-sx + Math.cos(a) * r, -sy + Math.sin(a) * r]; }
-            if (seg === 6) return sampleSeg(-hw, -sy, -hw, sy, u);
-            const a = Math.PI - u * Math.PI * 0.5;
-            return [-sx + Math.cos(a) * r, sy + Math.sin(a) * r];
-        };
-        const targets0 = new Float32Array(NODE_COUNT * 3); // Email
-        const targets1 = new Float32Array(NODE_COUNT * 3); // Instagram
-        const targets2 = new Float32Array(NODE_COUNT * 3); // YouTube
-        const curPos = new Float32Array(NODE_COUNT * 3);
-        const vel = new Float32Array(NODE_COUNT * 3);
-        const nodeColors = new Float32Array(NODE_COUNT * 3);
-        const nodeSeeds = new Float32Array(NODE_COUNT);
-
-        for (let n = 0; n < NODE_COUNT; n++) {
-            const t = n / NODE_COUNT;
-            const zJitter = ((n * 17) % 19 - 9) * 0.0055;
-            const col = RGB_ACCENTS[n % 3].vec;
-            nodeColors[n * 3] = col.x;
-            nodeColors[n * 3 + 1] = col.y;
-            nodeColors[n * 3 + 2] = col.z;
-            nodeSeeds[n] = ((n * 73) % 100) / 100;
-
-            // 0: Email (outer rounded envelope + V flap)
-            let p0;
-            if (t < 0.62) {
-                p0 = sampleRoundRect(0.32, 0.22, 0.05, t / 0.62);
-            } else if (t < 0.81) {
-                p0 = sampleSeg(-0.27, 0.16, 0.0, -0.02, (t - 0.62) / 0.19);
-            } else {
-                p0 = sampleSeg(0.0, -0.02, 0.27, 0.16, (t - 0.81) / 0.19);
-            }
-            targets0[n * 3] = p0[0];
-            targets0[n * 3 + 1] = p0[1];
-            targets0[n * 3 + 2] = zJitter;
-
-            // 1: Instagram (rounded frame + center lens circle + top-right dot)
-            let p1;
-            if (t < 0.56) {
-                p1 = sampleRoundRect(0.26, 0.26, 0.075, t / 0.56);
-            } else if (t < 0.92) {
-                const a = ((t - 0.56) / 0.36) * Math.PI * 2;
-                p1 = [Math.cos(a) * 0.115, Math.sin(a) * 0.115];
-            } else {
-                const a = ((t - 0.92) / 0.08) * Math.PI * 2;
-                p1 = [0.165 + Math.cos(a) * 0.024, 0.165 + Math.sin(a) * 0.024];
-            }
-            targets1[n * 3] = p1[0];
-            targets1[n * 3 + 1] = p1[1];
-            targets1[n * 3 + 2] = zJitter;
-
-            // 2: YouTube (wide rounded frame + center play triangle)
-            let p2;
-            if (t < 0.64) {
-                p2 = sampleRoundRect(0.34, 0.23, 0.065, t / 0.64);
-            } else {
-                const u = (t - 0.64) / 0.36;
-                if (u < 0.333) p2 = sampleSeg(-0.075, 0.105, 0.115, 0.0, u / 0.333);
-                else if (u < 0.666) p2 = sampleSeg(0.115, 0.0, -0.075, -0.105, (u - 0.333) / 0.333);
-                else p2 = sampleSeg(-0.075, -0.105, -0.075, 0.105, (u - 0.666) / 0.334);
-            }
-            targets2[n * 3] = p2[0];
-            targets2[n * 3 + 1] = p2[1];
-            targets2[n * 3 + 2] = zJitter;
-
-            // Initial scattered orbit
-            const initA = t * Math.PI * 2;
-            curPos[n * 3] = Math.cos(initA) * 0.38;
-            curPos[n * 3 + 1] = Math.sin(initA) * 0.38;
-            curPos[n * 3 + 2] = zJitter;
-        }
-
-        const nodeGeom = new BufferGeometry();
-        nodeGeom.setAttribute('position', new BufferAttribute(curPos, 3));
-        nodeGeom.setAttribute('aColor', new BufferAttribute(nodeColors, 3));
-        nodeGeom.setAttribute('aSeed', new BufferAttribute(nodeSeeds, 1));
-
-        const nodeMat = new ShaderMaterial({
+        // Dedicated wireframe fractal mesh in the center for mobile /contact logos (no particles, pure fractal triangles)
+        const contactLogoMat = new ShaderMaterial({
+            wireframe: settings.wireframe,
             transparent: true,
             depthWrite: false,
-            blending: AdditiveBlending,
             uniforms: {
                 uOpacity: { value: 0.0 },
+                uActiveLetter: { value: 0.0 },
+                uPreviousLetter: { value: 0.0 },
+                uSwitchProgress: { value: 1.0 },
                 uTime: { value: 0.0 },
-                uAccent: { value: RGB_ACCENTS[0].vec.clone() },
+                uLogoCenter: { value: new Vector3() },
+                uCameraRight: { value: new Vector3(1, 0, 0) },
+                uCameraUp: { value: new Vector3(0, 1, 0) },
+                uLogoScale: { value: 1.0 },
             },
             vertexShader: /* glsl */`
-                attribute vec3 aColor;
-                attribute float aSeed;
-                varying vec3 vColor;
-                varying float vSeed;
+                varying vec3 vLocalPos;
+                varying vec3 vWorldPos;
+                uniform float uSwitchProgress;
                 uniform float uTime;
                 void main() {
-                    vColor = aColor;
-                    vSeed = aSeed;
-                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                    float pulse = 0.85 + 0.3 * sin(uTime * 3.0 + aSeed * 6.2831);
-                    gl_PointSize = (5.2 + aSeed * 3.2) * pulse;
-                    gl_Position = projectionMatrix * mvPosition;
+                    vLocalPos = position;
+                    // Subtle gravitational pull/swirl on fractal vertices while switching logos
+                    float wave = sin(clamp(uSwitchProgress, 0.0, 1.0) * 3.14159265);
+                    float a = wave * (1.2 + length(position.xy) * 1.8);
+                    float ca = cos(a), sa = sin(a);
+                    vec3 p = position;
+                    p.xy = mat2(ca, -sa, sa, ca) * p.xy * (1.0 - wave * 0.22);
+                    vec4 worldPosition = modelMatrix * vec4(p, 1.0);
+                    vWorldPos = worldPosition.xyz;
+                    gl_Position = projectionMatrix * viewMatrix * worldPosition;
                 }
             `,
             fragmentShader: /* glsl */`
-                varying vec3 vColor;
-                varying float vSeed;
+                varying vec3 vLocalPos;
+                varying vec3 vWorldPos;
                 uniform float uOpacity;
-                uniform vec3 uAccent;
+                uniform float uActiveLetter;
+                uniform float uPreviousLetter;
+                uniform float uSwitchProgress;
+                uniform float uTime;
+                uniform vec3 uLogoCenter;
+                uniform vec3 uCameraRight;
+                uniform vec3 uCameraUp;
+                uniform float uLogoScale;
+
+                float hash21(vec2 p) {
+                    p = fract(p * vec2(127.1, 311.7));
+                    p += dot(p, p + 34.23);
+                    return fract(p.x * p.y);
+                }
+                float dSeg(vec2 p, vec2 a, vec2 b) {
+                    vec2 pa = p - a, ba = b - a;
+                    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+                    return length(pa - ba * h);
+                }
+                float dCircleRing(vec2 p, vec2 c, float r) {
+                    return abs(length(p - c) - r);
+                }
+                float sdRoundBox(vec2 p, vec2 b, float r) {
+                    vec2 q = abs(p) - b + r;
+                    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+                }
+                float evalContactLogo(vec2 p, float channel) {
+                    if (channel < 0.5) {
+                        float box = abs(sdRoundBox(p, vec2(0.38, 0.27), 0.065));
+                        float flapL = dSeg(p, vec2(-0.32, 0.19), vec2(0.0, -0.02));
+                        float flapR = dSeg(p, vec2(0.0, -0.02), vec2(0.32, 0.19));
+                        return min(box, min(flapL, flapR));
+                    }
+                    if (channel < 1.5) {
+                        float frame = abs(sdRoundBox(p, vec2(0.32, 0.32), 0.095));
+                        float lens = dCircleRing(p, vec2(0.0), 0.135);
+                        float dotDot = dCircleRing(p, vec2(0.195, 0.195), 0.028);
+                        return min(frame, min(lens, dotDot));
+                    }
+                    float ytFrame = abs(sdRoundBox(p, vec2(0.40, 0.28), 0.08));
+                    float triA = dSeg(p, vec2(-0.085, 0.125), vec2(0.135, 0.0));
+                    float triB = dSeg(p, vec2(0.135, 0.0), vec2(-0.085, -0.125));
+                    float triC = dSeg(p, vec2(-0.085, -0.125), vec2(-0.085, 0.125));
+                    return min(ytFrame, min(triA, min(triB, triC)));
+                }
                 void main() {
-                    vec2 uv = gl_PointCoord - vec2(0.5);
-                    float d = length(uv);
-                    if (d > 0.5) discard;
-                    float core = smoothstep(0.5, 0.06, d);
-                    vec3 col = mix(vColor, mix(vColor, uAccent, 0.45), 0.5) + vec3(0.28) * smoothstep(0.22, 0.0, d);
-                    gl_FragColor = vec4(col, core * uOpacity);
+                    if (uOpacity <= 0.01) discard;
+                    vec3 fromCenter = vWorldPos - uLogoCenter;
+                    vec2 logoPoint = vec2(
+                        dot(fromCenter, uCameraRight),
+                        dot(fromCenter, uCameraUp)
+                    ) / max(uLogoScale, 0.0001) * 1.25;
+                    float dCur = evalContactLogo(logoPoint, uActiveLetter);
+                    float dPrev = evalContactLogo(logoPoint, uPreviousLetter);
+                    float tr = smoothstep(0.0, 1.0, uSwitchProgress);
+                    float d = mix(dPrev, dCur, tr);
+
+                    float onLogo = 1.0 - smoothstep(0.008, 0.036, abs(d));
+                    if (onLogo <= 0.04) discard;
+
+                    vec3 c0 = vec3(0.95, 0.22, 0.28);
+                    vec3 c1 = vec3(0.18, 0.96, 0.44);
+                    vec3 c2 = vec3(0.20, 0.56, 1.0);
+                    vec3 colCur = uActiveLetter < 0.5 ? c0 : (uActiveLetter < 1.5 ? c1 : c2);
+                    vec3 colPrev = uPreviousLetter < 0.5 ? c0 : (uPreviousLetter < 1.5 ? c1 : c2);
+                    vec3 glyphColor = mix(colPrev, colCur, tr);
+
+                    float cellSeed = hash21(floor(vLocalPos.xy * 110.0));
+                    float shimmer = 0.78 + 0.22 * sin(uTime * 2.8 + cellSeed * 6.2831);
+                    vec3 finalCol = mix(glyphColor, vec3(0.96, 0.98, 1.0), 0.35) * shimmer * 1.65;
+                    gl_FragColor = vec4(finalCol, onLogo * uOpacity);
                 }
             `,
         });
 
-        const contactNodes = new Points(nodeGeom, nodeMat);
-        contactNodes.visible = false;
-        contactNodes.frustumCulled = false;
-        group.add(contactNodes);
-        contactNodesRef.current = contactNodes;
-        contactNodeDataRef.current = {
-            count: NODE_COUNT,
-            targets: [targets0, targets1, targets2],
-            curPos,
-            vel,
-            seeds: nodeSeeds,
-        };
+        const contactLogoMesh = new Mesh(contactLogoGeom, contactLogoMat);
+        contactLogoMesh.visible = false;
+        contactLogoMesh.frustumCulled = false;
+        group.add(contactLogoMesh);
+        contactLogoMeshRef.current = contactLogoMesh;
 
         animateGroupToTarget(modeRef.current, true);
 
@@ -1029,72 +1003,25 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             contactCamUp = logoCameraUpRef.current.clone().applyQuaternion(invQ).normalize();
             contactCamFwd = contactCamRight.clone().cross(contactCamUp).normalize();
 
-            const nodesMesh = contactNodesRef.current;
-            const nodeData = contactNodeDataRef.current;
-            if (nodesMesh && nodeData) {
-                nodesMesh.visible = true;
+            const logoMesh = contactLogoMeshRef.current;
+            if (logoMesh) {
+                logoMesh.visible = true;
                 const elapsed = clockRef.current?.elapsedTime ?? 0;
                 const currentTab = contactIndexRef.current % 3;
-                const mat = nodesMesh.material;
-                mat.uniforms.uOpacity.value += (0.95 - mat.uniforms.uOpacity.value) * 0.12;
-                mat.uniforms.uTime.value = elapsed;
-                mat.uniforms.uAccent.value.lerp(RGB_ACCENTS[currentTab].vec, 0.1);
-
-                // Gravitational impulse when switching contact channel
-                if (contactLastNodeTabRef.current !== currentTab) {
-                    const prev = contactLastNodeTabRef.current;
-                    contactLastNodeTabRef.current = currentTab;
-                    if (prev !== -1) {
-                        for (let n = 0; n < nodeData.count; n++) {
-                            const i3 = n * 3;
-                            const px = nodeData.curPos[i3];
-                            const py = nodeData.curPos[i3 + 1];
-                            const len = Math.max(0.05, Math.hypot(px, py));
-                            // Swirl + radial burst before gravity pulls nodes into the next logo
-                            nodeData.vel[i3] += (-py / len) * 0.038 + (px / len) * 0.022;
-                            nodeData.vel[i3 + 1] += (px / len) * 0.038 + (py / len) * 0.022;
-                        }
-                    }
-                }
-
-                const tgt = nodeData.targets[currentTab];
-                const posAttr = nodesMesh.geometry.getAttribute('position');
-                for (let n = 0; n < nodeData.count; n++) {
-                    const i3 = n * 3;
-                    const seed = nodeData.seeds[n];
-                    const tx = tgt[i3];
-                    const ty = tgt[i3 + 1];
-                    const tz = tgt[i3 + 2];
-
-                    // Transform target from camera plane into group local space
-                    const wx = contactCamRight.x * tx + contactCamUp.x * ty + contactCamFwd.x * (tz + 0.12);
-                    const wy = contactCamRight.y * tx + contactCamUp.y * ty + contactCamFwd.y * (tz + 0.12);
-                    const wz = contactCamRight.z * tx + contactCamUp.z * ty + contactCamFwd.z * (tz + 0.12);
-
-                    const dx = wx - nodeData.curPos[i3];
-                    const dy = wy - nodeData.curPos[i3 + 1];
-                    const dz = wz - nodeData.curPos[i3 + 2];
-
-                    // Gravitational pull + subtle micro-orbit breath
-                    const pull = 0.095 + seed * 0.035;
-                    const swirl = 0.0014 * Math.sin(elapsed * 2.2 + seed * 12.0);
-                    nodeData.vel[i3] = (nodeData.vel[i3] + dx * pull - dy * swirl) * 0.74;
-                    nodeData.vel[i3 + 1] = (nodeData.vel[i3 + 1] + dy * pull + dx * swirl) * 0.74;
-                    nodeData.vel[i3 + 2] = (nodeData.vel[i3 + 2] + dz * pull) * 0.74;
-
-                    nodeData.curPos[i3] += nodeData.vel[i3];
-                    nodeData.curPos[i3 + 1] += nodeData.vel[i3 + 1];
-                    nodeData.curPos[i3 + 2] += nodeData.vel[i3 + 2];
-                }
-                posAttr.needsUpdate = true;
+                const u = logoMesh.material.uniforms;
+                u.uOpacity.value += (1.0 - u.uOpacity.value) * 0.14;
+                u.uPreviousLetter.value = contactPreviousIndexRef.current;
+                u.uActiveLetter.value = currentTab;
+                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
+                u.uSwitchProgress.value = contactSwitchProgressRef.current;
+                u.uTime.value = elapsed;
             }
-        } else if (contactNodesRef.current) {
-            const nodesMesh = contactNodesRef.current;
-            nodesMesh.material.uniforms.uOpacity.value += (0.0 - nodesMesh.material.uniforms.uOpacity.value) * 0.18;
-            if (nodesMesh.material.uniforms.uOpacity.value < 0.01) {
-                nodesMesh.visible = false;
+        } else if (contactLogoMeshRef.current) {
+            const logoMesh = contactLogoMeshRef.current;
+            logoMesh.material.uniforms.uOpacity.value += (0.0 - logoMesh.material.uniforms.uOpacity.value) * 0.2;
+            if (logoMesh.material.uniforms.uOpacity.value < 0.01) {
+                logoMesh.visible = false;
             }
-            contactLastNodeTabRef.current = -1;
         }
 
         if (isMobileHome) {
@@ -1369,6 +1296,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 uniforms.uCameraRight.value.copy(cameraRight);
                 uniforms.uCameraUp.value.copy(cameraUp);
                 uniforms.uLogoScale.value = logoScale;
+            }
+            if (contactLogoMeshRef.current) {
+                const lu = contactLogoMeshRef.current.material.uniforms;
+                lu.uLogoCenter.value.copy(logoCenter);
+                lu.uCameraRight.value.copy(cameraRight);
+                lu.uCameraUp.value.copy(cameraUp);
+                lu.uLogoScale.value = logoScale;
             }
         }
 
