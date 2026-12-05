@@ -39,13 +39,13 @@ float rawSd(vec2 uv) {
 }
 
 float sampleSd(vec2 uv) {
-  vec2 o = uTexel * 0.75;
+  vec2 o = uTexel * 1.6;
   return (
-    rawSd(uv) * 0.4 +
-    rawSd(uv + vec2(o.x, 0.0)) * 0.15 +
-    rawSd(uv - vec2(o.x, 0.0)) * 0.15 +
-    rawSd(uv + vec2(0.0, o.y)) * 0.15 +
-    rawSd(uv - vec2(0.0, o.y)) * 0.15
+    rawSd(uv) * 0.28 +
+    (rawSd(uv + vec2(o.x, 0.0)) + rawSd(uv - vec2(o.x, 0.0)) +
+     rawSd(uv + vec2(0.0, o.y)) + rawSd(uv - vec2(0.0, o.y))) * 0.12 +
+    (rawSd(uv + vec2(o.x, o.y)) + rawSd(uv + vec2(-o.x, o.y)) +
+     rawSd(uv + vec2(o.x, -o.y)) + rawSd(uv + vec2(-o.x, -o.y))) * 0.06
   );
 }
 
@@ -70,28 +70,28 @@ void main() {
   vec2 uv = vec2(gl_FragCoord.x / uResolution.x, 1.0 - gl_FragCoord.y / uResolution.y);
 
   float d = sampleSd(uv);
-  float mask = smoothstep(0.85, -0.85, d);
+  float mask = smoothstep(1.85, -1.85, d);
   if (mask <= 0.005) {
     discard;
   }
 
-  // Only the bottom ~10% fades out
-  float bottomFade = 1.0 - smoothstep(0.88, 0.99, uv.y);
+  // Bottom ~10% fades smoothly into background
+  float bottomFade = 1.0 - smoothstep(0.86, 0.99, uv.y);
   mask *= bottomFade;
   if (mask <= 0.005) {
     discard;
   }
 
-  // Curved squircle bezel for crystal-clear lens refraction
+  // Smooth curved squircle bezel for crystal-clear lens refraction
   float depth = max(-d, 0.0);
-  float bezel = 22.0;
+  float bezel = 26.0;
   float t = clamp(depth / bezel, 0.0, 1.0);
   float u = 1.0 - t;
   float u4 = u * u * u * u;
   float fall = max(1.0 - u4, 1e-4);
-  float slope = min(u * u * u * pow(fall, -0.75), 5.5);
+  float slope = min(u * u * u * pow(fall, -0.75), 4.6);
 
-  vec2 e = uTexel * 2.0;
+  vec2 e = uTexel * 3.2;
   vec2 gRaw = vec2(
     sampleSd(uv + vec2(e.x, 0.0)) - sampleSd(uv - vec2(e.x, 0.0)),
     sampleSd(uv - vec2(0.0, e.y)) - sampleSd(uv + vec2(0.0, e.y))
@@ -99,43 +99,28 @@ void main() {
   vec2 g = normalize(gRaw + vec2(1e-5));
   vec3 n = normalize(vec3(g * slope, 1.0));
 
-  // Snell refraction + chromatic dispersion
+  // Snell refraction + subtle chromatic dispersion (pure clear glass, no tint)
   vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.52);
   vec2 lateral = rd.xy / max(-rd.z, 1e-3);
-  vec2 dispPx = lateral * 75.0;
+  vec2 dispPx = lateral * 78.0;
 
   vec3 col = glassSample(uv, dispPx);
-
-  // Very light R / G / B tint on the first three letters, pure clear glass on Design
-  bool isR = uv.x < uSplitX.x;
-  bool isG = !isR && uv.x < uSplitX.y;
-  bool isB = !isR && !isG && uv.x < uSplitX.z;
-  vec3 letterTint = isR
-    ? vec3(1.0, 0.22, 0.28)
-    : isG
-      ? vec3(0.18, 0.96, 0.44)
-      : isB
-        ? vec3(0.20, 0.52, 1.0)
-        : vec3(0.96, 0.98, 1.0);
-  float tintAmt = (isR || isG || isB) ? 0.05 : 0.0;
-
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(lum), col, 1.35);
-  col = mix(col * 1.06, letterTint, tintAmt);
+  col = mix(vec3(lum), col, 1.25) * 1.04;
 
-  // Crisp Fresnel rim
-  float fres = pow(1.0 - n.z, 3.2) * 0.20;
-  vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), letterTint, (isR || isG || isB) ? 0.14 : 0.0);
+  // Crisp clear Fresnel rim
+  float fres = pow(1.0 - n.z, 3.2) * 0.22;
+  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
-  // Sharp Apple Liquid Glass key & fill specular catchlights
+  // Softened Apple Liquid Glass key & fill specular catchlights
   float lightAngle = 2.3561945; // 135 deg
   vec2 L = vec2(cos(lightAngle), -sin(lightAngle));
-  float key = pow(max(dot(g, L), 0.0), 1.45);
-  float fill = pow(max(dot(g, -L), 0.0), 1.55) * 0.6;
-  float edgeLine = exp(-depth / 1.4);
-  float edgeGlow = exp(-depth / max(bezel * 0.42, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
-  float spec = (key + fill) * (edgeLine + 0.26 * edgeGlow) * 1.08;
+  float key = pow(max(dot(g, L), 0.0), 1.5);
+  float fill = pow(max(dot(g, -L), 0.0), 1.6) * 0.55;
+  float edgeLine = exp(-depth / 2.2) * smoothstep(0.0, 1.6, depth);
+  float edgeGlow = exp(-depth / max(bezel * 0.48, 1.0)) * (1.0 - smoothstep(0.6, 1.0, t));
+  float spec = (key + fill) * (edgeLine * 0.85 + 0.28 * edgeGlow);
   col += rimHighlight * spec;
 
   fragColor = vec4(col, mask);
@@ -215,7 +200,6 @@ export default function Footer() {
   const rSpanRef = useRef<HTMLSpanElement>(null);
   const gSpanRef = useRef<HTMLSpanElement>(null);
   const bSpanRef = useRef<HTMLSpanElement>(null);
-  const designSpanRef = useRef<HTMLSpanElement>(null);
   const [glassReady, setGlassReady] = useState(false);
 
   const hideMobileFooter =
@@ -340,7 +324,6 @@ export default function Footer() {
       { text: "R", ref: rSpanRef },
       { text: "G", ref: gSpanRef },
       { text: "B", ref: bSpanRef },
-      { text: "DESIGN", ref: designSpanRef },
     ];
 
     document.fonts?.ready?.then(() => {
@@ -402,7 +385,11 @@ export default function Footer() {
           maskCtx.fillText(item.text, cx, cy);
         }
 
-        if (rects.length === 4 && wr.width > 0) {
+        if (rects.length === 3 && wr.width > 0) {
+          splitX0 = ((rects[0].right + rects[1].left) * 0.5 - wr.left) / wr.width;
+          splitX1 = ((rects[1].right + rects[2].left) * 0.5 - wr.left) / wr.width;
+          splitX2 = 1.0;
+        } else if (false) {
           splitX0 = ((rects[0].right + rects[1].left) * 0.5 - wr.left) / wr.width;
           splitX1 = ((rects[1].right + rects[2].left) * 0.5 - wr.left) / wr.width;
           splitX2 = ((rects[2].right + rects[3].left) * 0.5 - wr.left) / wr.width;
@@ -518,31 +505,28 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[28vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[31vw] w-full overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10 py-2">
+            <div className="relative z-10 flex h-full w-full items-end px-1 pt-1 pb-0">
               <h2
-                className={`${displayScript.className} flex select-none items-baseline justify-center whitespace-nowrap text-center text-[21vw] uppercase leading-[0.92] tracking-[-0.02em]`}
+                className={`${panchangFont.className} flex w-full select-none items-baseline justify-between whitespace-nowrap text-center text-[34vw] uppercase leading-[0.82] tracking-[-0.02em]`}
               >
-                <span ref={rSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#ff2433]/25"}`}>
+                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   R
                 </span>
-                <span ref={gSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#1ff261]/25"}`}>
+                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   G
                 </span>
-                <span ref={bSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#0056e6]/25"}`}>
+                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   B
-                </span>
-                <span ref={designSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
-                  Design
                 </span>
               </h2>
             </div>
-            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[10%] w-full bg-gradient-to-t from-[#050505] to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 z-30 h-[12%] w-full bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent" />
           </div>
         </footer>
       )}
