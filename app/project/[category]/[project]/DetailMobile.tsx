@@ -1,10 +1,10 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
 
@@ -28,9 +28,9 @@ type PageProps = {
 };
 
 const RGB_SIGNATURES = [
-  { hex: "#ff2433", soft: "rgba(255, 36, 51, 0.16)" },
-  { hex: "#1ff261", soft: "rgba(31, 242, 97, 0.14)" },
-  { hex: "#0056e6", soft: "rgba(0, 86, 230, 0.18)" },
+  { soft: "rgba(255, 36, 51, 0.16)" },
+  { soft: "rgba(31, 242, 97, 0.14)" },
+  { soft: "rgba(0, 86, 230, 0.18)" },
 ];
 
 export default function DetailMobile({ params }: PageProps) {
@@ -38,6 +38,14 @@ export default function DetailMobile({ params }: PageProps) {
   const { category: categorySlug, project: selectedProjectSlug } = use(params);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [contentReady, setContentReady] = useState(false);
+
+  // Pinch-to-zoom & pan state for Lightbox
+  const [zoomScale, setZoomScale] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const pinchRef = useRef<{ dist: number; startScale: number } | null>(null);
+  const panRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
+  const lastTapRef = useRef(0);
+  const sliderRef = useRef<HTMLDivElement>(null);
 
   const category = projectsData[
     categorySlug as keyof typeof projectsData
@@ -60,6 +68,14 @@ export default function DetailMobile({ params }: PageProps) {
     }
   }
   const accent = RGB_SIGNATURES[globalShardIndex % RGB_SIGNATURES.length];
+
+  const allCategories = Object.entries(projectsData)
+    .filter(([, val]) => val && typeof val === "object" && "projects" in val && Array.isArray((val as ProjectCategory).projects))
+    .map(([key, val]) => ({
+      slug: key,
+      title: (val as ProjectCategory).title,
+      projects: (val as ProjectCategory).projects,
+    }));
 
   useEffect(() => {
     setContentReady(false);
@@ -93,37 +109,38 @@ export default function DetailMobile({ params }: PageProps) {
   const galleryImages = project?.video ? allMediaImages : allMediaImages.slice(1);
   const currentProjectIndex =
     category?.projects.findIndex((item) => item.title === project?.title) ?? -1;
-  const previousProject =
-    currentProjectIndex > 0 ? category?.projects[currentProjectIndex - 1] ?? null : null;
-  const nextProject =
-    category && currentProjectIndex >= 0
-      ? category.projects[currentProjectIndex + 1] ?? null
-      : null;
 
-  const showNext = useCallback(() => {
-    if (lightboxIndex === null || allMediaImages.length === 0) return;
-    setLightboxIndex((current) =>
-      current === null ? null : (current + 1) % allMediaImages.length
-    );
-  }, [lightboxIndex, allMediaImages.length]);
+  const closeLightbox = useCallback(() => {
+    setLightboxIndex(null);
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+  }, []);
 
-  const showPrev = useCallback(() => {
-    if (lightboxIndex === null || allMediaImages.length === 0) return;
-    setLightboxIndex((current) =>
-      current === null
-        ? null
-        : (current - 1 + allMediaImages.length) % allMediaImages.length
-    );
-  }, [lightboxIndex, allMediaImages.length]);
+  const selectLightboxSlide = useCallback(
+    (idx: number) => {
+      if (allMediaImages.length === 0) return;
+      const clamped = Math.max(0, Math.min(allMediaImages.length - 1, idx));
+      setLightboxIndex(clamped);
+      setZoomScale(1);
+      setPanOffset({ x: 0, y: 0 });
+    },
+    [allMediaImages.length]
+  );
 
-  const closeLightbox = useCallback(() => setLightboxIndex(null), []);
+  // Sync slider scroll when lightboxIndex changes
+  useEffect(() => {
+    if (lightboxIndex === null || !sliderRef.current) return;
+    const el = sliderRef.current;
+    const step = 36;
+    el.scrollTo({ left: lightboxIndex * step, behavior: "smooth" });
+  }, [lightboxIndex]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
     const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") showNext();
-      if (event.key === "ArrowLeft") showPrev();
+      if (event.key === "ArrowRight") selectLightboxSlide(lightboxIndex + 1);
+      if (event.key === "ArrowLeft") selectLightboxSlide(lightboxIndex - 1);
       if (event.key === "Escape") closeLightbox();
     };
     document.body.style.overflow = "hidden";
@@ -132,7 +149,7 @@ export default function DetailMobile({ params }: PageProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [lightboxIndex, showNext, showPrev, closeLightbox]);
+  }, [lightboxIndex, selectLightboxSlide, closeLightbox]);
 
   if (!category || !("projects" in category) || !project) return notFound();
 
@@ -148,7 +165,7 @@ export default function DetailMobile({ params }: PageProps) {
         }}
       />
 
-      {/* Top Navigation */}
+      {/* Top Navigation (no color dots) */}
       <div className="mb-5 flex items-center justify-between">
         <button
           type="button"
@@ -163,7 +180,6 @@ export default function DetailMobile({ params }: PageProps) {
         </button>
 
         <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#090a0f]/70 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-white/65 backdrop-blur-md">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent.hex }} />
           <span>{category.title}</span>
           <span className="text-white/30">·</span>
           <span className="tabular-nums text-white/50">{chapterNumber}</span>
@@ -185,7 +201,7 @@ export default function DetailMobile({ params }: PageProps) {
       {/* Hero Cover Card */}
       <button
         type="button"
-        onClick={() => setLightboxIndex(0)}
+        onClick={() => selectLightboxSlide(0)}
         className="relative block aspect-[4/3] w-full overflow-hidden rounded-[22px] border border-white/12 bg-[#090a0f] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
       >
         <Image
@@ -201,7 +217,7 @@ export default function DetailMobile({ params }: PageProps) {
         </span>
       </button>
 
-      {/* Narrative + Credits + Video + Gallery */}
+      {/* Narrative + Credits + Video + Gallery + All Projects Directory */}
       <div
         className={`mt-7 space-y-7 transition-opacity duration-500 ${
           contentReady ? "opacity-100" : "opacity-0"
@@ -259,7 +275,7 @@ export default function DetailMobile({ params }: PageProps) {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setLightboxIndex(globalImgIdx >= 0 ? globalImgIdx : 0)}
+                  onClick={() => selectLightboxSlide(globalImgIdx >= 0 ? globalImgIdx : 0)}
                   className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] border border-white/10 bg-[#090a0f]"
                 >
                   <Image
@@ -275,90 +291,203 @@ export default function DetailMobile({ params }: PageProps) {
           </section>
         )}
 
-        {(previousProject || nextProject) && (
-          <nav className="flex items-center justify-between gap-3 border-t border-white/10 pt-5">
-            {previousProject ? (
-              <Link
-                href={`/project/${categorySlug}/${projectSlug(previousProject.dir)}`}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-[16px] border border-white/10 bg-[#090a0f]/65 px-3.5 py-3 backdrop-blur-md"
+        {/* All Projects & Sub-projects Selector */}
+        <section className="space-y-4 border-t border-white/10 pt-6">
+          <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+            All Projects
+          </div>
+          <div className="space-y-3">
+            {allCategories.map((cat) => (
+              <div
+                key={cat.slug}
+                className="rounded-[18px] border border-white/10 bg-[#090a0f]/60 p-4 backdrop-blur-md"
               >
-                <ArrowLeft size={14} className="shrink-0 text-white/55" />
-                <div className="min-w-0">
-                  <div className="text-[9px] uppercase tracking-[0.18em] text-white/45">Prev</div>
-                  <div className="truncate text-xs font-medium text-white">{previousProject.title}</div>
+                <div className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-white/50">
+                  {cat.title}
                 </div>
-              </Link>
-            ) : (
-              <div className="flex-1" />
-            )}
-
-            {nextProject && (
-              <Link
-                href={`/project/${categorySlug}/${projectSlug(nextProject.dir)}`}
-                className="flex min-w-0 flex-1 items-center justify-end gap-2 rounded-[16px] border border-white/10 bg-[#090a0f]/65 px-3.5 py-3 text-right backdrop-blur-md"
-              >
-                <div className="min-w-0">
-                  <div className="text-[9px] uppercase tracking-[0.18em] text-white/45">Next</div>
-                  <div className="truncate text-xs font-medium text-white">{nextProject.title}</div>
+                <div className="flex flex-wrap gap-2">
+                  {cat.projects.map((item) => {
+                    const slug = projectSlug(item.dir);
+                    const isCurrent = cat.slug === categorySlug && slug === selectedProjectSlug;
+                    return (
+                      <Link
+                        key={slug}
+                        href={`/project/${cat.slug}/${slug}`}
+                        className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
+                          isCurrent
+                            ? "bg-white font-medium text-[#050505]"
+                            : "border border-white/12 bg-white/[0.04] text-white/80 active:bg-white/15"
+                        }`}
+                      >
+                        {item.title}
+                      </Link>
+                    );
+                  })}
                 </div>
-                <ArrowRight size={14} className="shrink-0 text-white/55" />
-              </Link>
-            )}
-          </nav>
-        )}
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      {/* Lightbox */}
+      {/* Lightbox with top-right X above image, pinch-zoom, sliding track & bottom tick slider */}
       {lightboxIndex !== null && allMediaImages[lightboxIndex] && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 backdrop-blur-xl"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/95 px-4 py-10 backdrop-blur-xl"
           onClick={closeLightbox}
         >
-          <button
-            type="button"
-            onClick={closeLightbox}
-            aria-label="Close lightbox"
-            className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white"
+          <div
+            className="flex w-full max-w-[540px] flex-col"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X size={18} />
-          </button>
-
-          <div className="relative h-[74vh] w-full" onClick={(e) => e.stopPropagation()}>
-            <Image
-              src={allMediaImages[lightboxIndex]}
-              alt={`${project.title} ${lightboxIndex + 1}`}
-              fill
-              sizes="100vw"
-              className="object-contain"
-            />
-          </div>
-
-          {allMediaImages.length > 1 && (
-            <div
-              className="absolute bottom-8 left-0 right-0 flex items-center justify-center gap-6"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={showPrev}
-                aria-label="Previous image"
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white"
-              >
-                <ArrowLeft size={18} />
-              </button>
-              <span className="text-xs tabular-nums text-white/60">
-                {lightboxIndex + 1} / {allMediaImages.length}
+            {/* Header row right above the image */}
+            <div className="mb-2.5 flex items-center justify-between px-1">
+              <span className="text-[11px] font-medium tabular-nums tracking-[0.16em] text-white/60">
+                {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")}
               </span>
               <button
                 type="button"
-                onClick={showNext}
-                aria-label="Next image"
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white"
+                onClick={closeLightbox}
+                aria-label="Close preview"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white active:scale-95"
               >
-                <ArrowRight size={18} />
+                <X size={16} />
               </button>
             </div>
-          )}
+
+            {/* Sliding Image Viewport with Pinch-to-Zoom & Pan */}
+            <div
+              className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] border border-white/12 bg-[#08090d]"
+              style={{ touchAction: "none" }}
+              onTouchStart={(e) => {
+                if (e.touches.length === 2) {
+                  const dx = e.touches[0].clientX - e.touches[1].clientX;
+                  const dy = e.touches[0].clientY - e.touches[1].clientY;
+                  pinchRef.current = { dist: Math.hypot(dx, dy), startScale: zoomScale };
+                  panRef.current = null;
+                } else if (e.touches.length === 1) {
+                  const now = Date.now();
+                  if (now - lastTapRef.current < 260) {
+                    setZoomScale((s) => (s > 1.2 ? 1 : 2.2));
+                    setPanOffset({ x: 0, y: 0 });
+                    lastTapRef.current = 0;
+                    return;
+                  }
+                  lastTapRef.current = now;
+                  panRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                    startX: panOffset.x,
+                    startY: panOffset.y,
+                  };
+                }
+              }}
+              onTouchMove={(e) => {
+                if (e.touches.length === 2 && pinchRef.current) {
+                  const dx = e.touches[0].clientX - e.touches[1].clientX;
+                  const dy = e.touches[0].clientY - e.touches[1].clientY;
+                  const next = Math.max(1, Math.min(4, (Math.hypot(dx, dy) / Math.max(10, pinchRef.current.dist)) * pinchRef.current.startScale));
+                  setZoomScale(next);
+                  if (next <= 1.02) setPanOffset({ x: 0, y: 0 });
+                } else if (e.touches.length === 1 && panRef.current && zoomScale > 1.05) {
+                  const dx = e.touches[0].clientX - panRef.current.x;
+                  const dy = e.touches[0].clientY - panRef.current.y;
+                  setPanOffset({
+                    x: Math.max(-160, Math.min(160, panRef.current.startX + dx)),
+                    y: Math.max(-140, Math.min(140, panRef.current.startY + dy)),
+                  });
+                }
+              }}
+              onTouchEnd={(e) => {
+                if (e.touches.length < 2) pinchRef.current = null;
+                if (e.touches.length === 0 && panRef.current && zoomScale <= 1.05) {
+                  const dx = e.changedTouches[0].clientX - panRef.current.x;
+                  if (Math.abs(dx) > 42) {
+                    selectLightboxSlide(lightboxIndex + (dx < 0 ? 1 : -1));
+                  }
+                  panRef.current = null;
+                }
+              }}
+            >
+              <div
+                className="flex h-full w-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+                style={{ transform: `translate3d(-${lightboxIndex * 100}%, 0, 0)` }}
+              >
+                {allMediaImages.map((src, idx) => {
+                  const isActive = idx === lightboxIndex;
+                  return (
+                    <div
+                      key={idx}
+                      className="relative h-full w-full shrink-0 overflow-hidden"
+                    >
+                      <div
+                        className="relative h-full w-full transition-transform duration-150 ease-out"
+                        style={
+                          isActive
+                            ? {
+                                transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <Image
+                          src={src}
+                          alt={`${project.title} ${idx + 1}`}
+                          fill
+                          sizes="100vw"
+                          className="object-contain"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom Tick Slider */}
+            {allMediaImages.length > 1 && (
+              <div className="mt-4 flex flex-col items-center rounded-[18px] border border-white/10 bg-[#0b0c12]/80 px-4 py-3 backdrop-blur-md">
+                <div
+                  ref={sliderRef}
+                  onScroll={() => {
+                    const el = sliderRef.current;
+                    if (!el) return;
+                    const idx = Math.round(el.scrollLeft / 36);
+                    if (idx !== lightboxIndex && idx >= 0 && idx < allMediaImages.length) {
+                      setLightboxIndex(idx);
+                      setZoomScale(1);
+                      setPanOffset({ x: 0, y: 0 });
+                    }
+                  }}
+                  className="no-scrollbar flex w-full snap-x snap-mandatory items-end overflow-x-auto px-[calc(50%-18px)] py-1"
+                >
+                  {allMediaImages.map((_, idx) => {
+                    const active = idx === lightboxIndex;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => selectLightboxSlide(idx)}
+                        aria-label={`View image ${idx + 1}`}
+                        className="flex h-7 w-[36px] shrink-0 snap-center items-end justify-center"
+                      >
+                        <span
+                          className={`rounded-full transition-all duration-200 ${
+                            active
+                              ? "h-6 w-[3px] bg-white shadow-[0_0_10px_rgba(255,255,255,0.85)]"
+                              : "h-3 w-[1.5px] bg-white/35"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="mt-1 text-[9px] uppercase tracking-[0.22em] text-white/40">
+                  Slide · Pinch to zoom
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </main>

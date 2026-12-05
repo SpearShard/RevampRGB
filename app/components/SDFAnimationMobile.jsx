@@ -1110,6 +1110,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.16;
                 chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.16;
                 chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.16;
+                chunk.mesh.rotation.z = Math.atan2(Math.sin(chunk.mesh.rotation.z), Math.cos(chunk.mesh.rotation.z));
                 chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.18;
                 chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.18;
                 chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.18;
@@ -1219,7 +1220,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                 chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                chunk.mesh.rotation.set(0, 0, angle + Math.PI * 0.5);
+                const rotZ = Math.atan2(Math.sin(angle + Math.PI * 0.5), Math.cos(angle + Math.PI * 0.5));
+                chunk.mesh.rotation.set(0, 0, rotZ);
                 targetHover = 0.92;
                 formationScale = 0.56;
             } else {
@@ -1238,6 +1240,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.18;
                 chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.18;
                 chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.18;
+                chunk.mesh.rotation.z = Math.atan2(Math.sin(chunk.mesh.rotation.z), Math.cos(chunk.mesh.rotation.z));
+                chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.18;
+                chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.18;
+                chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.18;
             }
 
             chunk.hoverMix += (targetHover - chunk.hoverMix) * 0.16;

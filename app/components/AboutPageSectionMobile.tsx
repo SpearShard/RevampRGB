@@ -40,6 +40,7 @@ export default function AboutPageSection() {
   const [mobileIndex, setMobileIndex] = useState(0);
   const [showManifesto, setShowManifesto] = useState(false);
   const glassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const headerGlassRef = useRef<HTMLDivElement>(null);
   const cardGlassRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -86,32 +87,51 @@ export default function AboutPageSection() {
         }
       }
 
+      const shapes = [];
+      const glassBase = {
+        bezel: 24,
+        thickness: 46,
+        ior: 1.5,
+        dispersion: 0.045,
+        blur: 1.35,
+        tint: [0.05, 0.06, 0.09] as [number, number, number],
+        tintAmount: 0.24,
+        saturation: 1.2,
+        specular: 0.75,
+        fresnel: 0.24,
+        lightAngle: 135,
+        shadow: 0.24,
+      };
+      const headerEl = headerGlassRef.current;
+      if (headerEl) {
+        const hr = headerEl.getBoundingClientRect();
+        if (hr.width > 4 && hr.height > 4) {
+          shapes.push({
+            ...glassBase,
+            x: hr.left + hr.width * 0.5,
+            y: hr.top + hr.height * 0.5,
+            width: hr.width,
+            height: hr.height,
+            radius: 20,
+          });
+        }
+      }
       const cardEl = cardGlassRef.current;
       if (cardEl) {
         const r = cardEl.getBoundingClientRect();
         if (r.width > 4 && r.height > 4) {
-          lg.draw([
-            {
-              x: r.left + r.width * 0.5,
-              y: r.top + r.height * 0.5,
-              width: r.width,
-              height: r.height,
-              radius: 24,
-              bezel: 24,
-              thickness: 46,
-              ior: 1.5,
-              dispersion: 0.045,
-              blur: 1.35,
-              tint: [0.05, 0.06, 0.09],
-              tintAmount: 0.24,
-              saturation: 1.2,
-              specular: 0.75,
-              fresnel: 0.24,
-              lightAngle: 135,
-              shadow: 0.24,
-            },
-          ]);
+          shapes.push({
+            ...glassBase,
+            x: r.left + r.width * 0.5,
+            y: r.top + r.height * 0.5,
+            width: r.width,
+            height: r.height,
+            radius: 24,
+          });
         }
+      }
+      if (shapes.length > 0) {
+        lg.draw(shapes);
       }
     };
 
@@ -132,21 +152,23 @@ export default function AboutPageSection() {
       />
 
       <header className="pointer-events-auto relative z-20 px-5 pt-20">
-        <div className="flex items-center justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
-            About RGB
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowManifesto((v) => !v)}
-            className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/75 backdrop-blur-md transition-colors active:bg-white/15"
-          >
-            {showManifesto ? "Our Expertise" : "Manifesto"}
-          </button>
+        <div ref={headerGlassRef} className="rounded-[20px] px-4 py-3.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">
+              About RGB
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowManifesto((v) => !v)}
+              className="rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/80 transition-colors active:bg-white/15"
+            >
+              {showManifesto ? "Our Expertise" : "Manifesto"}
+            </button>
+          </div>
+          <h1 className="mt-1.5 text-[15px] font-medium leading-snug tracking-tight text-white">
+            {MANIFESTO[0]}
+          </h1>
         </div>
-        <h1 className="mt-1.5 text-lg font-medium leading-snug tracking-tight text-white">
-          {MANIFESTO[0]}
-        </h1>
       </header>
 
       {/* Centered Sliding Card Window (Tri-Axis Gyroscope fractal orbits around it) */}
