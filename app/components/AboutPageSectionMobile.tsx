@@ -4,14 +4,41 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { LiquidGlassGL } from "../utils/liquid-glass";
 
+const MANIFESTO = [
+  "RGB Design is a multidisciplinary studio where architecture, materials, systems and ideas intersect.",
+  "We work across scales from material prototypes and spatial installations to urban research and systemic strategies. Disciplines are not boundaries here, they are tools, enabling us to move fluidly between computation and craft, speculation and construction, research and making.",
+  "Experimentation is central to our process. We test. We simulate. We prototype. We refine. Each project becomes a laboratory : a space to challenge assumptions and develop novel approaches through iteration.",
+  "For us, research is not separate from practice. It is embedded in it. Materials are studied as systems. Data becomes spatial logic. Context becomes catalyst.",
+  "We design to discover and in discovering, we build.",
+];
+
 const pillars = [
-  { number: "01", title: "Material Experiments", text: "We explore the character of materials, testing their limits and discovering new ways to shape spaces, objects, and experiences.", icon: "/icons/material.svg", color: "#ff2433" },
-  { number: "02", title: "Computational Design", text: "We use computational thinking and custom digital workflows to turn complex inputs into clear, purposeful forms.", icon: "/icons/computation.svg", color: "#1ff261" },
-  { number: "03", title: "Multi-disciplinary", text: "We move across scales and disciplines, bringing architecture, design, technology, and craft into one connected process.", icon: "/icons/natural_intelligence.svg", color: "#0056e6" },
+  {
+    number: "01",
+    title: "Material",
+    text: "From products and furniture to material systems, we prototype, fabricate and test ideas, exploring matter as performance, structure and experience.",
+    icon: "/icons/material.svg",
+    color: "#ff2433",
+  },
+  {
+    number: "02",
+    title: "Systems",
+    text: "Using computational design and research, we transform complexity into clear design logic - across product, building and urban environments.",
+    icon: "/icons/computation.svg",
+    color: "#1ff261",
+  },
+  {
+    number: "03",
+    title: "Space",
+    text: "From installations to buildings and urban interventions, we translate experimentation into spatial experiences that respond to people, place and climate.",
+    icon: "/icons/natural_intelligence.svg",
+    color: "#0056e6",
+  },
 ];
 
 export default function AboutPageSection() {
   const [mobileIndex, setMobileIndex] = useState(0);
+  const [showManifesto, setShowManifesto] = useState(false);
   const glassCanvasRef = useRef<HTMLCanvasElement>(null);
   const cardGlassRef = useRef<HTMLDivElement>(null);
 
@@ -104,12 +131,21 @@ export default function AboutPageSection() {
         className="pointer-events-none fixed inset-0 z-10 h-full w-full"
       />
 
-      <header className="relative z-20 px-5 pt-20">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
-          About RGB
-        </p>
-        <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-white">
-          Curiosity first.
+      <header className="pointer-events-auto relative z-20 px-5 pt-20">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
+            About RGB
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowManifesto((v) => !v)}
+            className="rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/75 backdrop-blur-md transition-colors active:bg-white/15"
+          >
+            {showManifesto ? "Our Expertise" : "Manifesto"}
+          </button>
+        </div>
+        <h1 className="mt-1.5 text-lg font-medium leading-snug tracking-tight text-white">
+          {MANIFESTO[0]}
         </h1>
       </header>
 
@@ -117,37 +153,47 @@ export default function AboutPageSection() {
       <div className="pointer-events-none relative z-20 flex flex-1 items-center justify-center px-6">
         <div
           ref={cardGlassRef}
-          className="pointer-events-auto relative w-[268px] overflow-hidden rounded-[24px]"
+          className="pointer-events-auto relative w-[288px] overflow-hidden rounded-[24px]"
         >
-          <div
-            className="flex w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-            style={{ transform: `translate3d(-${mobileIndex * 100}%, 0, 0)` }}
-          >
-            {pillars.map((pillar) => (
-              <article key={pillar.number} className="w-full shrink-0 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-white/55">
-                    {pillar.number} / 03
-                  </span>
-                  <div className="relative h-12 w-12 shrink-0">
-                    <Image
-                      src={pillar.icon}
-                      alt=""
-                      width={48}
-                      height={48}
-                      className="h-12 w-12 object-contain opacity-95"
-                    />
-                  </div>
-                </div>
-                <h2 className="mt-4 text-lg font-medium tracking-tight text-white">
-                  {pillar.title}
-                </h2>
-                <p className="mt-2 text-xs leading-relaxed text-white/65">
-                  {pillar.text}
+          {showManifesto ? (
+            <div className="max-h-[300px] space-y-2.5 overflow-y-auto p-5 text-[11.5px] leading-relaxed text-white/78">
+              {MANIFESTO.slice(1).map((p, i) => (
+                <p key={i} className={i === MANIFESTO.length - 2 ? "font-medium text-white" : ""}>
+                  {p}
                 </p>
-              </article>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              className="flex w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+              style={{ transform: `translate3d(-${mobileIndex * 100}%, 0, 0)` }}
+            >
+              {pillars.map((pillar) => (
+                <article key={pillar.number} className="w-full shrink-0 p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] tracking-[0.2em] text-white/55">
+                      OUR EXPERTISE · {pillar.number} / 03
+                    </span>
+                    <div className="relative h-11 w-11 shrink-0">
+                      <Image
+                        src={pillar.icon}
+                        alt=""
+                        width={44}
+                        height={44}
+                        className="h-11 w-11 object-contain opacity-95"
+                      />
+                    </div>
+                  </div>
+                  <h2 className="mt-3.5 text-lg font-medium tracking-tight text-white">
+                    {pillar.title}
+                  </h2>
+                  <p className="mt-2 text-xs leading-relaxed text-white/70">
+                    {pillar.text}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </main>

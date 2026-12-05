@@ -61,8 +61,7 @@ export default function PrismInteriorSection() {
                         ref={headlineRef}
                         className="text-[8vw] sm:text-[6vw] lg:text-[4vw] font-extrabold leading-[1.1] tracking-tighter uppercase transition-shadow duration-300 will-change-[background-image]"
                         style={{
-                            fontFamily: '"Plus Jakarta Sans", sans-serif',
-                            // Custom properties initialized to safe positions
+                                                        // Custom properties initialized to safe positions
                             ['--prism-x' as any]: '20%',
                             ['--prism-y' as any]: '20%',
                             // The magic: A solid white text canvas that gets sheared by a sharp RGB spectrum slice on mouseover
@@ -74,26 +73,25 @@ export default function PrismInteriorSection() {
                             backgroundSize: '150% 150%'
                         }}
                     >
-                        Where design, tech, and nature converge. Innovating sustainable, striking futures.
+                        QUESTION → COMPUTE → ITERATE → DESIGN
                     </h2>
                 </div>
 
                 {/* THE NARRATIVE CONTENT FRAME */}
                 <div 
                     className="w-full flex flex-col md:flex-row items-start justify-between gap-12 pt-12 border-t border-white/5"
-                    style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-                >
+                                    >
                     {/* Architectural Concept Anchor */}
                     <div className="md:w-1/2 max-w-md">
                         <p className="text-xl sm:text-2xl font-light text-white/90 leading-relaxed tracking-wide">
-                            At RGB Design, we craft human habitats through the physics of volume and lighting materiality.
+                            We explore ideas through research, computation and material experimentation - testing, refining and rethinking until they evolve into tangible form.
                         </p>
                     </div>
 
                     {/* Secondary Narrative Detail */}
                     <div className="md:w-5/12 max-w-sm space-y-8 self-end">
                         <p className="text-sm font-light text-white/40 leading-relaxed tracking-wider">
-                            We coordinate raw structural planes with custom lighting spectrums to map out quiet, permanent interior sanctuaries that interact beautifully with light over cycles of seasons.
+                            From installations to urban systems, our work bridges architecture, material intelligence, and computational thinking - shaping solutions that respond to people, place and climate.
                         </p>
 
                         {/* Completely Clean Minimalist Micro-Link */}

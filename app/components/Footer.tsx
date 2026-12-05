@@ -489,10 +489,10 @@ export default function Footer() {
         <div className="relative z-10">
           <div className="relative overflow-hidden">
             <div className="translate-y-[18%]">
-              <h2 className="flex select-none items-baseline justify-center text-center text-[5rem] font-[500] uppercase leading-[0.8] tracking-[-0.1em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[14rem] xl:text-[18rem]">
-                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-red-500`}>R</span>
-                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-green-500`}>G</span>
-                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-blue-500`}>B</span>
+              <h2 className={`${panchangFont.className} flex select-none items-baseline justify-center text-center text-[4rem] font-[700] uppercase leading-[0.85] tracking-[-0.04em] text-white sm:text-[5.5rem] md:text-[7.5rem] lg:text-[10.5rem] xl:text-[13.5rem]`}>
+                <span className="transition-colors duration-500 hover:text-red-500">R</span>
+                <span className="transition-colors duration-500 hover:text-green-500">G</span>
+                <span className="transition-colors duration-500 hover:text-blue-500">B</span>
                 <span>&nbsp;Design</span>
               </h2>
             </div>

@@ -15,9 +15,9 @@ type Category = { title: string; projects: ProjectItem[] };
 const STUDIO_EMAIL = "hello@rgbstudio.com";
 
 const ABOUT_PILLARS = [
-  { number: "01", title: "Material Experiments", category: "Pillar 01 / 03" },
-  { number: "02", title: "Computational Design", category: "Pillar 02 / 03" },
-  { number: "03", title: "Multi-disciplinary", category: "Pillar 03 / 03" },
+  { number: "01", title: "Material", category: "Our Expertise · 01 / 03" },
+  { number: "02", title: "Systems", category: "Our Expertise · 02 / 03" },
+  { number: "03", title: "Space", category: "Our Expertise · 03 / 03" },
 ] as const;
 
 const CONTACT_CHANNELS = [

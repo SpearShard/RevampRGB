@@ -135,8 +135,8 @@ export default function LandingPage() {
                     <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2">
                         <div className="editorial-item md:col-span-2 flex flex-col gap-1 will-change-transform">
                             
-                            <h1 className="mix-blend-difference text-[clamp(1.8rem,4vw,3.5rem)] m-0 font-bold leading-[0.95] text-white uppercase tracking-[-0.02em]">
-                                MATHEMATICAL<br />CONVERGENCE
+                            <h1 className="text-[clamp(2.2rem,5vw,4.2rem)] m-0 font-bold leading-[0.95] text-[#ff2433] uppercase tracking-[-0.02em]">
+                                Design
                             </h1>
                         </div>
                         <div className="editorial-item md:col-start-4 text-left md:text-right flex items-start md:justify-end will-change-transform">
@@ -149,9 +149,9 @@ export default function LandingPage() {
                 <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 my-auto">
                     <div className="editorial-item md:col-start-2 md:col-span-2 flex flex-col gap-4 will-change-transform">
                         <h2 
-                            className="mix-blend-difference text-[clamp(1.3rem,2.8vw,2.4rem)] m-0 font-normal leading-[1.1] text-white tracking-[-0.01em]"
+                            className="text-[clamp(2rem,4.5vw,3.8rem)] m-0 font-bold leading-[1.0] text-[#1ff261] uppercase tracking-[-0.02em]"
                         >
-                            Generating organic fluidity through rigid structural node parameters.
+                            Research
                         </h2>
                     </div>
                 </div>
@@ -159,13 +159,9 @@ export default function LandingPage() {
                 {/* ZONE 03: Bottom Technical Grounding Row */}
                 <div className="w-full flex flex-col gap-4">
                     <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 items-end">
-                        <div className="editorial-item md:col-span-2 font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase flex flex-col gap-1 will-change-transform">
-                            <span>RENDER INFRASTRUCTURE MATRIX</span>
-                            <span>ALL DATA VISUALIZED IN REALTIME</span>
-                        </div>
-                        <div className="editorial-item md:col-start-4 text-left md:text-right will-change-transform">
-                            <h3 className="mix-blend-difference text-[clamp(2rem,5vw,4.5rem)] m-0 font-bold leading-[0.8] text-white uppercase tracking-[-0.04em]">
-                                LABS®
+                        <div className="editorial-item md:col-start-3 md:col-span-2 text-left md:text-right will-change-transform">
+                            <h3 className="text-[clamp(2rem,4.5vw,3.8rem)] m-0 font-bold leading-[0.9] text-[#0056e6] uppercase tracking-[-0.02em]">
+                                Intersections
                             </h3>
                         </div>
                     </div>
