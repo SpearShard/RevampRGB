@@ -6,14 +6,15 @@ import localFont from "next/font/local";
 import LiquidGlassText from "./LiquidGlassText";
 
 const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
-
-
 const GalleryShader = dynamic(() => import("./BgShader"), { ssr: false });
 
 export default function LandingPage() {
     const sectionRef = useRef<HTMLDivElement>(null);
     const canvasContainerRef = useRef<HTMLDivElement>(null);
     const textGroupRef = useRef<HTMLDivElement>(null);
+    const designPrismRef = useRef<HTMLSpanElement>(null);
+    const researchPrismRef = useRef<HTMLSpanElement>(null);
+    const intersectionsPrismRef = useRef<HTMLSpanElement>(null);
     const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
 
     useEffect(() => {
@@ -22,6 +23,33 @@ export default function LandingPage() {
         sync();
         mq.addEventListener("change", sync);
         return () => mq.removeEventListener("change", sync);
+    }, []);
+
+    useEffect(() => {
+        const section = sectionRef.current;
+        if (!section) return;
+
+        const handleMouseMove = (e: MouseEvent) => {
+            const targets = [
+                designPrismRef.current,
+                researchPrismRef.current,
+                intersectionsPrismRef.current,
+            ];
+            for (const el of targets) {
+                if (!el) continue;
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0) continue;
+                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                gsap.to(el, {
+                    '--prism-x': `${xPct}%`,
+                    duration: 0.4,
+                    ease: 'power2.out',
+                });
+            }
+        };
+
+        section.addEventListener('mousemove', handleMouseMove);
+        return () => section.removeEventListener('mousemove', handleMouseMove);
     }, []);
 
     useEffect(() => {
@@ -135,8 +163,14 @@ export default function LandingPage() {
                             />
                         </span>
                         <span
-                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
-                            style={{ textShadow: "0 0 22px rgba(255, 36, 51, 0.28), -1px 0 0 rgba(255, 36, 51, 0.32)" }}
+                            ref={designPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '22%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #ff2433 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
                         >
                             Design
                         </span>
@@ -154,8 +188,14 @@ export default function LandingPage() {
                             />
                         </span>
                         <span
-                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
-                            style={{ textShadow: "0 0 22px rgba(31, 242, 97, 0.26), -1px 0 0 rgba(31, 242, 97, 0.30)" }}
+                            ref={researchPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '36%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #1ff261 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
                         >
                             Research
                         </span>
@@ -173,8 +213,14 @@ export default function LandingPage() {
                             />
                         </span>
                         <span
-                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
-                            style={{ textShadow: "0 0 22px rgba(0, 86, 230, 0.32), -1px 0 0 rgba(0, 86, 230, 0.36)" }}
+                            ref={intersectionsPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '52%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #0056e6 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
                         >
                             Intersections
                         </span>
