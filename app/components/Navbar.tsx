@@ -472,40 +472,24 @@ export default function Navbar() {
 
 
 
-      {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
+      {/* Mobile Top-Right 120fps GPU-Morphed Liquid Glass Blob Menu */}
       <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
+        {/* Morphing Liquid Glass Blob (fixed 216x248 backing buffer scaled purely on GPU) */}
         <div
-          className={`relative isolate ml-auto overflow-hidden transition-[width,height,border-radius,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
+          className={`relative isolate h-[248px] w-[216px] origin-top-right overflow-hidden rounded-[22px] transition-transform duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
             mobileMenuOpen
-              ? 'h-[248px] w-[216px] rounded-[22px]'
-              : 'h-10 w-10 rounded-[13px] active:scale-95'
+              ? 'pointer-events-auto scale-100'
+              : 'pointer-events-none scale-x-[0.1852] scale-y-[0.1613]'
           }`}
         >
-          {!isDesktop && <LiquidSurface radius={mobileMenuOpen ? 22 : 13} />}
-
-          {/* 3-line Hamburger Trigger */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Open navigation menu"
-            className={`absolute inset-0 z-20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out ${
-              mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'opacity-100 scale-100 rotate-0'
-            }`}
-          >
-            <span className="flex flex-col items-end gap-[5px]">
-              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-              <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
-              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-            </span>
-          </button>
+          {!isDesktop && <LiquidSurface radius={mobileMenuOpen ? 22 : 70} />}
 
           {/* Expanded Menu Content */}
           <div
             className={`relative z-10 w-[216px] transition-[opacity,transform] ${
               mobileMenuOpen
-                ? 'pointer-events-auto opacity-100 translate-y-0 duration-300 delay-100 ease-out'
-                : 'pointer-events-none opacity-0 -translate-y-1.5 duration-150 ease-in'
+                ? 'pointer-events-auto opacity-100 translate-y-0 duration-200 delay-75 ease-out'
+                : 'pointer-events-none opacity-0 -translate-y-1 duration-100 ease-in'
             }`}
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
@@ -535,7 +519,7 @@ export default function Navbar() {
                       e.preventDefault();
                       navigateTo(link.href);
                     }}
-                    className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-colors duration-200 no-underline ${
+                    className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-colors duration-150 no-underline ${
                       isActive
                         ? 'bg-white/[0.12] text-white'
                         : 'text-white/70 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
@@ -551,6 +535,23 @@ export default function Navbar() {
             </nav>
           </div>
         </div>
+
+        {/* Unsquashed 3-line Hamburger Trigger sitting on top of the collapsed 40x40 blob */}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Open navigation menu"
+          className={`absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-[13px] transition-[opacity,transform] duration-200 ease-out active:scale-90 ${
+            mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'pointer-events-auto opacity-100 scale-100 rotate-0'
+          }`}
+        >
+          <span className="flex flex-col items-end gap-[5px]">
+            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+            <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
+            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+          </span>
+        </button>
       </div>
 
       {/* Desktop WebGL2 Apple Liquid Glass canvases (dock + Enter key) */}
