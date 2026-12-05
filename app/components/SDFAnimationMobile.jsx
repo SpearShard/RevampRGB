@@ -1044,7 +1044,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.1;
                 chunk.mesh.position.z += (fz - chunk.mesh.position.z) * 0.1;
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
-                formationScale = isAboutColorMatch ? 1.12 : 0.82;
+                formationScale = isAboutColorMatch ? 0.86 : 0.64;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
                 const formsLogo = true;

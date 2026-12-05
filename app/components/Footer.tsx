@@ -11,6 +11,11 @@ const displayScript = localFont({
   display: "swap",
 });
 
+const panchangFont = localFont({
+  src: "../fonts/Panchang-Bold.woff2",
+  display: "swap",
+});
+
 const GLYPH_VERT = `#version 300 es
 void main() {
   vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -485,10 +490,10 @@ export default function Footer() {
         <div className="relative z-10">
           <div className="relative overflow-hidden">
             <div className="translate-y-[18%]">
-              <h2 className="flex select-none justify-center text-center text-[5rem] font-[500] uppercase leading-[0.8] tracking-[-0.1em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[14rem] xl:text-[18rem]">
-                <span className="transition-colors duration-500 hover:text-red-500">R</span>
-                <span className="transition-colors duration-500 hover:text-green-500">G</span>
-                <span className="transition-colors duration-500 hover:text-blue-500">B</span>
+              <h2 className="flex select-none items-baseline justify-center text-center text-[5rem] font-[500] uppercase leading-[0.8] tracking-[-0.1em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[14rem] xl:text-[18rem]">
+                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-red-500`}>R</span>
+                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-green-500`}>G</span>
+                <span className={`${panchangFont.className} transition-colors duration-500 hover:text-blue-500`}>B</span>
                 <span>&nbsp;Design</span>
               </h2>
             </div>
@@ -513,7 +518,7 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[36vw] overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 h-[28vw] overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
@@ -521,15 +526,15 @@ export default function Footer() {
             />
             <div className="relative z-10 py-2">
               <h2
-                className={`${displayScript.className} flex select-none justify-center whitespace-nowrap text-center text-[28vw] uppercase leading-[0.92] tracking-[-0.02em]`}
+                className={`${displayScript.className} flex select-none items-baseline justify-center whitespace-nowrap text-center text-[21vw] uppercase leading-[0.92] tracking-[-0.02em]`}
               >
-                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-[#ff2433]/25"}>
+                <span ref={rSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#ff2433]/25"}`}>
                   R
                 </span>
-                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-[#1ff261]/25"}>
+                <span ref={gSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#1ff261]/25"}`}>
                   G
                 </span>
-                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-[#0056e6]/25"}>
+                <span ref={bSpanRef} className={`${panchangFont.className} ${glassReady ? "text-transparent" : "text-[#0056e6]/25"}`}>
                   B
                 </span>
                 <span ref={designSpanRef} className={glassReady ? "text-transparent" : "text-white/25"}>
