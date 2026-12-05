@@ -35,8 +35,10 @@ export function createDockBackdrop() {
   // The part of the screen that overflow-hidden ancestors leave visible.
   const visibleBounds = (el: Element) => {
     let left = -Infinity, top = -Infinity, right = Infinity, bottom = Infinity;
+    if (getComputedStyle(el).position === 'fixed') return { left, top, right, bottom };
     for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
       const style = getComputedStyle(node);
+      if (style.position === 'fixed') break;
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
       const r = node.getBoundingClientRect();
       if (style.overflowX !== 'visible') {

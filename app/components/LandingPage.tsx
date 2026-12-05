@@ -2,7 +2,10 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import localFont from "next/font/local";
 import LiquidGlassText from "./LiquidGlassText";
+
+const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
 
 
 const GalleryShader = dynamic(() => import("./BgShader"), { ssr: false });
@@ -119,38 +122,62 @@ export default function LandingPage() {
             {/* Stacked one below the other on the left-middle side (clear of the right-side fractal on desktop) */}
             <div 
                 ref={textGroupRef}
-                className="relative z-10 w-full max-w-[1600px] mx-auto flex flex-col items-start justify-center gap-5 md:gap-5 pointer-events-none px-2"
+                className="relative z-10 w-full max-w-[1600px] mx-auto flex flex-col items-start justify-center gap-5 md:gap-4 pointer-events-none px-2"
             >
                 <div className="editorial-item will-change-transform">
                     <h1 className="m-0">
-                        <LiquidGlassText
-                            text="Design"
-                            borderTint={[1.0, 0.24, 0.30]}
-                            fallbackColorClass="text-[#ff2433]/30"
-                            className="text-[11.5vw] md:text-[clamp(2.2rem,3.9vw,3.7rem)]"
-                        />
+                        <span className="sm:hidden">
+                            <LiquidGlassText
+                                text="Design"
+                                borderTint={[1.0, 0.24, 0.30]}
+                                fallbackColorClass="text-[#ff2433]/30"
+                                className="text-[11.5vw]"
+                            />
+                        </span>
+                        <span
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
+                            style={{ textShadow: "0 0 22px rgba(255, 36, 51, 0.28), -1px 0 0 rgba(255, 36, 51, 0.32)" }}
+                        >
+                            Design
+                        </span>
                     </h1>
                 </div>
 
                 <div className="editorial-item will-change-transform">
                     <h2 className="m-0">
-                        <LiquidGlassText
-                            text="Research"
-                            borderTint={[0.20, 0.96, 0.44]}
-                            fallbackColorClass="text-[#1ff261]/30"
-                            className="text-[10vw] md:text-[clamp(2.2rem,3.9vw,3.7rem)]"
-                        />
+                        <span className="sm:hidden">
+                            <LiquidGlassText
+                                text="Research"
+                                borderTint={[0.20, 0.96, 0.44]}
+                                fallbackColorClass="text-[#1ff261]/30"
+                                className="text-[10vw]"
+                            />
+                        </span>
+                        <span
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
+                            style={{ textShadow: "0 0 22px rgba(31, 242, 97, 0.26), -1px 0 0 rgba(31, 242, 97, 0.30)" }}
+                        >
+                            Research
+                        </span>
                     </h2>
                 </div>
 
                 <div className="editorial-item will-change-transform">
                     <h3 className="m-0">
-                        <LiquidGlassText
-                            text="Intersections"
-                            borderTint={[0.22, 0.56, 1.0]}
-                            fallbackColorClass="text-[#0056e6]/30"
-                            className="text-[7.8vw] md:text-[clamp(2.2rem,3.9vw,3.7rem)]"
-                        />
+                        <span className="sm:hidden">
+                            <LiquidGlassText
+                                text="Intersections"
+                                borderTint={[0.22, 0.56, 1.0]}
+                                fallbackColorClass="text-[#0056e6]/30"
+                                className="text-[7.8vw]"
+                            />
+                        </span>
+                        <span
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-white text-[clamp(2.5rem,4.4vw,4.2rem)]`}
+                            style={{ textShadow: "0 0 22px rgba(0, 86, 230, 0.32), -1px 0 0 rgba(0, 86, 230, 0.36)" }}
+                        >
+                            Intersections
+                        </span>
                     </h3>
                 </div>
             </div>
