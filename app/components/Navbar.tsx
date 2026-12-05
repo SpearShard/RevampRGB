@@ -450,9 +450,8 @@ export default function Navbar() {
       {/* Top Left Logo */}
       <header
         ref={logoShellRef}
-        className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none max-sm:isolate max-sm:overflow-hidden max-sm:rounded-[13px] max-sm:px-2 max-sm:py-1.5"
+        className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none"
       >
-        {!isDesktop && <LiquidSurface radius={13} />}
         <Link
           href="/"
           onClick={(e) => {
@@ -472,51 +471,35 @@ export default function Navbar() {
 
 
 
-      {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
-      <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
+      {/* Mobile Top-Right Morphing Liquid Glass Blob Menu (GPU-only scale morph) */}
+      <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 h-10 w-10 select-none sm:hidden">
         <div
-          className={`relative isolate ml-auto overflow-hidden transition-[width,height,border-radius,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
+          className={`relative isolate ml-auto h-[212px] w-[216px] origin-top-right overflow-hidden transition-[transform,border-radius] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
             mobileMenuOpen
-              ? 'h-[248px] w-[216px] rounded-[22px]'
-              : 'h-10 w-10 rounded-[13px] active:scale-95'
+              ? 'scale-100 rounded-[22px]'
+              : 'pointer-events-none scale-x-[0.1852] scale-y-[0.1887] rounded-[68px]'
           }`}
+          style={{ position: 'absolute', top: 0, right: 0 }}
         >
-          {!isDesktop && <LiquidSurface radius={mobileMenuOpen ? 22 : 13} />}
-
-          {/* 3-line Hamburger Trigger */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Open navigation menu"
-            className={`absolute inset-0 z-20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out ${
-              mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'opacity-100 scale-100 rotate-0'
-            }`}
-          >
-            <span className="flex flex-col items-end gap-[5px]">
-              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-              <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
-              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-            </span>
-          </button>
+          {!isDesktop && <LiquidSurface radius={22} />}
 
           {/* Expanded Menu Content */}
           <div
-            className={`relative z-10 w-[216px] transition-[opacity,transform] ${
+            className={`relative z-10 w-[216px] transition-opacity duration-200 ${
               mobileMenuOpen
-                ? 'pointer-events-auto opacity-100 translate-y-0 duration-300 delay-100 ease-out'
-                : 'pointer-events-none opacity-0 -translate-y-1.5 duration-150 ease-in'
+                ? 'pointer-events-auto opacity-100 delay-75 ease-out'
+                : 'pointer-events-none opacity-0 ease-in'
             }`}
           >
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
-              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
+              <span className="rounded-md bg-[#08090e]/90 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.22em] text-white/75">
                 Menu
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/75 transition-colors active:bg-white/20"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-[#08090e]/85 text-white/85 transition-colors active:bg-white/20"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M18 6L6 18M6 6l12 12" />
@@ -524,7 +507,7 @@ export default function Navbar() {
               </button>
             </div>
 
-            <nav className="flex flex-col gap-0.5 p-2">
+            <nav className="flex flex-col gap-1 p-2">
               {LINKS.map((link) => {
                 const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
                 return (
@@ -535,22 +518,41 @@ export default function Navbar() {
                       e.preventDefault();
                       navigateTo(link.href);
                     }}
-                    className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-colors duration-200 no-underline ${
+                    className={`flex items-center justify-between rounded-[13px] px-2.5 py-1.5 transition-colors duration-200 no-underline ${
                       isActive
-                        ? 'bg-white/[0.12] text-white'
-                        : 'text-white/70 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
+                        ? 'bg-white/[0.10] text-white'
+                        : 'text-white/85 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
                     }`}
                   >
-                    <span className="text-xs font-medium uppercase tracking-[0.14em]">
+                    <span className="rounded-md bg-[#08090e]/92 px-2 py-0.5 text-xs font-medium uppercase tracking-[0.14em] text-white">
                       {link.label}
                     </span>
-                    <span className="font-mono text-[10px] text-white/35">{link.code}</span>
+                    <span className="rounded-md bg-[#08090e]/92 px-1.5 py-0.5 font-mono text-[10px] text-white/65">
+                      {link.code}
+                    </span>
                   </Link>
                 );
               })}
             </nav>
           </div>
         </div>
+
+        {/* Unsquashed 40x40 3-line Hamburger Trigger */}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Open navigation menu"
+          className={`absolute top-0 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-[13px] transition-[opacity,transform] duration-200 ease-out active:scale-95 ${
+            mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'opacity-100 scale-100 rotate-0'
+          }`}
+        >
+          <span className="flex flex-col items-end gap-[5px]">
+            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+            <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
+            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+          </span>
+        </button>
       </div>
 
       {/* Desktop WebGL2 Apple Liquid Glass canvases (dock + Enter key) */}

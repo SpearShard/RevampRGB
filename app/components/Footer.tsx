@@ -108,9 +108,21 @@ void main() {
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(lum), col, 1.25) * 1.04;
 
-  // Crisp clear Fresnel rim
+  // Very faint R / G / B hint strictly on the borders, clear glass inside
+  bool isR = uv.x < uSplitX.x;
+  bool isG = !isR && uv.x < uSplitX.y;
+  bool isB = !isR && !isG && uv.x < uSplitX.z;
+  vec3 borderTint = isR
+    ? vec3(1.0, 0.35, 0.40)
+    : isG
+      ? vec3(0.32, 0.96, 0.54)
+      : isB
+        ? vec3(0.35, 0.62, 1.0)
+        : vec3(0.95, 0.98, 1.0);
+
+  // Crisp Fresnel rim with very faint RGB border hint
   float fres = pow(1.0 - n.z, 3.2) * 0.22;
-  vec3 rimHighlight = vec3(0.95, 0.98, 1.0);
+  vec3 rimHighlight = mix(vec3(0.95, 0.98, 1.0), borderTint, 0.20);
   col = mix(col, rimHighlight, clamp(fres, 0.0, 1.0));
 
   // Softened Apple Liquid Glass key & fill specular catchlights

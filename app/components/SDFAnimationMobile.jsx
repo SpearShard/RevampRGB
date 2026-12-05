@@ -271,11 +271,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                         ? vec3(1.0, 0.22, 0.48)
                         : vec3(1.0, 0.12, 0.10);
                 vec3 glyphColor = mix(previousColor, channelColor, transition);
-                float edgeGlow = exp(-abs(shapeDistance) * 52.0) * logoMask;
-                float shimmer = 0.92 + 0.08 * sin(uTime * 2.4 + vLocalPos.z * 8.0);
-                vec3 darkBase = mutedTone * 0.22;
-                vec3 letterSurface = darkBase + glyphColor * logoMask * shimmer * 2.25;
-                letterSurface += glyphColor * edgeGlow * 0.32;
+                vec3 nonColorBase = mutedTone * 0.25;
+                vec3 letterSurface = mix(standardColor, nonColorBase, clamp(logoMask, 0.0, 1.0));
                 gl_FragColor = vec4(mix(standardColor, letterSurface, uContactLetterMode), 1.0);
                 return;
             }
@@ -325,6 +322,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             controls.enableRotate = nextMode === 'project';
             controls.autoRotate = nextMode === 'project';
             controls.autoRotateSpeed = 0.4;
+        }
+        if (nextMode === 'home') {
+            const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const y = window.scrollY;
+            homeScrollTargetRef.current = y < 40 ? 0 : Math.max(0, Math.min(1, y / maxScroll));
+            if (y < 40) homeScrollCurrentRef.current = 0;
         }
         if (immediate) {
             group.position.set(x, y, 0);
@@ -549,14 +552,14 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 }
                 return;
             }
-            if (modeRef.current !== 'project' || isMobileViewportRef.current || !cameraRef.current || !rendererRef.current) return;
+            if (modeRef.current !== 'project' || !cameraRef.current || !rendererRef.current) return;
             if (e.target !== rendererRef.current.domElement) return;
 
             const distMoved = Math.hypot(
                 e.clientX - pointerDownPosRef.current.x,
                 e.clientY - pointerDownPosRef.current.y
             );
-            if (distMoved > 6) return;
+            if (distMoved > 10) return;
 
             const nx = (e.clientX / window.innerWidth) * 2 - 1;
             const ny = -((e.clientY / window.innerHeight) * 2 - 1);
@@ -566,20 +569,10 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 const hitChunk = chunksRef.current.find((chunk) => chunk.index === hits[0].object.userData?.chunkIndex);
                 const hitProject = hitChunk?.project;
                 if (hitProject?.href) {
-                    if (window.innerWidth <= 767) {
-                        setMobileSelectedInfo({
-                            index: hitChunk.index,
-                            project: hitProject,
-                            accentHex: hitChunk.accentHex,
-                        });
-                    } else {
-                        activeHrefRef.current = hitProject.href;
-                        window.dispatchEvent(new CustomEvent('rgb:enter-detail', { detail: { href: hitProject.href } }));
-                        router.push(hitProject.href);
-                    }
+                    activeHrefRef.current = hitProject.href;
+                    window.dispatchEvent(new CustomEvent('rgb:enter-detail', { detail: { href: hitProject.href } }));
+                    router.push(hitProject.href);
                 }
-            } else if (window.innerWidth <= 767) {
-                setMobileSelectedInfo(null);
             }
         };
 
@@ -878,27 +871,6 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
         const baseSplit = 0.28;
         const isMobileHome = modeRef.current === 'home' && isMobileViewportRef.current;
-        const isMobileContactFrame = modeRef.current === 'contact' && isMobileViewportRef.current;
-        let contactFrontSet = null;
-        let contactPetalMap = null;
-        let contactCamRight = null;
-        let contactCamUp = null;
-        let contactCamFwd = null;
-
-        if (isMobileContactFrame && chunks.length > 0) {
-            const invQ = group.quaternion.clone().invert();
-            contactCamRight = logoCameraRightRef.current.clone().applyQuaternion(invQ).normalize();
-            contactCamUp = logoCameraUpRef.current.clone().applyQuaternion(invQ).normalize();
-            contactCamFwd = contactCamRight.clone().cross(contactCamUp).normalize();
-            const ranked = [...chunks].sort((a, b) => b.centroid.dot(contactCamFwd) - a.centroid.dot(contactCamFwd));
-            const frontCount = Math.min(chunks.length, Math.max(6, Math.ceil(chunks.length * 0.5)));
-            contactFrontSet = new Set(ranked.slice(0, frontCount).map((c) => c.index));
-            contactPetalMap = new Map();
-            let pIdx = 0;
-            for (const c of ranked.slice(frontCount)) {
-                contactPetalMap.set(c.index, pIdx++);
-            }
-        }
 
         if (isMobileHome) {
             homeScrollCurrentRef.current += (homeScrollTargetRef.current - homeScrollCurrentRef.current) * 0.1;
@@ -983,10 +955,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
                 chunk.hoverMix += (targetHover - chunk.hoverMix) * 0.14;
-                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.14;
-                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.14;
-                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.14;
-                const nextScale = chunk.mesh.scale.x + (formationScale - chunk.mesh.scale.x) * 0.14;
+                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.16;
+                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.16;
+                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.16;
+                chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.18;
+                chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.18;
+                chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.18;
+                const nextScale = chunk.mesh.scale.x + (formationScale - chunk.mesh.scale.x) * 0.16;
                 chunk.mesh.scale.setScalar(nextScale);
                 chunk.mesh.visible = true;
                 chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
@@ -999,9 +974,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             if (expand < 0.01) {
                 chunk.openVal += (0 - chunk.openVal) * 0.14;
                 chunk.hoverMix += (0 - chunk.hoverMix) * 0.14;
-                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.14;
-                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.14;
-                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.14;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * 0.16;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * 0.16;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * 0.16;
+                chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.18;
+                chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.18;
+                chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.18;
                 const nextScale = chunk.mesh.scale.x + (1 - chunk.mesh.scale.x) * 0.14;
                 chunk.mesh.scale.setScalar(nextScale);
                 chunk.mesh.visible = true;
@@ -1065,10 +1043,9 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.1;
                 chunk.mesh.position.z += (fz - chunk.mesh.position.z) * 0.1;
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
-                formationScale = isAboutColorMatch ? 0.86 : 0.64;
+                formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
-                const formsLogo = contactFrontSet ? contactFrontSet.has(chunk.index) : true;
 
                 chunk.material.uniforms.uPreviousLetter.value = contactPreviousIndexRef.current;
                 chunk.material.uniforms.uActiveLetter.value = currentTab;
@@ -1076,46 +1053,16 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 chunk.material.uniforms.uSwitchProgress.value = contactSwitchProgressRef.current;
                 chunk.material.uniforms.uTime.value = elapsed;
 
-                if (formsLogo) {
-                    // Only the front-facing fractal shards stay centered to carry the changing logo.
-                    chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.12;
-                    chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.12);
-                    const damping = 0.16;
-                    chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
-                    chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
-                    chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
-                    chunk.mesh.rotation.set(0, 0, 0);
-                    targetHover = 0.46;
-                    formationScale = 1.0;
-                } else {
-                    // Remaining shards revolve in 3 concentric RGB circles parallel to the camera.
-                    const petalIndex = contactPetalMap?.get(chunk.index) ?? 0;
-                    const petalCount = Math.max(1, contactPetalMap?.size ?? 1);
-                    const ringIdx = petalIndex % 3;
-                    const ringColor = RGB_ACCENTS[ringIdx].vec;
-                    chunk.material.uniforms.uContactLetterMode.value = 0.0;
-                    chunk.material.uniforms.uHoverColor.value.lerp(ringColor, 0.18);
-
-                    const inRingIndex = Math.floor(petalIndex / 3);
-                    const perRingCount = Math.max(1, Math.ceil((petalCount - ringIdx) / 3));
-                    const speeds = [0.36, -0.25, 0.17];
-                    const radii = [0.52, 0.72, 0.92];
-                    const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7;
-                    const radius = radii[ringIdx];
-                    const cx = Math.cos(angle) * radius;
-                    const cy = Math.sin(angle) * radius;
-                    const cz = -0.18 - ringIdx * 0.06;
-                    const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz;
-                    const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz;
-                    const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz;
-                    const damping = 0.09;
-                    chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
-                    chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
-                    chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                    chunk.mesh.rotation.set(0, 0, angle + Math.PI * 0.5);
-                    targetHover = 0.95;
-                    formationScale = 0.60;
-                }
+                // Keep the fractal whole with all RGB colors; the shader cuts out the logo as non-color.
+                chunk.material.uniforms.uContactLetterMode.value += (1.0 - chunk.material.uniforms.uContactLetterMode.value) * 0.14;
+                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.18);
+                const damping = 0.16;
+                chunk.mesh.position.x += (0 - chunk.mesh.position.x) * damping;
+                chunk.mesh.position.y += (0 - chunk.mesh.position.y) * damping;
+                chunk.mesh.position.z += (0 - chunk.mesh.position.z) * damping;
+                chunk.mesh.rotation.set(0, 0, 0);
+                targetHover = 0.85;
+                formationScale = 1.0;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
