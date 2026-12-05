@@ -505,15 +505,15 @@ export default function Footer() {
             <span>ROSHNI GERA © 2026</span>
           </div>
 
-          <div ref={mobileWrapRef} className="relative z-10 h-[31vw] w-full overflow-hidden">
+          <div ref={mobileWrapRef} className="relative z-10 w-full overflow-hidden">
             <canvas
               ref={mobileCanvasRef}
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 h-full w-full"
             />
-            <div className="relative z-10 flex h-full w-full items-end px-1 pt-1 pb-0">
+            <div className="relative z-10 flex h-full w-full items-end justify-center pb-0">
               <h2
-                className={`${panchangFont.className} flex w-full select-none items-baseline justify-between whitespace-nowrap text-center text-[34vw] uppercase leading-[0.82] tracking-[-0.02em]`}
+                className={`${panchangFont.className} flex w-max shrink-0 select-none items-baseline justify-center whitespace-nowrap text-center text-[37vw] uppercase leading-[0.88] tracking-[-0.04em]`}
               >
                 <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   R
