@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import localFont from "next/font/local";
+import { Red_Hat_Display } from "next/font/google";
 import gsap from "gsap";
 import { createDockBackdrop } from "../utils/dock-backdrop";
 
@@ -16,8 +17,9 @@ const panchangFont = localFont({
   display: "swap",
 });
 
-const styroFont = localFont({
-  src: "../fonts/Styro-Regular.woff2",
+const redHatDisplay = Red_Hat_Display({
+  subsets: ["latin"],
+  weight: ["700", "800"],
   display: "swap",
 });
 
@@ -494,7 +496,7 @@ export default function Footer() {
         <div className="relative z-10">
           <div className="relative overflow-hidden">
             <div className="translate-y-[18%]">
-              <h2 className={`${styroFont.className} flex select-none items-baseline justify-center text-center text-[5rem] font-normal uppercase leading-[0.85] tracking-[0.02em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[13.5rem] xl:text-[17rem]`}>
+              <h2 className={`${redHatDisplay.className} flex select-none items-baseline justify-center text-center text-[15rem] font-normal uppercase leading-[0.85] tracking-[0.02em] text-white sm:text-[7rem] md:text-[10rem] lg:text-[13.5rem] xl:text-[17rem]`}>
                 <span className="transition-colors duration-500 hover:text-red-500">R</span>
                 <span className="transition-colors duration-500 hover:text-green-500">G</span>
                 <span className="transition-colors duration-500 hover:text-blue-500">B</span>

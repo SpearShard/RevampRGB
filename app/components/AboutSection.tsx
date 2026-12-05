@@ -4,26 +4,12 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
 
-const STEPS = ['QUESTION', 'COMPUTE', 'ITERATE', 'DESIGN'] as const;
-
-function HairlineChevron() {
-    return (
-        <svg
-            aria-hidden="true"
-            viewBox="0 0 28 14"
-            fill="none"
-            className="mx-2 inline-block h-[0.55em] w-[1.15em] shrink-0 align-middle opacity-55 md:mx-3"
-        >
-            <path
-                d="M1 7H26M26 7L20.5 1.5M26 7L20.5 12.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </svg>
-    );
-}
+const STEPS = [
+    { num: '01', label: 'QUESTION' },
+    { num: '02', label: 'COMPUTE' },
+    { num: '03', label: 'ITERATE' },
+    { num: '04', label: 'DESIGN' },
+] as const;
 
 export default function PrismInteriorSection() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -66,13 +52,24 @@ export default function PrismInteriorSection() {
             ref={containerRef} 
             className="relative w-full min-h-screen text-[#ffffff] flex flex-col justify-center py-24 px-6 sm:px-16 lg:px-28 overflow-hidden select-none antialiased"
         >
-            <div className="relative w-full max-w-[1500px] mx-auto flex flex-col space-y-20 md:space-y-24 z-10">
+            <div className="relative w-full max-w-[1500px] mx-auto flex flex-col space-y-16 md:space-y-24 z-10">
                 
-                {/* THE PRISM HEADLINE TRACKER */}
-                <div className="w-full max-w-[1380px]">
+                {/* ARCHITECTURAL 4-STEP PRISM SEQUENCE */}
+                <div className="w-full max-w-[1400px]">
+                    <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                        {STEPS.map((step) => (
+                            <div key={step.num} className="flex items-center gap-3 border-b border-white/10 pb-2">
+                                <span className="font-mono text-[10px] tracking-[0.26em] text-white/40">
+                                    {step.num}
+                                </span>
+                                <span className="h-px flex-1 bg-white/10" />
+                            </div>
+                        ))}
+                    </div>
+
                     <h2 
                         ref={headlineRef}
-                        className="flex flex-wrap items-center gap-y-2 text-[clamp(1.65rem,4.1vw,3.55rem)] font-extrabold leading-[1.12] tracking-tighter uppercase transition-shadow duration-300 will-change-[background-image]"
+                        className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 text-[clamp(1.65rem,3.6vw,3.35rem)] font-extrabold leading-[1.02] tracking-tighter uppercase transition-shadow duration-300 will-change-[background-image]"
                         style={{
                             ['--prism-x' as string]: '20%',
                             ['--prism-y' as string]: '20%',
@@ -84,10 +81,9 @@ export default function PrismInteriorSection() {
                             backgroundSize: '150% 150%'
                         }}
                     >
-                        {STEPS.map((step, i) => (
-                            <span key={step} className="inline-flex items-center whitespace-nowrap">
-                                <span>{step}</span>
-                                {i < STEPS.length - 1 && <HairlineChevron />}
+                        {STEPS.map((step) => (
+                            <span key={step.label} className="whitespace-nowrap">
+                                {step.label}
                             </span>
                         ))}
                     </h2>

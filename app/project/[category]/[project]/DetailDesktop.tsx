@@ -5,7 +5,7 @@ import { notFound, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
-import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
 
@@ -63,6 +63,14 @@ export default function DetailDesktop({ params }: PageProps) {
   }
   const accent = RGB_SIGNATURES[globalShardIndex % RGB_SIGNATURES.length];
 
+  const allCategories = Object.entries(projectsData)
+    .filter(([, val]) => val && typeof val === "object" && "projects" in val && Array.isArray((val as ProjectCategory).projects))
+    .map(([key, val]) => ({
+      slug: key,
+      title: (val as ProjectCategory).title,
+      projects: (val as ProjectCategory).projects,
+    }));
+
   const descriptionItems = project?.description ?? [];
   const metadata: Array<[string, string]> = [];
   const mainDescription: string[] = [];
@@ -85,12 +93,6 @@ export default function DetailDesktop({ params }: PageProps) {
 
   const currentProjectIndex =
     category?.projects.findIndex((item) => item.title === project?.title) ?? -1;
-  const previousProject =
-    currentProjectIndex > 0 ? category?.projects[currentProjectIndex - 1] ?? null : null;
-  const nextProject =
-    category && currentProjectIndex >= 0
-      ? category.projects[currentProjectIndex + 1] ?? null
-      : null;
 
   const showNext = useCallback(() => {
     if (lightboxIndex === null || allMediaImages.length === 0) return;
@@ -197,7 +199,6 @@ export default function DetailDesktop({ params }: PageProps) {
           </Link>
 
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-[#090a0f]/70 px-4 py-2 text-[11px] uppercase tracking-[0.2em] text-white/65 backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: accent.hex }} />
             <span>{category.title}</span>
             <span className="text-white/30">·</span>
             <span className="tabular-nums text-white/50">{chapterNumber}</span>
@@ -221,7 +222,7 @@ export default function DetailDesktop({ params }: PageProps) {
             <button
               type="button"
               onClick={() => setLightboxIndex(0)}
-              className="group relative block aspect-[16/10] w-full overflow-hidden rounded-[24px] border border-white/12 bg-[#0a0b10] shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
+              className="group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[24px] border border-white/12 bg-[#0a0b10] shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
             >
               <Image
                 src={project.cover}
@@ -305,7 +306,7 @@ export default function DetailDesktop({ params }: PageProps) {
                       key={`${rowIdx}-${colIdx}`}
                       type="button"
                       onClick={() => setLightboxIndex(globalImgIdx >= 0 ? globalImgIdx : 0)}
-                      className="group relative block aspect-[16/10] w-full overflow-hidden rounded-[22px] border border-white/10 bg-[#0a0b10]"
+                      className="group relative block aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[22px] border border-white/10 bg-[#0a0b10]"
                     >
                       <Image
                         src={src}
@@ -322,87 +323,111 @@ export default function DetailDesktop({ params }: PageProps) {
           </section>
         )}
 
-        {/* Prev / Next Navigation */}
-        {(previousProject || nextProject) && (
-          <nav className="detail-reveal mt-20 flex items-center justify-between gap-4 border-t border-white/10 pt-10">
-            {previousProject ? (
-              <Link
-                href={`/project/${categorySlug}/${projectSlug(previousProject.dir)}`}
-                className="group flex items-center gap-3 rounded-[18px] border border-white/10 bg-[#090a0f]/65 px-5 py-3.5 backdrop-blur-md transition-colors hover:border-white/25"
+        {/* All Projects & Sub-projects Directory */}
+        <section className="detail-reveal mt-20 border-t border-white/10 pt-12">
+          <div className="mb-6 text-[11px] font-medium uppercase tracking-[0.24em] text-white/45">
+            All Projects
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {allCategories.map((cat) => (
+              <div
+                key={cat.slug}
+                className="rounded-[20px] border border-white/10 bg-[#090a0f]/60 p-5 backdrop-blur-md"
               >
-                <ArrowLeft size={16} className="text-white/55 transition-transform group-hover:-translate-x-1 group-hover:text-white" />
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-white/45">Previous</div>
-                  <div className="text-sm font-medium text-white">{previousProject.title}</div>
+                <div className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">
+                  {cat.title}
                 </div>
-              </Link>
-            ) : (
-              <div />
-            )}
-
-            {nextProject && (
-              <Link
-                href={`/project/${categorySlug}/${projectSlug(nextProject.dir)}`}
-                className="group flex items-center gap-3 rounded-[18px] border border-white/10 bg-[#090a0f]/65 px-5 py-3.5 text-right backdrop-blur-md transition-colors hover:border-white/25"
-              >
-                <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-white/45">Next</div>
-                  <div className="text-sm font-medium text-white">{nextProject.title}</div>
+                <div className="flex flex-wrap gap-2">
+                  {cat.projects.map((item) => {
+                    const slug = projectSlug(item.dir);
+                    const isCurrent = cat.slug === categorySlug && slug === selectedProjectSlug;
+                    return (
+                      <Link
+                        key={slug}
+                        href={`/project/${cat.slug}/${slug}`}
+                        className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                          isCurrent
+                            ? "bg-white font-medium text-[#050505]"
+                            : "border border-white/12 bg-white/[0.04] text-white/80 hover:border-white/30 hover:text-white"
+                        }`}
+                      >
+                        {item.title}
+                      </Link>
+                    );
+                  })}
                 </div>
-                <ArrowRight size={16} className="text-white/55 transition-transform group-hover:translate-x-1 group-hover:text-white" />
-              </Link>
-            )}
-          </nav>
-        )}
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      {/* Lightbox */}
+      {/* Lightbox: Expanded image shifted left + right-edge stuck Notch Scale */}
       {lightboxIndex !== null && allMediaImages[lightboxIndex] && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/92 p-6 backdrop-blur-xl"
+          className="fixed inset-0 z-[100] flex items-center justify-start bg-black/92 pl-8 pr-28 py-10 backdrop-blur-xl lg:pl-14 lg:pr-44"
           onClick={closeLightbox}
         >
           <button
             type="button"
             onClick={closeLightbox}
             aria-label="Close lightbox"
-            className="absolute right-6 top-6 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white hover:text-black"
+            className="fixed right-6 top-6 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white hover:text-black"
           >
             <X size={18} />
           </button>
 
+          {/* Left-shifted Expanded Image */}
           <div
-            className="relative h-[82vh] w-full max-w-[1360px]"
+            className="relative h-[82vh] w-full max-w-[1160px]"
             onClick={(e) => e.stopPropagation()}
           >
             <Image
               src={allMediaImages[lightboxIndex]}
               alt={`${project.title} ${lightboxIndex + 1}`}
               fill
-              sizes="100vw"
+              sizes="(min-width: 1024px) 78vw, 90vw"
               className="object-contain"
             />
           </div>
 
+          {/* Right-edge Stuck Notch Scale */}
           {allMediaImages.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); showPrev(); }}
-                aria-label="Previous image"
-                className="absolute left-6 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white hover:bg-white hover:text-black"
-              >
-                <ArrowLeft size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); showNext(); }}
-                aria-label="Next image"
-                className="absolute right-6 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white hover:bg-white hover:text-black"
-              >
-                <ArrowRight size={18} />
-              </button>
-            </>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="fixed right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col items-end gap-3 rounded-l-[22px] border-y border-l border-white/15 bg-[#090a0f]/80 px-4 py-5 shadow-[-20px_0_50px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+            >
+              <div className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-white/60">
+                {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")}
+              </div>
+
+              <div className="flex flex-col items-end gap-1.5">
+                {allMediaImages.map((_, idx) => {
+                  const active = idx === lightboxIndex;
+                  const near = Math.abs(idx - lightboxIndex) === 1;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onMouseEnter={() => setLightboxIndex(idx)}
+                      onClick={() => setLightboxIndex(idx)}
+                      aria-label={`View image ${idx + 1}`}
+                      className="flex h-3.5 w-14 cursor-pointer items-center justify-end focus:outline-none"
+                    >
+                      <span
+                        className={`rounded-full transition-all duration-200 ${
+                          active
+                            ? "h-[2.5px] w-10 bg-white shadow-[0_0_10px_rgba(255,255,255,0.85)]"
+                            : near
+                              ? "h-[1.5px] w-6 bg-white/55"
+                              : "h-[1.5px] w-4 bg-white/25 hover:w-6 hover:bg-white/60"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
       )}

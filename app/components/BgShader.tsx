@@ -143,7 +143,7 @@ export default function AutonomousAuraShader() {
         const clock = new THREE.Clock();
         const hasLoader = Boolean(document.querySelector("[data-home-loader]")) && document.documentElement.dataset.rgbLoaderRevealed !== "true";
         let loaderRevealed = !hasLoader;
-        let isInView = false;
+        let isInView = true;
         let homeIsActive = document.documentElement.dataset.rgbHomeActive !== "false";
         let pageIsVisible = document.visibilityState === "visible";
         let disposed = false;
@@ -172,6 +172,11 @@ export default function AutonomousAuraShader() {
         const handleHomeActive = (event: Event) => {
             const customEvent = event as CustomEvent<{ active: boolean }>;
             homeIsActive = Boolean(customEvent.detail?.active);
+            if (homeIsActive) {
+                handleResize();
+                isInView = true;
+                if (shaderReady) renderer.render(scene, camera);
+            }
             syncLoop();
         };
 

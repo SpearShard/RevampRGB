@@ -506,7 +506,7 @@ export default function WorksPage() {
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
           <div className="relative isolate flex flex-col items-center gap-3 rounded-[22px] px-7 py-4 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
-            {showWorksHint && <LiquidSurface radius={22} />}
+            {showWorksHint && <LiquidSurface radius={22} variant="clear" />}
             <div className="flex w-full items-center justify-between gap-8 px-1">
               <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-white/65">
                 {projects[active].title}

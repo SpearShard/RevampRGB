@@ -8,10 +8,12 @@ import { createDockBackdrop } from '../utils/dock-backdrop';
  * WebGL liquid glass behind the content of its parent element.
  * The parent needs `relative isolate` and no background of its own.
  */
-export default function LiquidSurface({ radius }: { radius: number }) {
+export default function LiquidSurface({ radius, variant = 'smoky' }: { radius: number; variant?: 'smoky' | 'clear' }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const radiusRef = useRef(radius);
   radiusRef.current = radius;
+  const variantRef = useRef(variant);
+  variantRef.current = variant;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,14 +74,14 @@ export default function LiquidSurface({ radius }: { radius: number }) {
           height: r.height,
           radius: radiusRef.current,
           bezel: 24,
-          thickness: 46,
-          dispersion: 0.045,
-          blur: 1.35,
-          tint: [0.05, 0.06, 0.09],
-          tintAmount: 0.24,
-          saturation: 1.2,
-          specular: 0.75,
-          fresnel: 0.24,
+          thickness: variantRef.current === 'clear' ? 52 : 46,
+          dispersion: variantRef.current === 'clear' ? 0.09 : 0.045,
+          blur: variantRef.current === 'clear' ? 0 : 1.35,
+          tint: variantRef.current === 'clear' ? [1, 1, 1] : [0.05, 0.06, 0.09],
+          tintAmount: variantRef.current === 'clear' ? 0.02 : 0.24,
+          saturation: variantRef.current === 'clear' ? 1.35 : 1.2,
+          specular: variantRef.current === 'clear' ? 1.15 : 0.75,
+          fresnel: variantRef.current === 'clear' ? 0.18 : 0.24,
           shadow: 0,
         },
       ]);
