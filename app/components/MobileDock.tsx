@@ -233,18 +233,18 @@ export default function MobileDock() {
             radius: 26,
             // Use the clearer About-page optical profile for every mobile dock
             // and its attached middle card; retain only the subtle mode tint.
-            bezel: 15,
-            thickness: 38,
+            bezel: 22,
+            thickness: 44,
             ior: 1.5,
-            dispersion: 0.012,
-            blur: 0.35,
+            dispersion: 0.04,
+            blur: 1.2,
             tint: isTinted ? [0.06, 0.07, 0.11] : [1, 1, 1],
-            tintAmount: 0.06,
-            saturation: 1.05,
-            specular: 0.09,
-            fresnel: 0.015,
+            tintAmount: 0.22,
+            saturation: 1.2,
+            specular: 0.65,
+            fresnel: 0.18,
             lightAngle,
-            shadow: 0.12,
+            shadow: 0.2,
           });
         }
       }
