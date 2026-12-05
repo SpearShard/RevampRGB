@@ -43,7 +43,6 @@ export default function Navbar() {
   const mobileMenuRef = useRef<HTMLDivElement>(null);
 
   const desktopGlassCanvasRef = useRef<HTMLCanvasElement>(null);
-  const enterGlassCanvasRef = useRef<HTMLCanvasElement>(null);
   const desktopPointerNormXRef = useRef(0.5);
   const mobileMenuBtnRef = useRef<HTMLButtonElement>(null);
   const mobileMenuPanelRef = useRef<HTMLDivElement>(null);
@@ -132,59 +131,69 @@ export default function Navbar() {
   useEffect(() => {
     if (!isDesktop || typeof window === 'undefined') return;
     const dockCanvas = desktopGlassCanvasRef.current;
-    const enterCanvas = enterGlassCanvasRef.current;
-    if (!dockCanvas && !enterCanvas) return;
+    if (!dockCanvas) return;
 
-    let dockLg: LiquidGlassGL | null = null;
-    let enterLg: LiquidGlassGL | null = null;
+    let lg: LiquidGlassGL | null = null;
     try {
-      if (dockCanvas) dockLg = new LiquidGlassGL(dockCanvas);
+      lg = new LiquidGlassGL(dockCanvas);
     } catch (error) {
-      console.error('Desktop dock liquid glass initialization failed:', error);
+      console.error('Desktop liquid glass initialization failed:', error);
+      return;
     }
-    try {
-      if (enterCanvas) enterLg = new LiquidGlassGL(enterCanvas);
-    } catch (error) {
-      console.error('Enter button liquid glass initialization failed:', error);
-    }
-    if (!dockLg && !enterLg) return;
 
     let rafId = 0;
     let smoothPointer = desktopPointerNormXRef.current;
     let paintBackdrop = createDockBackdrop();
+    let frameCount = 0;
+    let lastBackdrop: HTMLCanvasElement | null = null;
+    let lastScrollY = window.scrollY;
 
     const tick = () => {
       rafId = requestAnimationFrame(tick);
+      if (!lg) return;
+      frameCount++;
+
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       smoothPointer += (desktopPointerNormXRef.current - smoothPointer) * 0.14;
       const lightAngle = 135 + (smoothPointer - 0.5) * 36;
 
-      // One backdrop covering both pieces of glass, uploaded to each renderer.
       const dr = dockRef.current?.getBoundingClientRect();
       const er = enterBtnRef.current?.getBoundingClientRect();
       const rects = [dr, er].filter((r): r is DOMRect => Boolean(r && r.width > 4 && r.height > 4));
       if (rects.length === 0) return;
-      const left = Math.min(...rects.map((r) => r.left));
-      const top = Math.min(...rects.map((r) => r.top));
-      const area = new DOMRect(
-        left,
-        top,
-        Math.max(...rects.map((r) => r.right)) - left,
-        Math.max(...rects.map((r) => r.bottom)) - top
-      );
-      const backdrop = paintBackdrop(area, dpr, [
-        dockShellRef.current,
-        enterShellRef.current,
-        dockCanvas,
-        enterCanvas,
-      ]);
 
-      // Polished clear glass: no frost taps (they read as grain), barely any tint.
+      const scrollMoved = window.scrollY !== lastScrollY;
+      lastScrollY = window.scrollY;
+      if (!lastBackdrop || scrollMoved || frameCount % 2 === 0) {
+        const left = Math.min(...rects.map((r) => r.left));
+        const top = Math.min(...rects.map((r) => r.top));
+        const area = new DOMRect(
+          left,
+          top,
+          Math.max(...rects.map((r) => r.right)) - left,
+          Math.max(...rects.map((r) => r.bottom)) - top
+        );
+        lastBackdrop = paintBackdrop(area, dpr, [
+          dockShellRef.current,
+          enterShellRef.current,
+          dockCanvas,
+        ]);
+      }
+
+      lg.resize(w, h, dpr);
+      if (lastBackdrop) {
+        try {
+          lg.setBackground(lastBackdrop);
+        } catch (error) {
+          console.warn('Glass backdrop upload failed:', error);
+          paintBackdrop = createDockBackdrop();
+          lastBackdrop = null;
+        }
+      }
+
       const polished = {
         ior: 1.5,
         dispersion: 0.09,
@@ -196,23 +205,11 @@ export default function Navbar() {
         fresnel: 0.18,
         shadow: 0.22,
       };
-      const render = (lg: LiquidGlassGL, shape: LiquidGlassShape) => {
-        lg.resize(w, h, dpr);
-        if (backdrop) {
-          try {
-            lg.setBackground(backdrop);
-          } catch (error) {
-            // A tainted canvas never recovers, so start a fresh one.
-            console.warn('Glass backdrop upload failed:', error);
-            paintBackdrop = createDockBackdrop();
-          }
-        }
-        lg.draw([shape]);
-      };
 
-      if (dockLg && dr && dr.width > 4) {
-        const isTinted = pathnameRef.current === '/about' || pathnameRef.current === '/contact';
-        render(dockLg, {
+      const isTinted = pathnameRef.current === '/about' || pathnameRef.current === '/contact';
+      const shapes: LiquidGlassShape[] = [];
+      if (dr && dr.width > 4) {
+        shapes.push({
           ...polished,
           x: dr.left + dr.width * 0.5,
           y: dr.top + dr.height * 0.5,
@@ -228,9 +225,8 @@ export default function Navbar() {
           lightAngle,
         });
       }
-
-      if (enterLg && er && er.width > 4) {
-        render(enterLg, {
+      if (er && er.width > 4) {
+        shapes.push({
           ...polished,
           x: er.left + er.width * 0.5,
           y: er.top + er.height * 0.5,
@@ -243,13 +239,14 @@ export default function Navbar() {
           lightAngle,
         });
       }
+
+      if (shapes.length > 0) lg.draw(shapes);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(rafId);
-      dockLg?.dispose();
-      enterLg?.dispose();
+      lg?.dispose();
     };
   }, [isDesktop]);
 
@@ -506,7 +503,7 @@ export default function Navbar() {
               : 'pointer-events-none -mt-10 w-[212px] scale-[0.94] opacity-0 blur-[5px] [clip-path:inset(0_0_92%_0_round_20px)]'
           }`}
         >
-          {!isDesktop && <LiquidSurface radius={20} />}
+          {!isDesktop && mobileMenuOpen && <LiquidSurface radius={20} />}
           <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
             <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
               Menu
@@ -560,12 +557,7 @@ export default function Navbar() {
             aria-hidden="true"
             className="pointer-events-none fixed inset-0 z-[49] hidden md:block h-full w-full"
           />
-          <canvas
-            ref={enterGlassCanvasRef}
-            data-liquid-glass="enter"
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-40 hidden sm:block h-full w-full"
-          />
+
         </>
       )}
 

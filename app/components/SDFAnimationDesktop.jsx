@@ -479,7 +479,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             // Navbar's liquid glass samples this canvas from its own rAF loop.
             preserveDrawingBuffer: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setSize(w, h);
         renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
@@ -731,7 +731,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             }
         }
 
-        const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
+        const openRadius = Math.min(layoutViewportRef.current.width || window.innerWidth, layoutViewportRef.current.height || window.innerHeight) * 0.34;
         const baseSplit = 0.28;
 
         for (let i = 0; i < chunks.length; i++) {

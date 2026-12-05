@@ -33,7 +33,8 @@ export default function LiquidSurface({ radius }: { radius: number }) {
       const r = canvas.getBoundingClientRect();
       // Skip all work while off screen.
       if (!cropCtx || r.width < 4 || r.bottom < 0 || r.top > window.innerHeight) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (parseFloat(getComputedStyle(host).opacity || "1") < 0.02) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const backdrop = paint(r, dpr, [host]);
       if (!backdrop) return;
 

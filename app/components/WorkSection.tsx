@@ -281,6 +281,7 @@ export default function WorksPage() {
                   className="relative flex h-[300px] w-full shrink-0 flex-col justify-between overflow-hidden p-5 text-left active:opacity-95"
                 >
                   <img
+                    decoding="async"
                     src={cat.image}
                     alt={cat.title}
                     loading={Math.abs(idx - mobileActive) <= 1 ? "eager" : "lazy"}
@@ -421,6 +422,7 @@ export default function WorksPage() {
             className="absolute left-[3%] hidden h-[320px] w-[220px] overflow-hidden rounded-[28px] opacity-35 blur-md lg:block"
           >
             <img
+                    decoding="async"
               src={
                 projects[(active - 1 + projects.length) % projects.length].thumbImage
               }
@@ -434,6 +436,7 @@ export default function WorksPage() {
             className="absolute right-[3%] hidden h-[320px] w-[220px] overflow-hidden rounded-[28px] opacity-35 blur-md lg:block"
           >
             <img
+                    decoding="async"
               src={projects[(active + 1) % projects.length].thumbImage}
               className="h-full w-full object-cover"
             />
@@ -451,6 +454,7 @@ export default function WorksPage() {
               {projects.map((proj, idx) => (
                 <div key={proj.slug} className="relative h-full w-full shrink-0 overflow-hidden">
                   <img
+                    decoding="async"
                     src={proj.image}
                     alt={proj.title}
                     loading={Math.abs(idx - active) <= 1 ? "eager" : "lazy"}
@@ -503,7 +507,7 @@ export default function WorksPage() {
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
           <div className="relative isolate flex flex-col items-center gap-2 rounded-[20px] px-5 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)]">
-            <LiquidSurface radius={20} />
+            {showWorksHint && <LiquidSurface radius={20} />}
             <div className="flex w-full items-center justify-between gap-6 px-1">
               <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
                 {projects[active].title}

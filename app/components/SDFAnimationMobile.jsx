@@ -64,6 +64,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const labelWorldRef = useRef(new Vector3());
 
     const layoutViewportRef = useRef({ width: 0, height: 0 });
+    const isMobileViewportRef = useRef(true);
     const fractalGroupRef = useRef(null);
     const chunksRef = useRef([]);
     const chunkMeshesRef = useRef([]);
@@ -473,7 +474,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         };
 
         const handlePointerMove = (e) => {
-            if (modeRef.current === 'contact' && window.innerWidth < 640 && contactDragRef.current.active) {
+            if (modeRef.current === 'contact' && isMobileViewportRef.current && contactDragRef.current.active) {
                 const dx = e.clientX - contactDragRef.current.lastX;
                 contactDragRef.current.lastX = e.clientX;
                 if (Math.abs(dx) > 0.1) {
@@ -510,19 +511,19 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         const handlePointerDown = (e) => {
             if ((modeRef.current !== 'project' && modeRef.current !== 'contact') || !rendererRef.current) return;
-            const isContactCanvasHit = modeRef.current === 'contact' && window.innerWidth < 640
+            const isContactCanvasHit = modeRef.current === 'contact' && isMobileViewportRef.current
                 ? Boolean(containerRef.current?.contains(e.target))
                 : e.target === rendererRef.current.domElement;
             if (!isContactCanvasHit) return;
             pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
-            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+            if (modeRef.current === 'contact' && isMobileViewportRef.current) {
                 contactDragRef.current = { active: true, lastX: e.clientX, moved: false };
                 try { rendererRef.current.domElement.setPointerCapture(e.pointerId); } catch {}
             }
         };
 
         const handlePointerUp = (e) => {
-            if (modeRef.current === 'contact' && window.innerWidth < 640 && cameraRef.current && rendererRef.current) {
+            if (modeRef.current === 'contact' && isMobileViewportRef.current && cameraRef.current && rendererRef.current) {
                 const wasDragged = contactDragRef.current.moved;
                 contactDragRef.current.active = false;
                 try {
@@ -548,7 +549,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 }
                 return;
             }
-            if (modeRef.current !== 'project' || window.innerWidth < 640 || !cameraRef.current || !rendererRef.current) return;
+            if (modeRef.current !== 'project' || isMobileViewportRef.current || !cameraRef.current || !rendererRef.current) return;
             if (e.target !== rendererRef.current.domElement) return;
 
             const distMoved = Math.hypot(
@@ -606,6 +607,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         const w = window.innerWidth;
         const h = window.innerHeight;
         layoutViewportRef.current = { width: w, height: h };
+        isMobileViewportRef.current = w < 640;
+        isMobileViewportRef.current = w < 640;
 
         const camera = new OrthographicCamera(w / -2, w / 2, h / 2, h / -2, 0.01, 2600);
         camera.position.z = 1100;
@@ -638,7 +641,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             // OrbitControls sets touch-action:none on connect. Override it for
             // mobile Contact so horizontal pointer drags rotate the fractal
             // while vertical gestures remain available to the page scroller.
-            if (modeRef.current === 'contact' && window.innerWidth < 640) {
+            if (modeRef.current === 'contact' && isMobileViewportRef.current) {
                 canvas.style.pointerEvents = 'auto';
                 canvas.style.touchAction = 'pan-y';
                 canvas.style.width = '100%';
@@ -874,7 +877,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         const openRadius = Math.min(window.innerWidth, window.innerHeight) * 0.34;
         const baseSplit = 0.28;
-        const isMobileHome = modeRef.current === 'home' && window.innerWidth < 640;
+        const isMobileHome = modeRef.current === 'home' && isMobileViewportRef.current;
 
         if (isMobileHome) {
             homeScrollCurrentRef.current += (homeScrollTargetRef.current - homeScrollCurrentRef.current) * 0.1;
@@ -1000,8 +1003,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             const cursorBoost = window.innerWidth > 767 ? cursorActiveCurrentRef.current * Math.max(0, 1 - perpDist / openRadius) * 0.25 : 0;
             const targetOpen = (baseSplit + cursorBoost) * expand;
 
-            const isMobileContact = modeRef.current === 'contact' && window.innerWidth < 640;
-            const isMobileAbout = modeRef.current === 'about' && window.innerWidth < 640;
+            const isMobileContact = modeRef.current === 'contact' && isMobileViewportRef.current;
+            const isMobileAbout = modeRef.current === 'about' && isMobileViewportRef.current;
 
             // The Contact logo is a shader overlay on the shared fractal.
             // Clear it immediately on every non-Contact mode, including About's
@@ -1130,7 +1133,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             }
 
             const detailSelected = modeRef.current === 'detail' && chunk.targetOpacity === 1;
-            const detailScale = detailSelected ? (window.innerWidth < 640 ? 1.32 : 1.58) : 1;
+            const detailScale = detailSelected ? (isMobileViewportRef.current ? 1.32 : 1.58) : 1;
             const projectHoverScale = (modeRef.current === 'project' && isHovered) ? 1.16 : 1.0;
             chunk.mesh.scale.setScalar(detailScale * projectHoverScale * formationScale * (1 + chunk.hoverMix * 0.06));
             chunk.mesh.visible = modeRef.current !== 'detail' || chunk.targetOpacity === 1;
@@ -1144,7 +1147,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
 
         // Keep the contact mark centred on the fractal in world space while
         // orienting its projected shape to the camera on every rendered frame.
-        if (modeRef.current === 'contact' && window.innerWidth < 640 &&
+        if (modeRef.current === 'contact' && isMobileViewportRef.current &&
             fractalGroupRef.current && cameraRef.current) {
             const group = fractalGroupRef.current;
             const camera = cameraRef.current;
@@ -1236,17 +1239,17 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     return (
         <div
             style={{
-                position: mode === 'contact' && window.innerWidth < 640 ? 'fixed' : 'absolute',
-                inset: mode === 'contact' && window.innerWidth < 640 ? 0 : undefined,
+                position: mode === 'contact' && isMobileViewportRef.current ? 'fixed' : 'absolute',
+                inset: mode === 'contact' && isMobileViewportRef.current ? 0 : undefined,
                 width: '100%',
-                height: mode === 'contact' && window.innerWidth < 640 ? '100dvh' : '100%',
+                height: mode === 'contact' && isMobileViewportRef.current ? '100dvh' : '100%',
                 display: 'flex',
                 overflow: 'hidden',
                 backgroundColor: 'transparent',
                 willChange: 'transform',
                 transform: 'translateZ(0)',
-                zIndex: mode === 'contact' && window.innerWidth < 640 ? 1 : undefined,
-                pointerEvents: mode === 'contact' && window.innerWidth < 640 ? 'none' : undefined,
+                zIndex: mode === 'contact' && isMobileViewportRef.current ? 1 : undefined,
+                pointerEvents: mode === 'contact' && isMobileViewportRef.current ? 'none' : undefined,
                 cursor: isCenterTarget ? (hoveredInfo ? 'pointer' : 'grab') : 'default',
             }}
         >
@@ -1274,8 +1277,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 position: 'absolute',
                 width: '100%',
                 height: '100%',
-                touchAction: mode === 'contact' && window.innerWidth < 640 ? 'pan-y' : 'none',
-                pointerEvents: mode === 'project' || (mode === 'contact' && window.innerWidth < 640) ? 'auto' : 'none',
+                touchAction: mode === 'contact' && isMobileViewportRef.current ? 'pan-y' : 'none',
+                pointerEvents: mode === 'project' || (mode === 'contact' && isMobileViewportRef.current) ? 'auto' : 'none',
                 zIndex: 1,
                 willChange: 'transform',
                 transform: 'translateZ(0)',

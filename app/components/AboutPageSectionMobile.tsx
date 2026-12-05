@@ -40,13 +40,17 @@ export default function AboutPageSection() {
     }
 
     let rafId = 0;
+    let cachedFractal: HTMLCanvasElement | null = null;
     const tick = () => {
       rafId = requestAnimationFrame(tick);
       if (!lg) return;
 
-      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5));
 
-      const fractalCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      if (!cachedFractal || !cachedFractal.isConnected) {
+        cachedFractal = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      }
+      const fractalCanvas = cachedFractal;
       if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
         try {
           lg.setBackground(fractalCanvas);

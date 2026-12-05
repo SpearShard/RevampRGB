@@ -197,7 +197,7 @@ export default function RgbAuraBackground({ contained = false }: ShaderProps) {
     const mouseLocation = gl.getUniformLocation(program, 'u_mouse');
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = 1;
       const bounds = contained ? canvas.parentElement?.getBoundingClientRect() : null;
       const width = contained && bounds ? bounds.width : window.innerWidth;
 
@@ -222,10 +222,16 @@ export default function RgbAuraBackground({ contained = false }: ShaderProps) {
     if (resizeObserver && canvas.parentElement) resizeObserver.observe(canvas.parentElement);
     resize();
 
-    let animationFrameId: number;
+    let animationFrameId = 0;
+    let isVisible = document.visibilityState === 'visible';
+    let isInView = true;
     const startTime = performance.now();
 
     const render = () => {
+      if (!isVisible || !isInView) {
+        animationFrameId = 0;
+        return;
+      }
       const currentTime = (performance.now() - startTime) * 0.001;
       currentMouse.current.x += (targetMouse.current.x - currentMouse.current.x) * 0.022;
       currentMouse.current.y += (targetMouse.current.y - currentMouse.current.y) * 0.055;
@@ -237,10 +243,36 @@ export default function RgbAuraBackground({ contained = false }: ShaderProps) {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       animationFrameId = requestAnimationFrame(render);
     };
+
+    const syncAuraLoop = () => {
+      if (isVisible && isInView && !animationFrameId) {
+        animationFrameId = requestAnimationFrame(render);
+      } else if ((!isVisible || !isInView) && animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    };
+
+    const onVisChange = () => {
+      isVisible = document.visibilityState === 'visible';
+      syncAuraLoop();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isInView = Boolean(entries[0]?.isIntersecting);
+        syncAuraLoop();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(canvas);
     render();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      document.removeEventListener('visibilitychange', onVisChange);
+      observer.disconnect();
       window.removeEventListener('resize', resize);
       resizeObserver?.disconnect();
       gl.deleteBuffer(buffer);
