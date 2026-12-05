@@ -400,7 +400,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
     useEffect(() => {
         let isStarted = false;
-        const hasLoader = Boolean(document.querySelector('[data-home-loader]'));
+        const hasLoader = Boolean(document.querySelector('[data-home-loader]')) && document.documentElement.dataset.rgbLoaderRevealed !== 'true';
 
         const startAnimation = () => {
             if (isStarted) return;
