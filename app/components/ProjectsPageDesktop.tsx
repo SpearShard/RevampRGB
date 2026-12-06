@@ -81,6 +81,36 @@ export default function ProjectsPage() {
   ), [categories]);
 
   useEffect(() => {
+    const jumpToCategory = (slug: string | null) => {
+      if (!slug) return;
+      const cat = categories.find((c) => c.slug === slug);
+      if (!cat || cat.items.length === 0) return;
+      const firstChunk = cat.items[0].chunkIndex;
+      setExpandedCategory(cat.slug);
+      setActiveChunkIndex(firstChunk);
+      setIndexOpen(true);
+      window.dispatchEvent(new CustomEvent("rgb:index-hover", { detail: { chunkIndex: firstChunk } }));
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCat = params.get("category");
+    let timer: number | undefined;
+    if (initialCat) {
+      timer = window.setTimeout(() => jumpToCategory(initialCat), 120);
+    }
+
+    const onJump = (e: Event) => {
+      const slug = (e as CustomEvent<{ categorySlug?: string }>).detail?.categorySlug ?? null;
+      jumpToCategory(slug);
+    };
+    window.addEventListener("rgb:project-jump-category", onJump);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("rgb:project-jump-category", onJump);
+    };
+  }, [categories]);
+
+  useEffect(() => {
     const track = mobileScaleRef.current;
     if (!track) return;
     const updateFromScroll = () => {

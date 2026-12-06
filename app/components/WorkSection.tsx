@@ -202,6 +202,7 @@ export default function WorksPage() {
   const mainCardRef = useRef<HTMLDivElement | null>(null);
   const leftCardRef = useRef<HTMLDivElement | null>(null);
   const rightCardRef = useRef<HTMLDivElement | null>(null);
+  const wheelCooldownRef = useRef(0);
 
   const selectDesktopSlide = (nextIdx: number) => {
     if (nextIdx === active) return;
@@ -447,6 +448,17 @@ export default function WorksPage() {
           {/* MAIN PROJECT CARD (Smooth GPU Push-Slide) */}
           <div
             ref={mainCardRef}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+              e.preventDefault();
+              const now = performance.now();
+              if (now - wheelCooldownRef.current < 360) return;
+              wheelCooldownRef.current = now;
+              const nextIdx = e.deltaX > 0
+                ? (active + 1) % projects.length
+                : (active - 1 + projects.length) % projects.length;
+              selectDesktopSlide(nextIdx);
+            }}
             className="group relative h-[460px] w-full max-w-[820px] overflow-hidden rounded-[36px] border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.75)]"
           >
             <div
@@ -471,7 +483,7 @@ export default function WorksPage() {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/85" />
 
             <Link
-              href={projects[active].href}
+              href={`/project?category=${projects[active].slug}`}
               onClick={() => {
                 window.dispatchEvent(new CustomEvent("rgb:project-jump-category", { detail: { categorySlug: projects[active].slug } }));
                 window.dispatchEvent(new CustomEvent("rgb:enter-project"));
