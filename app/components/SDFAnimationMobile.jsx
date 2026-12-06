@@ -78,7 +78,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
-    const contactGravityRef = useRef({ active: false, nx: 0, ny: 0, charge: 0, shockwave: 0, shockNx: 0, shockNy: 0 });
+    const contactDialRef = useRef({ dialPos: 0, activeChannel: 0 });
     const contactPreviousIndexRef = useRef(0);
     const contactSwitchProgressRef = useRef(1);
     const contactChargeRef = useRef(0);
@@ -473,23 +473,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         onHomeScroll();
         window.addEventListener('scroll', onHomeScroll, { passive: true });
         window.addEventListener('rgb:about-select', onAboutSelect);
-        const onContactGravity = (event) => {
+        const onContactDial = (event) => {
             const d = event.detail || {};
-            contactGravityRef.current.active = Boolean(d.active);
-            if (typeof d.nx === 'number') contactGravityRef.current.nx = d.nx;
-            if (typeof d.ny === 'number') contactGravityRef.current.ny = d.ny;
-            if (typeof d.charge === 'number') contactGravityRef.current.charge = Math.max(0, Math.min(1, d.charge));
+            if (typeof d.dialPos === 'number') contactDialRef.current.dialPos = Math.max(0, Math.min(2, d.dialPos));
+            if (typeof d.activeChannel === 'number') contactDialRef.current.activeChannel = ((d.activeChannel % 3) + 3) % 3;
         };
-        const onContactShockwave = (event) => {
-            const d = event.detail || {};
-            contactGravityRef.current.active = false;
-            contactGravityRef.current.charge = 0;
-            contactGravityRef.current.shockwave = 1.0;
-            if (typeof d.nx === 'number') contactGravityRef.current.shockNx = d.nx;
-            if (typeof d.ny === 'number') contactGravityRef.current.shockNy = d.ny;
-        };
-        window.addEventListener('rgb:contact-gravity', onContactGravity);
-        window.addEventListener('rgb:contact-shockwave', onContactShockwave);
+        window.addEventListener('rgb:contact-dial', onContactDial);
         window.addEventListener('rgb:contact-select', onContactSelect);
         window.addEventListener('rgb:contact-charge', onContactCharge);
         window.addEventListener('rgb:contact-fire', onContactFire);
@@ -498,8 +487,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         return () => {
             window.removeEventListener('scroll', onHomeScroll);
             window.removeEventListener('rgb:about-select', onAboutSelect);
-            window.removeEventListener('rgb:contact-gravity', onContactGravity);
-            window.removeEventListener('rgb:contact-shockwave', onContactShockwave);
+            window.removeEventListener('rgb:contact-dial', onContactDial);
             window.removeEventListener('rgb:contact-select', onContactSelect);
             window.removeEventListener('rgb:contact-charge', onContactCharge);
             window.removeEventListener('rgb:contact-fire', onContactFire);
@@ -1241,94 +1229,80 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
-                const currentTab = contactIndexRef.current % 3;
                 contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
                 chunk.material.uniforms.uContactLetterMode.value = 0.0;
 
-                // Idea #2: Magnetic Shatter & Snap (Thumb-Gravity Field)
-                const g = contactGravityRef.current;
-                if (i === 0 && g.shockwave > 0.002) {
-                    g.shockwave *= 0.91;
-                } else if (i === 0) {
-                    g.shockwave = 0;
-                }
+                // Idea #3: 3D Transmission Dial (Architectural Tuner)
+                const dialPos = contactDialRef.current.dialPos;
+                const currentTab = contactDialRef.current.activeChannel % 3;
 
-                // Channel-specific zero-gravity constellation target
-                const total = Math.max(1, chunks.length);
-                const tNorm = chunk.index / total;
-                const baseAngle = tNorm * Math.PI * 2 + elapsed * (currentTab === 1 ? -0.35 : 0.30);
-                let cx = 0;
-                let cy = 0;
-                let cz = 0;
+                // Helper returning [x, y, z, rx, ry, rz, scale] for each sculptural state (0, 1, 2)
+                const getState = (st) => {
+                    const idx = chunk.index;
+                    if (st === 0) {
+                        // 0: Unfolding Envelope Lattice (architectural folded planes)
+                        const isFlap = idx >= 9;
+                        if (!isFlap) {
+                            const col = (idx % 3) - 1;
+                            const row = Math.floor(idx / 3) - 1;
+                            const fold = Math.sin(elapsed * 1.1) * 0.06;
+                            return [col * 0.56, row * 0.38 + 0.08, Math.abs(col) * 0.14 + fold, 0.12, col * 0.28, 0.0, 0.44];
+                        }
+                        const fi = idx - 9;
+                        const fx = (fi - 2) * 0.24;
+                        const fy = 0.34 - Math.abs(fi - 2) * 0.14 + 0.08;
+                        const fz = 0.24 + Math.sin(elapsed * 1.4 + fi * 0.4) * 0.05;
+                        return [fx, fy, fz, -0.35 + Math.sin(elapsed * 1.2) * 0.12, 0.0, (fi - 2) * 0.18, 0.36];
+                    }
+                    if (st === 1) {
+                        // 1: Rotating Camera Aperture (precision iris ring)
+                        const ring = idx < 6 ? 0 : 1;
+                        const count = ring === 0 ? 6 : 8;
+                        const pos = ring === 0 ? idx : idx - 6;
+                        const breathe = 0.08 * Math.sin(elapsed * 1.6);
+                        const r = (ring === 0 ? 0.28 : 0.60) + breathe;
+                        const ang = (pos / count) * Math.PI * 2 + elapsed * (ring === 0 ? 0.45 : -0.28);
+                        return [Math.cos(ang) * r, Math.sin(ang) * r + 0.08, ring === 0 ? 0.18 : -0.06, 0.15, 0.15, ang + 0.65, ring === 0 ? 0.34 : 0.42];
+                    }
+                    // 2: Triangulated Prism Play-Cone
+                    const layer = Math.floor(idx / 4); // 0..3 along X
+                    const sub = idx % 4;
+                    const xPos = -0.34 + layer * 0.24;
+                    const coneR = Math.max(0.06, (3 - layer) * 0.18);
+                    const ang = (sub / 4) * Math.PI * 2 + elapsed * 0.55 + layer * 0.35;
+                    return [xPos, Math.sin(ang) * coneR + 0.08, Math.cos(ang) * coneR + 0.08, ang * 0.25, 0.35, 0.0, 0.42 - layer * 0.04];
+                };
 
-                if (currentTab === 0) {
-                    // Email: elongated diamond ring
-                    cx = Math.cos(baseAngle) * 0.66;
-                    cy = Math.sin(baseAngle) * 0.44 + 0.08;
-                    cz = Math.sin(baseAngle * 2.0 + elapsed) * 0.16;
-                } else if (currentTab === 1) {
-                    // Instagram: dual concentric orbital rings
-                    const inner = chunk.index < 5;
-                    const r = inner ? 0.24 : 0.60;
-                    const dirSign = inner ? 1.4 : -0.8;
-                    const ang = (inner ? chunk.index * 1.256 : (chunk.index - 5) * 0.698) + elapsed * 0.42 * dirSign;
-                    cx = Math.cos(ang) * r;
-                    cy = Math.sin(ang) * r + 0.08;
-                    cz = (inner ? 0.14 : -0.06) + Math.cos(ang * 2.0) * 0.08;
-                } else {
-                    // YouTube: triangular prism vortex
-                    const side = chunk.index % 3;
-                    const step = Math.floor(chunk.index / 3) / 4.5;
-                    const triAngle = side * ((Math.PI * 2) / 3) + elapsed * 0.28;
-                    const r = 0.24 + step * 0.48;
-                    cx = Math.cos(triAngle) * r;
-                    cy = Math.sin(triAngle) * r + 0.08;
-                    cz = (0.5 - step) * 0.26;
-                }
+                const stA = Math.min(2, Math.max(0, Math.floor(dialPos)));
+                const stB = Math.min(2, stA + 1);
+                const frac = dialPos - stA;
+                const u = frac * frac * (3 - 2 * frac);
+                const a = getState(stA);
+                const b = getState(stB);
 
-                // Apply thumb gravity well pull
-                if (g.active) {
-                    const gx = g.nx * 0.65;
-                    const gy = g.ny * 0.85;
-                    const pull = 0.35 + g.charge * 0.60;
-                    const swirlAngle = elapsed * (2.6 + g.charge * 5.2) + chunk.index * 0.58;
-                    const swirlR = (1.0 - g.charge * 0.78) * 0.28;
-                    const tx = gx + Math.cos(swirlAngle) * swirlR;
-                    const ty = gy + Math.sin(swirlAngle) * swirlR;
-                    cx = cx * (1 - pull) + tx * pull;
-                    cy = cy * (1 - pull) + ty * pull;
-                    cz = cz * (1 - pull) + (0.18 + g.charge * 0.14) * pull;
-                } else if (g.shockwave > 0.01) {
-                    // Radial shockwave burst outward from release point
-                    const sx = g.shockNx * 0.65;
-                    const sy = g.shockNy * 0.85;
-                    const dx = cx - sx;
-                    const dy = cy - sy;
-                    const len = Math.max(0.12, Math.hypot(dx, dy));
-                    const burst = g.shockwave * 0.82;
-                    cx += (dx / len) * burst;
-                    cy += (dy / len) * burst;
-                    cz += (chunk.dir.z * 0.5 + 0.2) * burst;
-                }
+                // Mid-transition mechanical lens twist
+                const twist = Math.sin(frac * Math.PI) * 0.45;
+                const cx = a[0] * (1 - u) + b[0] * u;
+                const cy = a[1] * (1 - u) + b[1] * u;
+                const cz = a[2] * (1 - u) + b[2] * u + twist * 0.18;
+                formationScale = a[6] * (1 - u) + b[6] * u;
 
-                formationScale = g.active ? (0.48 - g.charge * 0.14) : (0.56 + g.shockwave * 0.16);
                 const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz - chunk.centroid.x * formationScale;
                 const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz - chunk.centroid.y * formationScale;
                 const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz - chunk.centroid.z * formationScale;
-                const damping = g.active ? 0.20 : 0.11;
+                const damping = 0.16;
                 chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                 chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
 
-                const spinBoost = g.active ? (1.0 + g.charge * 4.0) : (1.0 + g.shockwave * 2.5);
                 chunk.mesh.rotation.set(
-                    Math.sin(elapsed * 0.9 * spinBoost + chunk.index) * 0.35,
-                    Math.cos(elapsed * 0.8 * spinBoost + chunk.index) * 0.35,
-                    Math.sin(elapsed * 0.7 * spinBoost + chunk.index * 0.5) * 0.30
+                    a[3] * (1 - u) + b[3] * u,
+                    a[4] * (1 - u) + b[4] * u + twist,
+                    a[5] * (1 - u) + b[5] * u
                 );
 
                 chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.20);
-                targetHover = g.active ? (0.75 + g.charge * 0.25) : 0.88;
+                targetHover = 0.92;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
