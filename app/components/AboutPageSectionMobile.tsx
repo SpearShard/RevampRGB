@@ -83,7 +83,7 @@ export default function AboutPageSection() {
         cachedFractal = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
       }
       const fractalCanvas = cachedFractal;
-      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0 && (frameCount === 1 || frameCount % uploadStride === 0)) {
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
         try {
           lg.setBackground(fractalCanvas);
         } catch {

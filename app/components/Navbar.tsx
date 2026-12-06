@@ -167,7 +167,7 @@ export default function Navbar() {
 
       const scrollMoved = window.scrollY !== lastScrollY;
       lastScrollY = window.scrollY;
-      const stride = lowEnd ? 6 : 4;
+      const stride = 2;
       let backdropUpdated = false;
       if (!lastBackdrop || scrollMoved || frameCount % stride === 0) {
         const left = Math.min(...rects.map((r) => r.left));

@@ -645,12 +645,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         clockRef.current = new Clock();
 
         const renderer = new WebGLRenderer({
-            antialias: !isLowEndDevice(),
+            antialias: true,
             powerPreference: 'high-performance',
             alpha: true,
             preserveDrawingBuffer: true
         });
-        renderer.setPixelRatio(getOptimalDpr(1.5, 1.25));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setSize(w, h);
         renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
