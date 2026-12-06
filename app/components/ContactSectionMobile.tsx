@@ -67,8 +67,9 @@ export default function ContactSection() {
 
   const glassCanvasRef = useRef<HTMLCanvasElement>(null);
   const headerGlassRef = useRef<HTMLDivElement>(null);
+  const cardGlassRef = useRef<HTMLAnchorElement>(null);
 
-  // WebGL2 Liquid Glass for the top header card
+  // WebGL2 Liquid Glass for both top header card and center logo card
   useEffect(() => {
     const canvas = glassCanvasRef.current;
     if (!canvas || typeof window === "undefined" || window.innerWidth >= 640) {
@@ -102,32 +103,54 @@ export default function ContactSection() {
         }
       }
 
+      const glassBase = {
+        bezel: 24,
+        thickness: 46,
+        ior: 1.5,
+        dispersion: 0.045,
+        blur: 1.35,
+        tint: [0.05, 0.06, 0.09] as [number, number, number],
+        tintAmount: 0.24,
+        saturation: 1.2,
+        specular: 0.75,
+        fresnel: 0.24,
+        lightAngle: 135,
+        shadow: 0.24,
+      };
+
+      const shapes = [];
       const headerEl = headerGlassRef.current;
       if (headerEl) {
         const hr = headerEl.getBoundingClientRect();
         if (hr.width > 4 && hr.height > 4) {
-          lg.draw([
-            {
-              x: hr.left + hr.width * 0.5,
-              y: hr.top + hr.height * 0.5,
-              width: hr.width,
-              height: hr.height,
-              radius: 20,
-              bezel: 24,
-              thickness: 46,
-              ior: 1.5,
-              dispersion: 0.045,
-              blur: 1.35,
-              tint: [0.05, 0.06, 0.09],
-              tintAmount: 0.24,
-              saturation: 1.2,
-              specular: 0.75,
-              fresnel: 0.24,
-              lightAngle: 135,
-              shadow: 0.24,
-            },
-          ]);
+          shapes.push({
+            ...glassBase,
+            x: hr.left + hr.width * 0.5,
+            y: hr.top + hr.height * 0.5,
+            width: hr.width,
+            height: hr.height,
+            radius: 20,
+          });
         }
+      }
+
+      const cardEl = cardGlassRef.current;
+      if (cardEl && isOpenRef.current) {
+        const cr = cardEl.getBoundingClientRect();
+        if (cr.width > 4 && cr.height > 4) {
+          shapes.push({
+            ...glassBase,
+            x: cr.left + cr.width * 0.5,
+            y: cr.top + cr.height * 0.5,
+            width: cr.width,
+            height: cr.height,
+            radius: 20,
+          });
+        }
+      }
+
+      if (shapes.length > 0) {
+        lg.draw(shapes);
       }
     };
 
@@ -271,19 +294,19 @@ export default function ContactSection() {
         </div>
       </header>
 
-      {/* Logo + text underneath inside opaque dark frosted navbar-style UI, nestled inside the fractal */}
-      <div className="pointer-events-none fixed inset-0 z-15 flex items-center justify-center">
+      {/* Center logo + text underneath inside WebGL2 Liquid Glass */}
+      <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center">
         <a
+          ref={cardGlassRef}
           href={current.href}
           target={current.external ? "_blank" : undefined}
           rel={current.external ? "noopener noreferrer" : undefined}
           aria-label={`${current.label} — ${current.handle}`}
-          className="pointer-events-auto flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-[#08090e]/85 px-6 py-4 backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out active:scale-95"
+          className="pointer-events-auto flex flex-col items-center justify-center rounded-[20px] px-6 py-4 transition-all duration-300 ease-out active:scale-95"
           style={{
             opacity: isOpen ? 1 : 0,
             transform: isOpen ? "scale(1)" : "scale(0.62)",
             pointerEvents: isOpen ? "auto" : "none",
-            borderColor: isOpen ? `${current.accent}44` : "rgba(255,255,255,0.12)",
           }}
         >
           <span
@@ -295,7 +318,7 @@ export default function ContactSection() {
           >
             <ChannelLogo index={activeIndex} size={42} />
           </span>
-          <span className="mt-2.5 whitespace-nowrap text-[11px] font-medium tracking-[0.12em] text-white/90">
+          <span className="mt-2.5 whitespace-nowrap text-[11px] font-medium tracking-[0.12em] text-white/95">
             {current.handle}
           </span>
         </a>

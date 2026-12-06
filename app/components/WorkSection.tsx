@@ -7,7 +7,6 @@ import Link from "next/link";
 import localFont from "next/font/local";
 
 const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
-import LiquidSurface from "./LiquidSurface";
 import { useRouter } from "next/navigation";
 import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
@@ -520,8 +519,7 @@ export default function WorksPage() {
 
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
-          <div className="relative isolate flex flex-col items-center gap-3 rounded-[22px] px-7 py-4">
-            <LiquidSurface radius={22} variant="clear" />
+          <div className="relative isolate flex flex-col items-center gap-3 rounded-[22px] border border-white/12 bg-[#08090e]/75 px-7 py-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md">
             <div className="flex w-full items-center justify-between gap-8 px-1">
               <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-white/65">
                 {projects[active].title}

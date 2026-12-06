@@ -85,11 +85,9 @@ export default function ProjectsPage() {
       if (!slug) return;
       const cat = categories.find((c) => c.slug === slug);
       if (!cat || cat.items.length === 0) return;
-      const firstChunk = cat.items[0].chunkIndex;
       setExpandedCategory(cat.slug);
-      setActiveChunkIndex(firstChunk);
+      setActiveChunkIndex(null);
       setIndexOpen(true);
-      window.dispatchEvent(new CustomEvent("rgb:index-hover", { detail: { chunkIndex: firstChunk } }));
     };
 
     const params = new URLSearchParams(window.location.search);
