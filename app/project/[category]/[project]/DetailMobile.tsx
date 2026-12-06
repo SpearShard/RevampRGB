@@ -46,6 +46,7 @@ export default function DetailMobile({ params }: PageProps) {
   const lastTapRef = useRef(0);
   const sliderRef = useRef<HTMLDivElement>(null);
   const isProgrammaticScrollRef = useRef(false);
+  const isTouchingSliderRef = useRef(false);
 
   const category = projectsData[
     categorySlug as keyof typeof projectsData
@@ -128,7 +129,7 @@ export default function DetailMobile({ params }: PageProps) {
   );
 
   useEffect(() => {
-    if (lightboxIndex === null || !sliderRef.current) return;
+    if (lightboxIndex === null || !sliderRef.current || isTouchingSliderRef.current) return;
     const el = sliderRef.current;
     const step = 48;
     isProgrammaticScrollRef.current = true;
@@ -460,9 +461,10 @@ export default function DetailMobile({ params }: PageProps) {
               <div
                 ref={sliderRef}
                 style={{ touchAction: "pan-x" }}
-                onTouchStart={(e) => e.stopPropagation()}
-                onTouchMove={(e) => e.stopPropagation()}
-                onTouchEnd={(e) => e.stopPropagation()}
+                onTouchStart={(e) => { e.stopPropagation(); isTouchingSliderRef.current = true; }}
+                onTouchMove={(e) => { e.stopPropagation(); isTouchingSliderRef.current = true; }}
+                onTouchEnd={(e) => { e.stopPropagation(); isTouchingSliderRef.current = false; const el = sliderRef.current; if (el) { const idx = Math.max(0, Math.min(allMediaImages.length - 1, Math.round(el.scrollLeft / 48))); el.scrollTo({ left: idx * 48, behavior: "smooth" }); } }}
+                onTouchCancel={() => { isTouchingSliderRef.current = false; }}
                 onScroll={() => {
                   if (isProgrammaticScrollRef.current) return;
                   const el = sliderRef.current;
@@ -474,7 +476,7 @@ export default function DetailMobile({ params }: PageProps) {
                     setPanOffset({ x: 0, y: 0 });
                   }
                 }}
-                className="flex w-full snap-x snap-mandatory items-end overflow-x-auto py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="flex w-full items-end overflow-x-auto py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
               >
                 <div className="w-[calc(50%-24px)] shrink-0" aria-hidden="true" />
                 {allMediaImages.map((_, idx) => {
