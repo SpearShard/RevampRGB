@@ -418,6 +418,23 @@ export default function MobileDock() {
     };
   }, [mode, entries, categoryGroups, springSnapTo]);
 
+  // Channel requests from the Contact page (glyph swipe) and the fractal (shard tap).
+  // The dock stays the single owner of the selection and echoes rgb:contact-select.
+  useEffect(() => {
+    if (mode !== "contact") return;
+    const onRequest = (event: Event) => {
+      const raw = Number((event as CustomEvent<{ index?: number }>).detail?.index);
+      if (Number.isNaN(raw)) return;
+      const total = CONTACT_CHANNELS.length;
+      const idx = ((raw % total) + total) % total;
+      setContactIndex(idx);
+      emitSelection(idx, "contact");
+      springSnapTo(idx);
+    };
+    window.addEventListener("rgb:contact-request", onRequest);
+    return () => window.removeEventListener("rgb:contact-request", onRequest);
+  }, [mode, emitSelection, springSnapTo]);
+
   useEffect(() => {
     return () => {
       snapTweenRef.current?.kill();

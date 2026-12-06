@@ -80,6 +80,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const contactIndexRef = useRef(0);
     const contactPreviousIndexRef = useRef(0);
     const contactSwitchProgressRef = useRef(1);
+    const contactChargeRef = useRef(0);
+    const contactChargeTargetRef = useRef(0);
     const lastContactTabRef = useRef(-1);
     const aboutIndexRef = useRef(0);
     const homeScrollTargetRef = useRef(0);
@@ -449,6 +451,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 }
             }
         };
+        // Contact page "hold to transmit": charge pulls the rings in, fire bursts them out.
+        const onContactCharge = (event) => {
+            const p = Number(event.detail?.progress);
+            contactChargeTargetRef.current = Number.isNaN(p) ? 0 : Math.max(0, Math.min(1, p));
+        };
+        const onContactFire = () => {
+            contactChargeTargetRef.current = 0;
+            contactSwitchProgressRef.current = 0;
+        };
         const onAboutSelect = (event) => {
             const idx = Number(event.detail?.index);
             if (!Number.isNaN(idx)) aboutIndexRef.current = ((idx % 3) + 3) % 3;
@@ -462,12 +473,16 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         window.addEventListener('scroll', onHomeScroll, { passive: true });
         window.addEventListener('rgb:about-select', onAboutSelect);
         window.addEventListener('rgb:contact-select', onContactSelect);
+        window.addEventListener('rgb:contact-charge', onContactCharge);
+        window.addEventListener('rgb:contact-fire', onContactFire);
         window.addEventListener('rgb:index-hover', onIndexHover);
         window.addEventListener('rgb:index-clear', onIndexClear);
         return () => {
             window.removeEventListener('scroll', onHomeScroll);
             window.removeEventListener('rgb:about-select', onAboutSelect);
             window.removeEventListener('rgb:contact-select', onContactSelect);
+            window.removeEventListener('rgb:contact-charge', onContactCharge);
+            window.removeEventListener('rgb:contact-fire', onContactFire);
             window.removeEventListener('rgb:index-hover', onIndexHover);
             window.removeEventListener('rgb:index-clear', onIndexClear);
         };
@@ -550,8 +565,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     const hitChunk = chunksRef.current.find((chunk) => chunk.index === hits[0].object.userData?.chunkIndex);
                     if (hitChunk) {
                         const nextIdx = hitChunk.index % 3;
-                        contactIndexRef.current = nextIdx;
-                        window.dispatchEvent(new CustomEvent('rgb:contact-cluster-tap', { detail: { index: nextIdx } }));
+                        // The dock owns the selection and echoes rgb:contact-select to the page and fractal.
+                        window.dispatchEvent(new CustomEvent('rgb:contact-request', { detail: { index: nextIdx } }));
                     }
                 }
                 return;
@@ -1000,6 +1015,11 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         let contactCamUp = null;
         let contactCamFwd = null;
 
+        contactChargeRef.current += ((isMobileContactFrame ? contactChargeTargetRef.current : 0) - contactChargeRef.current) * 0.2;
+        if (isMobileContactFrame) {
+            contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
+        }
+
         if (isMobileContactFrame) {
             const invQ = group.quaternion.clone().invert();
             contactCamRight = logoCameraRightRef.current.clone().applyQuaternion(invQ).normalize();
@@ -1203,33 +1223,56 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
                 contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
-                const toggleKick = Math.sin(contactSwitchProgressRef.current * Math.PI);
-
-                // All fractal pieces revolve around the centered SVG logo in 3 concentric RGB circles parallel to the camera.
                 chunk.material.uniforms.uContactLetterMode.value = 0.0;
-                const ringIdx = chunk.index % 3;
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[ringIdx].vec, 0.18);
 
-                const inRingIndex = Math.floor(chunk.index / 3);
-                const perRingCount = Math.max(1, Math.ceil((chunks.length - ringIdx) / 3));
-                const speeds = [0.38, -0.26, 0.18];
-                const radii = [0.56, 0.76, 0.96];
-                const angle = elapsed * speeds[ringIdx] + (inRingIndex / perRingCount) * Math.PI * 2 + ringIdx * 0.7 + toggleKick * 0.9;
-                const radius = radii[ringIdx] + toggleKick * 0.12;
-                const cx = Math.cos(angle) * radius;
-                const cy = Math.sin(angle) * radius;
-                const cz = -0.14 - ringIdx * 0.06;
-                const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz;
-                const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz;
-                const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz;
-                const damping = 0.09;
+                // 14 uneven 3D fractal pieces physically rearrange to form Email, Instagram, or YouTube
+                const EMAIL_SLOTS = [
+                    [-0.68, 0.42, 0.04], [0.0, 0.44, 0.02], [0.68, 0.42, 0.04],
+                    [0.68, 0.0, 0.0], [0.68, -0.42, 0.04], [0.24, -0.44, 0.02],
+                    [-0.24, -0.44, 0.02], [-0.68, -0.42, 0.04], [-0.68, 0.0, 0.0],
+                    [-0.44, 0.24, 0.10], [-0.22, 0.05, 0.12], [0.0, -0.09, 0.14],
+                    [0.22, 0.05, 0.12], [0.44, 0.24, 0.10],
+                ];
+                const IG_SLOTS = [
+                    [-0.54, 0.54, 0.04], [0.0, 0.56, 0.02], [0.54, 0.54, 0.04],
+                    [0.56, 0.0, 0.0], [0.54, -0.54, 0.04], [0.0, -0.56, 0.02],
+                    [-0.54, -0.54, 0.04], [-0.56, 0.0, 0.0],
+                    [0.0, 0.22, 0.12], [0.21, 0.07, 0.12], [0.13, -0.18, 0.12],
+                    [-0.13, -0.18, 0.12], [-0.21, 0.07, 0.12], [0.33, 0.33, 0.14],
+                ];
+                const YT_SLOTS = [
+                    [-0.70, 0.42, 0.04], [-0.35, 0.45, 0.02], [0.0, 0.46, 0.02],
+                    [0.35, 0.45, 0.02], [0.70, 0.42, 0.04], [0.72, 0.0, 0.0],
+                    [0.70, -0.42, 0.04], [0.0, -0.46, 0.02], [-0.70, -0.42, 0.04],
+                    [-0.72, 0.0, 0.0],
+                    [-0.16, 0.20, 0.14], [-0.16, -0.02, 0.14], [-0.16, -0.22, 0.14],
+                    [0.18, 0.0, 0.16],
+                ];
+                const slotList = currentTab === 0 ? EMAIL_SLOTS : currentTab === 1 ? IG_SLOTS : YT_SLOTS;
+                const slot = slotList[chunk.index % slotList.length];
+                const isInner = (currentTab === 0 && chunk.index >= 9) || (currentTab === 1 && chunk.index >= 8) || (currentTab === 2 && chunk.index >= 10);
+
+                formationScale = isInner ? 0.23 : 0.30;
+                const breath = Math.sin(elapsed * 1.9 + chunk.index * 0.65) * 0.014;
+                const cx = slot[0];
+                const cy = slot[1] + 0.08 + breath;
+                const cz = slot[2];
+
+                const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz - chunk.centroid.x * formationScale;
+                const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz - chunk.centroid.y * formationScale;
+                const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz - chunk.centroid.z * formationScale;
+                const damping = 0.11;
                 chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                 chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-                const rotZ = Math.atan2(Math.sin(angle + Math.PI * 0.5), Math.cos(angle + Math.PI * 0.5));
-                chunk.mesh.rotation.set(0, 0, rotZ);
-                targetHover = 0.92;
-                formationScale = 0.56;
+                chunk.mesh.rotation.set(
+                    Math.sin(elapsed * 0.8 + chunk.index) * 0.12,
+                    Math.cos(elapsed * 0.7 + chunk.index) * 0.12,
+                    Math.sin(elapsed * 0.6 + chunk.index * 0.5) * 0.10
+                );
+
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.16);
+                targetHover = isInner ? 1.0 : 0.78;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
