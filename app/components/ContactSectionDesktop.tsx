@@ -2,12 +2,16 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import localFont from 'next/font/local';
 
-const STUDIO_EMAIL = 'hello@rgbstudio.com';
+const panchangHeading = localFont({ src: '../fonts/Panchang-Bold.woff2', display: 'swap' });
+
+const STUDIO_EMAIL = 'roshni@rgbdesign.in';
 
 const CHANNELS = [
-  { label: 'Instagram', href: 'https://instagram.com' },
-  { label: 'LinkedIn', href: 'https://linkedin.com' },
+  { label: 'Instagram', href: 'https://www.instagram.com/rgb.designresearch' },
+  { label: 'YouTube', href: 'https://www.youtube.com/@RGBDesignResearch' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/rgbdesignresearch/' },
 ] as const;
 
 export default function ContactSection() {
@@ -70,14 +74,7 @@ export default function ContactSection() {
     <main
       ref={containerRef}
       className="relative w-full min-h-screen bg-transparent text-white flex flex-col justify-center py-28 pb-36 px-8 sm:px-16 lg:px-28 overflow-hidden select-none antialiased"
-      style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
     >
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;800&display=swap"
-        rel="stylesheet"
-      />
 
       <div className="relative z-10 w-full max-w-[1500px] mx-auto flex flex-col space-y-20">
         {/* Eyebrow + RGB Prism Headline */}
@@ -88,7 +85,7 @@ export default function ContactSection() {
 
           <h1
             ref={headlineRef}
-            className="editorial-item text-[10vw] sm:text-[7vw] lg:text-[4.8vw] font-extrabold leading-[1.02] tracking-tighter uppercase will-change-[background-image]"
+            className={`${panchangHeading.className} editorial-item text-[7vw] sm:text-[5.2vw] lg:text-[3.8vw] leading-[1.04] tracking-[-0.02em] uppercase will-change-[background-image]`}
             style={{
               ['--prism-x' as string]: '20%',
               ['--prism-y' as string]: '20%',

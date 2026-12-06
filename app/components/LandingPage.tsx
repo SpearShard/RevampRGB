@@ -2,13 +2,21 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import localFont from "next/font/local";
 
+const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
 const GalleryShader = dynamic(() => import("./BgShader"), { ssr: false });
 
 export default function LandingPage() {
     const sectionRef = useRef<HTMLDivElement>(null);
     const canvasContainerRef = useRef<HTMLDivElement>(null);
     const textGroupRef = useRef<HTMLDivElement>(null);
+    const designPrismRef = useRef<HTMLSpanElement>(null);
+    const researchPrismRef = useRef<HTMLSpanElement>(null);
+    const intersectionsPrismRef = useRef<HTMLSpanElement>(null);
+    const mobileDesignRef = useRef<HTMLSpanElement>(null);
+    const mobileResearchRef = useRef<HTMLSpanElement>(null);
+    const mobileIntersectionsRef = useRef<HTMLSpanElement>(null);
     const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
 
     useEffect(() => {
@@ -20,9 +28,76 @@ export default function LandingPage() {
     }, []);
 
     useEffect(() => {
-        const isWaitingForLoader = Boolean(document.querySelector("[data-home-loader]"));
+        const section = sectionRef.current;
+        if (!section) return;
+
+        const handleMouseMove = (e: MouseEvent) => {
+            const targets = [
+                designPrismRef.current,
+                researchPrismRef.current,
+                intersectionsPrismRef.current,
+            ];
+            for (const el of targets) {
+                if (!el) continue;
+                const rect = el.getBoundingClientRect();
+                if (rect.width <= 0) continue;
+                const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+                gsap.to(el, {
+                    '--prism-x': `${xPct}%`,
+                    duration: 0.4,
+                    ease: 'power2.out',
+                });
+            }
+        };
+
+        const mobileTweens: gsap.core.Tween[] = [];
+        if (window.innerWidth < 640) {
+            const mEls = [
+                { el: mobileDesignRef.current, dur: 3.2, delay: 0 },
+                { el: mobileResearchRef.current, dur: 3.6, delay: 0.4 },
+                { el: mobileIntersectionsRef.current, dur: 4.0, delay: 0.8 },
+            ];
+            for (const item of mEls) {
+                if (!item.el) continue;
+                mobileTweens.push(
+                    gsap.fromTo(
+                        item.el,
+                        { '--prism-x': '-15%' },
+                        { '--prism-x': '115%', duration: item.dur, delay: item.delay, repeat: -1, yoyo: true, ease: 'sine.inOut' }
+                    )
+                );
+            }
+        }
+
+        let isSectionInView = true;
+        const syncTweenPlayback = () => {
+            const active = isSectionInView && document.visibilityState !== 'hidden';
+            mobileTweens.forEach((tw) => (active ? tw.play() : tw.pause()));
+        };
+        const observer = typeof IntersectionObserver !== 'undefined' && mobileTweens.length > 0
+            ? new IntersectionObserver(
+                (entries) => {
+                    isSectionInView = entries[0]?.isIntersecting ?? true;
+                    syncTweenPlayback();
+                },
+                { threshold: 0.05 }
+            )
+            : null;
+        observer?.observe(section);
+        document.addEventListener('visibilitychange', syncTweenPlayback);
+
+        section.addEventListener('mousemove', handleMouseMove);
+        return () => {
+            observer?.disconnect();
+            document.removeEventListener('visibilitychange', syncTweenPlayback);
+            section.removeEventListener('mousemove', handleMouseMove);
+            mobileTweens.forEach((tw) => tw.kill());
+        };
+    }, []);
+
+    useEffect(() => {
+        const isWaitingForLoader = Boolean(document.querySelector("[data-home-loader]")) && document.documentElement.dataset.rgbLoaderRevealed !== "true";
         const revealDuration = 2.5;
-        const lineDuration = 1.8;
         const itemDuration = 1.6;
 
         const tl = gsap.timeline({
@@ -39,21 +114,12 @@ export default function LandingPage() {
         }
 
         if (textGroupRef.current) {
-            const lines = textGroupRef.current.querySelectorAll(".editorial-line");
             const items = textGroupRef.current.querySelectorAll(".editorial-item");
-
-            tl.fromTo(
-                lines,
-                { scaleX: 0 },
-                { scaleX: 1, transformOrigin: "left center", duration: lineDuration, stagger: 0.15 },
-                "-=1.8"
-            );
-
             tl.fromTo(
                 items,
                 { opacity: 0, y: 30 },
                 { opacity: 1, y: 0, duration: itemDuration, stagger: 0.1 },
-                "-=1.4"
+                "-=1.6"
             );
         }
 
@@ -64,7 +130,7 @@ export default function LandingPage() {
             playReveal();
         }
 
-        const handleEnterProject = () => {
+        const handleLeaveHome = () => {
             tl.kill();
             if (textGroupRef.current) {
                 gsap.to(textGroupRef.current, {
@@ -85,9 +151,11 @@ export default function LandingPage() {
 
         const handleReturnHome = () => {
             if (textGroupRef.current) {
+                gsap.killTweensOf(textGroupRef.current);
                 gsap.to(textGroupRef.current, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", overwrite: "auto" });
             }
             if (canvasContainerRef.current) {
+                gsap.killTweensOf(canvasContainerRef.current);
                 gsap.to(canvasContainerRef.current, { opacity: 1, duration: 0.6, ease: "power3.out", overwrite: "auto" });
             }
         };
@@ -95,13 +163,13 @@ export default function LandingPage() {
             if ((e as CustomEvent<{ active?: boolean }>).detail?.active) handleReturnHome();
         };
 
-        window.addEventListener("rgb:enter-project", handleEnterProject);
+        window.addEventListener("rgb:enter-project", handleLeaveHome);
         window.addEventListener("rgb:leave-project", handleReturnHome);
         window.addEventListener("rgb:home-active", handleHomeActive);
 
         return () => {
             window.removeEventListener("home-loader:reveal", playReveal);
-            window.removeEventListener("rgb:enter-project", handleEnterProject);
+            window.removeEventListener("rgb:enter-project", handleLeaveHome);
             window.removeEventListener("rgb:leave-project", handleReturnHome);
             window.removeEventListener("rgb:home-active", handleHomeActive);
             tl.kill();
@@ -111,7 +179,7 @@ export default function LandingPage() {
     return (
         <section 
             ref={sectionRef} 
-            className="relative w-full h-screen min-h-[100svh] bg-[#060608] overflow-hidden flex items-start md:items-center justify-center px-5 pt-28 pb-8 md:p-16 select-none"
+            className="relative w-full h-screen min-h-[100svh] bg-[#060608] overflow-hidden flex items-center justify-center px-5 pt-20 pb-8 md:px-16 md:py-16 select-none"
         >
 
             {/* ABSOLUTE VIEWPORT RENDER ENGINE LAYER (FRACTAL IS MOUNTED PERSISTENTLY IN LAYOUT) */}
@@ -119,61 +187,100 @@ export default function LandingPage() {
                 ref={canvasContainerRef} 
                 className="fixed inset-0 w-full h-screen z-0 overflow-hidden pointer-events-none"
             >
-                {/* Full-bleed Red Green Blue liquid base matrix shader */}
                 {isDesktop === true && <GalleryShader />}
             </div>
 
-            {/* HIGH-END INDUSTRIAL ARCHITECTURE LAYOUT */}
+            {/* Stacked one below the other on the left-middle side (clear of the right-side fractal on desktop) */}
             <div 
                 ref={textGroupRef}
-                className="relative z-10 w-full max-w-[1600px] h-full max-h-[600px] max-md:!max-h-none mx-auto flex flex-col justify-between pointer-events-none mix-blend-difference"
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+                className="relative z-10 w-full max-w-[1600px] mx-auto max-sm:h-full max-sm:justify-end max-sm:pb-24 flex flex-col items-start justify-center gap-3.5 md:gap-4 pointer-events-none px-2"
             >
-                
-                {/* ZONE 01: Top Structural Row */}
-                <div className="w-full flex flex-col gap-4">
-                    
-                    <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2">
-                        <div className="editorial-item md:col-span-2 flex flex-col gap-1 will-change-transform">
-                            
-                            <h1 className="text-[clamp(1.8rem,4vw,3.5rem)] m-0 font-bold leading-[0.95] text-white uppercase tracking-[-0.02em]">
-                                MATHEMATICAL<br />CONVERGENCE
-                            </h1>
-                        </div>
-                        <div className="editorial-item md:col-start-4 text-left md:text-right flex items-start md:justify-end will-change-transform">
-                           
-                        </div>
-                    </div>
-                </div>
-
-                {/* ZONE 02: Central Asymmetric Cross-Section */}
-                <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 my-auto">
-                    <div className="editorial-item md:col-start-2 md:col-span-2 flex flex-col gap-4 will-change-transform">
-                        <h2 
-                            className="text-[clamp(1.3rem,2.8vw,2.4rem)] m-0 font-normal leading-[1.1] text-white tracking-[-0.01em]"
-                            style={{ fontFamily: "'Space Mono', monospace" }}
+                <div className="editorial-item will-change-transform">
+                    <h1 className="m-0">
+                        <span
+                            ref={mobileDesignRef}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '20%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #ff2433 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
                         >
-                            Generating organic fluidity through rigid structural node parameters.
-                        </h2>
-                    </div>
+                            Design
+                        </span>
+                        <span
+                            ref={designPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '22%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #ff2433 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Design
+                        </span>
+                    </h1>
                 </div>
 
-                {/* ZONE 03: Bottom Technical Grounding Row */}
-                <div className="w-full flex flex-col gap-4">
-                    <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 px-2 items-end">
-                        <div className="editorial-item md:col-span-2 font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase flex flex-col gap-1 will-change-transform">
-                            <span>RENDER INFRASTRUCTURE MATRIX</span>
-                            <span>ALL DATA VISUALIZED IN REALTIME</span>
-                        </div>
-                        <div className="editorial-item md:col-start-4 text-left md:text-right will-change-transform">
-                            <h3 className="text-[clamp(2rem,5vw,4.5rem)] m-0 font-bold leading-[0.8] text-white uppercase tracking-[-0.04em]">
-                                LABS®
-                            </h3>
-                        </div>
-                    </div>
-                    <div className="editorial-line w-full h-[1px] bg-white/20 will-change-transform" />
+                <div className="editorial-item will-change-transform">
+                    <h2 className="m-0">
+                        <span
+                            ref={mobileResearchRef}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '20%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #1ff261 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Research
+                        </span>
+                        <span
+                            ref={researchPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '36%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #1ff261 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Research
+                        </span>
+                    </h2>
                 </div>
 
+                <div className="editorial-item will-change-transform">
+                    <h3 className="m-0">
+                        <span
+                            ref={mobileIntersectionsRef}
+                            className={`${panchangHeading.className} sm:hidden inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[7.2vw] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '20%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 18%), #0056e6 var(--prism-x), #ffffff calc(var(--prism-x) + 18%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Intersections
+                        </span>
+                        <span
+                            ref={intersectionsPrismRef}
+                            className={`${panchangHeading.className} hidden sm:inline-block uppercase leading-[0.95] tracking-[-0.02em] text-[clamp(2.5rem,4.4vw,4.2rem)] will-change-[background-image]`}
+                            style={{
+                                ['--prism-x' as string]: '52%',
+                                backgroundImage: 'linear-gradient(135deg, #ffffff calc(var(--prism-x) - 14%), #0056e6 var(--prism-x), #ffffff calc(var(--prism-x) + 14%))',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
+                            Intersections
+                        </span>
+                    </h3>
+                </div>
             </div>
         </section>
     );

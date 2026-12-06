@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimalDpr, isLowEndDevice } from '../utils/perf-tier';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import RgbAuraBackground from './bgwebglshaders/RgbAuraBackground';
@@ -177,7 +178,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         const homeScale = mobile ? baseDimension * 0.9 : baseDimension * 0.85;
 
         if (pageMode === 'detail') {
-            return { scale: homeScale * 0.68, x: 0, y: 0, rotationZ: Math.PI / 2 };
+            return { scale: homeScale * 1.15, x: 0, y: 0, rotationZ: Math.PI / 2 };
         }
 
         if (isCentered || pageMode === 'project') {
@@ -400,7 +401,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
     useEffect(() => {
         let isStarted = false;
-        const hasLoader = Boolean(document.querySelector('[data-home-loader]'));
+        const hasLoader = Boolean(document.querySelector('[data-home-loader]')) && document.documentElement.dataset.rgbLoaderRevealed !== 'true';
 
         const startAnimation = () => {
             if (isStarted) return;
@@ -435,18 +436,26 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             window.removeEventListener('resize', onWindowResize);
             if (rendererRef.current) {
                 rendererRef.current.setAnimationLoop(null);
-                rendererRef.current.dispose();
             }
             if (fractalGroupRef.current) {
                 gsap.killTweensOf(fractalGroupRef.current.position);
                 gsap.killTweensOf(fractalGroupRef.current.scale);
                 gsap.killTweensOf(fractalGroupRef.current.rotation);
+                gsap.killTweensOf(expandRef.current);
+                if (cameraRef.current) gsap.killTweensOf(cameraRef.current.position);
             }
             chunksRef.current.forEach((chunk) => {
                 chunk.mesh.geometry.dispose();
                 chunk.material.dispose();
             });
             if (sceneRef.current) sceneRef.current.clear();
+            // Release GPU resources only after geometries/materials were disposed
+            // (renderer.dispose() detaches their dispose listeners).
+            if (controlsRef.current) controlsRef.current.dispose();
+            if (rendererRef.current) {
+                rendererRef.current.dispose();
+                rendererRef.current.forceContextLoss();
+            }
         };
     }, []);
 
@@ -467,10 +476,13 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         const renderer = new WebGLRenderer({
             antialias: true,
             powerPreference: 'high-performance',
-            alpha: true
+            alpha: true,
+            // Navbar's liquid glass samples this canvas from its own rAF loop.
+            preserveDrawingBuffer: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
         renderer.setSize(w, h);
+        renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
 
         if (containerRef.current) {
@@ -640,7 +652,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
                 if (selected) {
                     scratchChunkPos.current.set(Math.sin(elapsed * 0.32) * 0.075, Math.cos(elapsed * 0.24) * 0.055, Math.sin(elapsed * 0.19) * 0.035);
                     chunk.mesh.position.lerp(scratchChunkPos.current, positionEase);
-                    chunk.mesh.scale.setScalar(chunk.mesh.scale.x + (1.28 - chunk.mesh.scale.x) * positionEase);
+                    chunk.mesh.scale.setScalar(chunk.mesh.scale.x + (1.55 - chunk.mesh.scale.x) * positionEase);
                     chunk.mesh.rotation.x += (Math.sin(elapsed * 0.18) * 0.12 - chunk.mesh.rotation.x) * positionEase;
                     chunk.mesh.rotation.y += (Math.cos(elapsed * 0.15) * 0.16 - chunk.mesh.rotation.y) * positionEase;
                 } else {
@@ -683,7 +695,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             return;
         }
 
-        if (pointerDirtyRef.current && centeredRef.current && expand > 0.65) {
+        if (pointerDirtyRef.current && centeredRef.current && expand > 0.65 && modeRef.current === 'project') {
             pointerDirtyRef.current = false;
             let nextHoveredIdx = null;
 

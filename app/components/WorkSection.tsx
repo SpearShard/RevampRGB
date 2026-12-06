@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import localFont from "next/font/local";
+
+const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
 import { useRouter } from "next/navigation";
 import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
@@ -13,6 +16,7 @@ type WorkCategory = {
   slug: string;
   title: string;
   image: string;
+  mobileImage: string;
   thumbImage: string;
   projectCount: number;
   href: string;
@@ -44,6 +48,7 @@ const projects = Object.entries(projectsData)
       slug,
       title: category.title,
       image: getDisplayImage(representativeProject.cover, "w1600"),
+      mobileImage: getDisplayImage(representativeProject.cover, "w900"),
       thumbImage: getDisplayImage(representativeProject.cover, "w600"),
       projectCount: category.projects?.length ?? 0,
       href: "/project",
@@ -55,6 +60,7 @@ export default function WorksPage() {
   const router = useRouter();
   const [active, setActive] = useState(0);
   const [mobileActive, setMobileActive] = useState(0);
+  const [showWorksHint, setShowWorksHint] = useState(true);
   const [displayedCatTitle, setDisplayedCatTitle] = useState(() => projects[0]?.title ?? "");
   const prevCatTitleRef = useRef(projects[0]?.title ?? "");
   const inlineDockRef = useRef<HTMLDivElement>(null);
@@ -71,6 +77,12 @@ export default function WorksPage() {
   useEffect(() => {
     mobileActiveRef.current = mobileActive;
   }, [mobileActive]);
+
+  useEffect(() => {
+    if (!showWorksHint) return;
+    const timer = window.setTimeout(() => setShowWorksHint(false), 5500);
+    return () => window.clearTimeout(timer);
+  }, [showWorksHint]);
 
   const getInlineTargetScrollLeft = (idx: number) => {
     const el = inlineRulerRef.current;
@@ -191,6 +203,7 @@ export default function WorksPage() {
   const mainCardRef = useRef<HTMLDivElement | null>(null);
   const leftCardRef = useRef<HTMLDivElement | null>(null);
   const rightCardRef = useRef<HTMLDivElement | null>(null);
+  const wheelCooldownRef = useRef(0);
 
   const selectDesktopSlide = (nextIdx: number) => {
     if (nextIdx === active) return;
@@ -219,7 +232,7 @@ export default function WorksPage() {
     );
   }, [isDesktop]);
   return (
-    <main className="relative flex min-h-screen items-center overflow-hidden bg-[#050505] md:bg-transparent text-white">
+    <main className="relative flex min-h-screen items-center overflow-hidden bg-transparent pt-20 text-white md:pt-24">
       <section className="relative z-10 w-full px-6 md:px-10">
         {/* Hero */}
         <div className="mb-10">
@@ -227,13 +240,26 @@ export default function WorksPage() {
             Selected Works
           </p>
 
-          <h1 className="text-[4rem] font-[450] tracking-[-0.08em] text-white md:text-[6rem]">
+          <h1 className={`${panchangHeading.className} text-[3.2rem] uppercase leading-[0.92] tracking-[-0.03em] text-white md:text-[4.6rem]`}>
             Works
           </h1>
         </div>
 
         {/* Mobile single-frame push-slide Works box + inline Liquid Glass scale */}
         <div className="flex flex-col items-center gap-4 pb-6 md:hidden">
+          <div
+            className={`overflow-hidden transition-all duration-500 ${
+              showWorksHint ? "max-h-12 opacity-100" : "pointer-events-none -mb-2 max-h-0 opacity-0"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setShowWorksHint(false)}
+              className="flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-1.5 text-[11px] font-medium tracking-tight text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-150"
+            >
+              <span>Slide the scale to switch category · Tap card to open</span>
+            </button>
+          </div>
           <div
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -260,6 +286,7 @@ export default function WorksPage() {
                   className="relative flex h-[300px] w-full shrink-0 flex-col justify-between overflow-hidden p-5 text-left active:opacity-95"
                 >
                   <img
+                    decoding="async"
                     src={cat.image}
                     alt={cat.title}
                     loading={Math.abs(idx - mobileActive) <= 1 ? "eager" : "lazy"}
@@ -290,7 +317,7 @@ export default function WorksPage() {
           {/* Inline Borderless Liquid Glass Scale (morphs into /project dock on tap) */}
           <div
             ref={inlineDockRef}
-            className="relative w-full max-w-[330px] overflow-hidden rounded-[22px] bg-white/[0.08] pb-3 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150"
+            className="relative w-full max-w-[330px] overflow-hidden rounded-[22px] border border-white/12 bg-[#08090e]/75 pb-3 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-3 px-4">
               <span className="font-mono text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/65">
@@ -321,6 +348,7 @@ export default function WorksPage() {
                   }
                 }}
                 onTouchStart={() => {
+                  setShowWorksHint(false);
                   isInlineTouchingRef.current = true;
                   isInlineProgScrollRef.current = false;
                   inlineSnapTweenRef.current?.kill();
@@ -365,6 +393,7 @@ export default function WorksPage() {
                   })}
                 </div>
               </div>
+            <p aria-hidden="true" className="mt-1.5 text-center font-mono text-[8.5px] uppercase tracking-[0.26em] text-white/40">← Slide →</p>
             </div>
           </div>
         </div>
@@ -397,6 +426,7 @@ export default function WorksPage() {
             className="absolute left-[3%] hidden h-[320px] w-[220px] overflow-hidden rounded-[28px] opacity-35 blur-md lg:block"
           >
             <img
+                    decoding="async"
               src={
                 projects[(active - 1 + projects.length) % projects.length].thumbImage
               }
@@ -410,6 +440,7 @@ export default function WorksPage() {
             className="absolute right-[3%] hidden h-[320px] w-[220px] overflow-hidden rounded-[28px] opacity-35 blur-md lg:block"
           >
             <img
+                    decoding="async"
               src={projects[(active + 1) % projects.length].thumbImage}
               className="h-full w-full object-cover"
             />
@@ -418,6 +449,17 @@ export default function WorksPage() {
           {/* MAIN PROJECT CARD (Smooth GPU Push-Slide) */}
           <div
             ref={mainCardRef}
+            onWheel={(e) => {
+              if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
+              e.preventDefault();
+              const now = performance.now();
+              if (now - wheelCooldownRef.current < 360) return;
+              wheelCooldownRef.current = now;
+              const nextIdx = e.deltaX > 0
+                ? (active + 1) % projects.length
+                : (active - 1 + projects.length) % projects.length;
+              selectDesktopSlide(nextIdx);
+            }}
             className="group relative h-[460px] w-full max-w-[820px] overflow-hidden rounded-[36px] border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.75)]"
           >
             <div
@@ -427,6 +469,7 @@ export default function WorksPage() {
               {projects.map((proj, idx) => (
                 <div key={proj.slug} className="relative h-full w-full shrink-0 overflow-hidden">
                   <img
+                    decoding="async"
                     src={proj.image}
                     alt={proj.title}
                     loading={Math.abs(idx - active) <= 1 ? "eager" : "lazy"}
@@ -441,7 +484,7 @@ export default function WorksPage() {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/85" />
 
             <Link
-              href={projects[active].href}
+              href={`/project?category=${projects[active].slug}`}
               onClick={() => {
                 window.dispatchEvent(new CustomEvent("rgb:project-jump-category", { detail: { categorySlug: projects[active].slug } }));
                 window.dispatchEvent(new CustomEvent("rgb:enter-project"));
@@ -461,7 +504,7 @@ export default function WorksPage() {
               </div>
 
               <div className="desktop-work-title will-change-[transform,opacity,filter]">
-                <h2 className="max-w-[560px] text-[2.8rem] font-[450] leading-[0.92] tracking-[-0.07em] text-white md:text-[4rem]">
+                <h2 className={`${panchangHeading.className} max-w-[640px] text-[2.1rem] uppercase leading-[0.98] tracking-[-0.02em] text-white md:text-[3rem]`}>
                   {projects[active].title}
                 </h2>
 
@@ -478,16 +521,16 @@ export default function WorksPage() {
 
         {/* Desktop Hover Scale (replaces prev/next arrows) */}
         <div className="mt-8 flex justify-center">
-          <div className="flex flex-col items-center gap-2 rounded-[20px] bg-white/[0.06] px-5 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)] backdrop-blur-xl backdrop-saturate-150">
-            <div className="flex w-full items-center justify-between gap-6 px-1">
-              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
+          <div className="relative isolate flex flex-col items-center gap-3 rounded-[22px] border border-white/12 bg-[#08090e]/75 px-7 py-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md">
+            <div className="flex w-full items-center justify-between gap-8 px-1">
+              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-white/65">
                 {projects[active].title}
               </span>
-              <span className="font-mono text-[10px] tabular-nums text-white/45">
+              <span className="font-mono text-[11px] tabular-nums text-white/50">
                 {projects[active].id}/{String(projects.length).padStart(2, "0")}
               </span>
             </div>
-            <div className="flex items-end rounded-[12px] bg-white/[0.05] px-2.5 py-1.5 ring-1 ring-inset ring-white/20">
+            <div className="flex items-end px-1 pt-1">
               {projects.map((proj, idx) => {
                 const dist = Math.abs(idx - active);
                 const isTickActive = dist === 0;
@@ -500,21 +543,21 @@ export default function WorksPage() {
                     onFocus={() => selectDesktopSlide(idx)}
                     onClick={() => selectDesktopSlide(idx)}
                     aria-label={`Preview ${proj.title}`}
-                    className="group/tick flex h-9 w-[64px] items-end justify-between px-2 focus:outline-none cursor-pointer"
+                    className="group/tick flex h-11 w-[82px] items-end justify-between px-2.5 focus:outline-none cursor-pointer"
                   >
-                    <span className="h-2 w-px bg-white/20" />
-                    <span className="h-3 w-px bg-white/30" />
+                    <span className="h-2.5 w-px bg-white/20" />
+                    <span className="h-4 w-px bg-white/30" />
                     <span
                       className={`rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isTickActive
-                          ? "h-7 w-[2.5px] bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]"
+                          ? "h-9 w-[3px] bg-white shadow-[0_0_14px_rgba(255,255,255,0.85)]"
                           : isNeighbor
-                            ? "h-5 w-[1.5px] bg-white/60"
-                            : "h-3.5 w-[1.5px] bg-white/35 group-hover/tick:bg-white/65"
+                            ? "h-6 w-[2px] bg-white/60"
+                            : "h-4 w-[1.5px] bg-white/35 group-hover/tick:bg-white/65"
                       }`}
                     />
-                    <span className="h-3 w-px bg-white/30" />
-                    <span className="h-2 w-px bg-white/20" />
+                    <span className="h-4 w-px bg-white/30" />
+                    <span className="h-2.5 w-px bg-white/20" />
                   </button>
                 );
               })}

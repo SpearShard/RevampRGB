@@ -1,10 +1,14 @@
 'use client';
 
+import { getGlassDpr, isLowEndDevice } from "../utils/perf-tier";
 import React, { useRef, useEffect, useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import gsap from 'gsap';
+import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
+import LiquidSurface from './LiquidSurface';
+import { createDockBackdrop } from '../utils/dock-backdrop';
 
 interface NavLink {
   label: string;
@@ -22,6 +26,10 @@ const LINKS: NavLink[] = [
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -34,6 +42,9 @@ export default function Navbar() {
   }, []);
 
   const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  const desktopGlassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const desktopPointerNormXRef = useRef(0.5);
   const dockRef = useRef<HTMLDivElement>(null);
   const logoShellRef = useRef<HTMLElement>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
@@ -115,6 +126,133 @@ export default function Navbar() {
     }
   }, [pathname]);
 
+
+  useEffect(() => {
+    if (!isDesktop || typeof window === 'undefined') return;
+    const dockCanvas = desktopGlassCanvasRef.current;
+    if (!dockCanvas) return;
+
+    let lg: LiquidGlassGL | null = null;
+    try {
+      lg = new LiquidGlassGL(dockCanvas);
+    } catch (error) {
+      console.error('Desktop liquid glass initialization failed:', error);
+      return;
+    }
+
+    let rafId = 0;
+    let smoothPointer = desktopPointerNormXRef.current;
+    let paintBackdrop = createDockBackdrop();
+    let frameCount = 0;
+    let lastBackdrop: HTMLCanvasElement | null = null;
+    let lastScrollY = window.scrollY;
+
+    const lowEnd = isLowEndDevice();
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!lg || document.visibilityState === 'hidden') return;
+      frameCount++;
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const dpr = getGlassDpr();
+
+      smoothPointer += (desktopPointerNormXRef.current - smoothPointer) * 0.14;
+      const lightAngle = 135 + (smoothPointer - 0.5) * 36;
+
+      const dr = dockRef.current?.getBoundingClientRect();
+      const er = enterBtnRef.current?.getBoundingClientRect();
+      const rects = [dr, er].filter((r): r is DOMRect => Boolean(r && r.width > 4 && r.height > 4));
+      if (rects.length === 0) return;
+
+      const scrollMoved = window.scrollY !== lastScrollY;
+      lastScrollY = window.scrollY;
+      const stride = 2;
+      let backdropUpdated = false;
+      if (!lastBackdrop || scrollMoved || frameCount % stride === 0) {
+        const left = Math.min(...rects.map((r) => r.left));
+        const top = Math.min(...rects.map((r) => r.top));
+        const area = new DOMRect(
+          left,
+          top,
+          Math.max(...rects.map((r) => r.right)) - left,
+          Math.max(...rects.map((r) => r.bottom)) - top
+        );
+        lastBackdrop = paintBackdrop(area, dpr, [
+          dockShellRef.current,
+          enterShellRef.current,
+          dockCanvas,
+        ]);
+        backdropUpdated = true;
+      }
+
+      lg.resize(w, h, dpr);
+      if (lastBackdrop && backdropUpdated) {
+        try {
+          lg.setBackground(lastBackdrop);
+        } catch (error) {
+          console.warn('Glass backdrop upload failed:', error);
+          paintBackdrop = createDockBackdrop();
+          lastBackdrop = null;
+        }
+      }
+
+      const polished = {
+        ior: 1.5,
+        dispersion: 0.09,
+        blur: 0,
+        tint: [1, 1, 1] as [number, number, number],
+        tintAmount: 0.015,
+        saturation: 1.35,
+        specular: 1.15,
+        fresnel: 0.18,
+        shadow: 0.22,
+      };
+
+      const isTinted = pathnameRef.current === '/about' || pathnameRef.current === '/contact';
+      const shapes: LiquidGlassShape[] = [];
+      if (dr && dr.width > 4) {
+        shapes.push({
+          ...polished,
+          x: dr.left + dr.width * 0.5,
+          y: dr.top + dr.height * 0.5,
+          width: dr.width,
+          height: dr.height,
+          shape: 1,
+          flare: 0,
+          radius: 22,
+          bezel: 24,
+          thickness: 52,
+          tint: isTinted ? [0.06, 0.07, 0.11] : polished.tint,
+          tintAmount: isTinted ? 0.16 : polished.tintAmount,
+          lightAngle,
+        });
+      }
+      if (er && er.width > 4) {
+        shapes.push({
+          ...polished,
+          x: er.left + er.width * 0.5,
+          y: er.top + er.height * 0.5,
+          width: er.width,
+          height: er.height,
+          shape: 2,
+          radius: (8 / 92) * er.width,
+          bezel: 18,
+          thickness: 40,
+          lightAngle,
+        });
+      }
+
+      if (shapes.length > 0) lg.draw(shapes);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lg?.dispose();
+    };
+  }, [isDesktop]);
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
@@ -137,15 +275,23 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!isDesktop || !dockRef.current) return;
-    gsap.fromTo(
-      [logoShellRef.current, dockShellRef.current, enterShellRef.current],
-      { scale: 0.15, y: 80, autoAlpha: 0 },
-      { scale: 1, y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.1, ease: 'power3.out' }
-    );
-    gsap.fromTo(dockShellRef.current, { y: -48, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.85, delay: 0.08, ease: 'power3.out' });
-    gsap.fromTo(enterShellRef.current, { scale: 0.25, y: 40, autoAlpha: 0 }, { scale: 1, y: 0, autoAlpha: 1, duration: 0.85, delay: 0.14, ease: 'power3.out' });
+    const logo = logoShellRef.current;
+    const risers = [dockShellRef.current, enterShellRef.current];
+    // Park the notch and Enter key below the screen until the page is visible.
+    gsap.set(risers, { y: 180, autoAlpha: 0 });
+    gsap.set(logo, { scale: 0.15, y: 80, autoAlpha: 0 });
+    const reveal = () => {
+      gsap.to(logo, { scale: 1, y: 0, autoAlpha: 1, duration: 0.9, ease: 'power3.out' });
+      gsap.to(risers, { y: 0, autoAlpha: 1, duration: 1, delay: 0.15, stagger: 0.12, ease: 'power3.out' });
+    };
+    // On Home the loader covers the screen, so wait for it to lift.
+    const loaderGone =
+      document.documentElement.dataset.rgbLoaderRevealed === 'true' || !document.querySelector('[data-home-loader]');
+    if (loaderGone) reveal();
+    else window.addEventListener('home-loader:reveal', reveal, { once: true });
     return () => {
-      gsap.killTweensOf([logoShellRef.current, dockShellRef.current, enterShellRef.current]);
+      window.removeEventListener('home-loader:reveal', reveal);
+      gsap.killTweensOf([logo, ...risers]);
     };
   }, [isDesktop]);
 
@@ -187,6 +333,9 @@ export default function Navbar() {
     const rect = dockRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
+    if (rect.width > 0) {
+      desktopPointerNormXRef.current = Math.max(0, Math.min(1, x / rect.width));
+    }
 
     if (auraRef.current) {
       gsap.to(auraRef.current, {
@@ -304,7 +453,10 @@ export default function Navbar() {
       </svg>
 
       {/* Top Left Logo */}
-      <header ref={logoShellRef} className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none">
+      <header
+        ref={logoShellRef}
+        className="fixed top-4 left-4 sm:top-8 sm:left-8 z-50 select-none"
+      >
         <Link
           href="/"
           onClick={(e) => {
@@ -316,105 +468,122 @@ export default function Navbar() {
             }
             navigateExperienceLink(e, '/');
           }}
-          className="relative w-20 h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
+          className="relative w-[60px] h-7 sm:w-24 sm:h-8 flex items-center pointer-events-auto transition-transform hover:scale-105 duration-300"
         >
           <Image src="/logo.svg" alt="Logo" fill priority className="object-contain object-left" />
         </Link>
       </header>
 
-      {/* Mobile Top-Right Expanding Hamburger Menu */}
-      <div ref={mobileMenuRef} className="fixed top-2.5 right-4 z-50 select-none sm:hidden">
 
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-          aria-expanded={mobileMenuOpen}
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className={`relative ml-auto flex h-10 w-10 items-center justify-center rounded-[13px] border border-white/[0.22] bg-white/[0.07] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-1px_0_rgba(255,255,255,0.08),0_12px_32px_rgba(0,0,0,0.65)] transition-all duration-300 active:scale-95 ${
-            mobileMenuOpen ? 'opacity-0 pointer-events-none scale-75' : 'opacity-100 scale-100'
-          }`}
-        >
-          <span className="flex flex-col items-end gap-[5px]">
-            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-            <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
-            <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
-          </span>
-        </button>
 
+      {/* Mobile Top-Right Morphing Liquid Glass Blob Menu */}
+      <div ref={mobileMenuRef} className="fixed top-3 right-4 z-50 select-none sm:hidden">
         <div
-          className={`origin-top-right overflow-hidden rounded-[20px] border border-white/[0.22] bg-white/[0.07] backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),inset_0_-1px_0_rgba(255,255,255,0.08),0_20px_50px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out ${
+          className={`relative isolate ml-auto overflow-hidden border border-white/12 bg-[#08090e]/75 shadow-[0_18px_40px_rgba(0,0,0,0.55)] backdrop-blur-md transition-[width,height,border-radius,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,height,border-radius] ${
             mobileMenuOpen
-              ? 'pointer-events-auto -mt-10 w-[212px] scale-100 opacity-100'
-              : 'pointer-events-none -mt-10 w-[212px] scale-75 opacity-0'
+              ? 'h-[212px] w-[216px] rounded-[22px]'
+              : 'h-10 w-10 rounded-[13px] active:scale-95'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3">
-            <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
-              Menu
-            </span>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-label="Close navigation menu"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-white/70 transition-colors active:bg-white/15"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
 
-          <nav className="flex flex-col gap-0.5 p-2">
-            {LINKS.map((link) => {
-              const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
-              return (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(link.href);
-                  }}
-                  className={`flex items-center justify-between rounded-[13px] px-3.5 py-2.5 transition-all duration-200 no-underline ${
-                    isActive
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-white/65 active:bg-white/[0.07] hover:bg-white/[0.05] hover:text-white'
-                  }`}
-                >
-                  <span className="text-xs font-medium uppercase tracking-[0.14em]">
-                    {link.label}
-                  </span>
-                  <span className="font-mono text-[10px] text-white/30">{link.code}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          {/* 3-line Hamburger Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-expanded={mobileMenuOpen}
+            aria-label="Open navigation menu"
+            className={`absolute inset-0 z-20 flex items-center justify-center transition-[opacity,transform] duration-200 ease-out ${
+              mobileMenuOpen ? 'pointer-events-none opacity-0 scale-75 rotate-[-18deg]' : 'opacity-100 scale-100 rotate-0'
+            }`}
+          >
+            <span className="flex flex-col items-end gap-[5px]">
+              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+              <span className="h-[1.5px] w-3 rounded-full bg-white/70" />
+              <span className="h-[1.5px] w-4 rounded-full bg-white/90" />
+            </span>
+          </button>
+
+          {/* Expanded Menu Content */}
+          <div
+            className={`relative z-10 w-[216px] transition-[opacity,transform] ${
+              mobileMenuOpen
+                ? 'pointer-events-auto opacity-100 translate-y-0 duration-250 delay-75 ease-out'
+                : 'pointer-events-none opacity-0 -translate-y-1.5 duration-150 ease-in'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.08] px-3.5 py-2.5">
+              <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/55">
+                Menu
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.08] text-white/85 transition-colors active:bg-white/20"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <nav className="flex flex-col gap-1 p-2">
+              {LINKS.map((link) => {
+                const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
+                return (
+                  <Link
+                    key={link.label}
+                    href={link.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateTo(link.href);
+                    }}
+                    className={`flex items-center justify-between rounded-[13px] px-2.5 py-1.5 transition-colors duration-200 no-underline ${
+                      isActive
+                        ? 'bg-white/[0.10] text-white'
+                        : 'text-white/85 active:bg-white/[0.08] hover:bg-white/[0.05] hover:text-white'
+                    }`}
+                  >
+                    <span className="text-xs font-medium uppercase tracking-[0.14em] text-white">
+                      {link.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-white/45">
+                      {link.code}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
       </div>
 
-      {/* Bottom Notch Navigation (from cms-migration + contained WebGL aurora) */}
+      {/* Desktop WebGL2 Apple Liquid Glass canvases (dock + Enter key) */}
+      {isDesktop && (
+        <>
+          <canvas
+            ref={desktopGlassCanvasRef}
+            data-liquid-glass="dock"
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-[49] hidden md:block h-full w-full"
+          />
+
+        </>
+      )}
+
+      {/* Bottom Liquid Glass Dock Navigation (matching MobileDock + cursor-tracked RGB aura) */}
       {isDesktop && (
         <div
           ref={dockShellRef}
           className="hidden md:block fixed bottom-0 left-1/2 -translate-x-1/2 z-50 select-none max-w-[96vw]"
         >
-          <div className="pointer-events-none absolute -inset-x-8 -top-8 h-20 rounded-full bg-gradient-to-r from-red-500/30 via-emerald-500/30 to-blue-500/30 opacity-40 blur-2xl" />
           <div
             ref={dockRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 pt-3 pb-[max(0.7rem,env(safe-area-inset-bottom))] bg-[#08080c]/95 backdrop-blur-3xl rounded-t-[26px] sm:rounded-t-[30px] border border-b-0 border-white/[0.16] shadow-[0_-12px_45px_rgba(0,0,0,0.38)] overflow-hidden transition-[padding,background-color] duration-300 ease-out hover:bg-[#0b0b10]/[0.98] hover:pt-4"
+            className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-t-[22px] overflow-hidden bg-transparent"
           >
-            <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent" />
-            <div
-              ref={auraRef}
-              className="absolute top-0 left-0 w-52 h-52 rounded-full pointer-events-none opacity-0 scale-50 z-0 mix-blend-screen"
-              style={{
-                filter: 'url(#rgb-aura-displacement)',
-                background: 'radial-gradient(circle, rgba(239,68,68,0.5) 0%, rgba(16,185,129,0.4) 40%, rgba(37,99,235,0.4) 70%, transparent 100%)',
-              }}
-            />
-            <nav aria-label="Main navigation" className="relative z-10 flex items-center gap-0.5 sm:gap-1">
+            <nav aria-label="Main navigation" className="relative z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] flex items-center gap-1.5 sm:gap-2">
               {LINKS.map((link, idx) => {
                 const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
                 return (
@@ -433,22 +602,33 @@ export default function Navbar() {
                     onMouseMove={(e) => handleLinkMouseMove(e, linksRef.current[idx])}
                     onMouseLeave={() => handleLinkMouseLeave(linksRef.current[idx])}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`group relative flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl transition-colors duration-300 no-underline cursor-pointer ${
-                      isActive ? 'bg-white/[0.11]' : 'hover:bg-white/[0.065]'
+                    className={`group relative overflow-hidden flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl border transition-colors duration-300 no-underline cursor-pointer ${
+                      isActive
+                        ? 'border-white/25 bg-[#050507] shadow-[0_6px_18px_rgba(0,0,0,0.55)]'
+                        : 'border-white/12 bg-[#0d0f16]/90 shadow-[0_4px_14px_rgba(0,0,0,0.4)] hover:border-white/22 hover:bg-[#141722]/95'
                     }`}
                   >
-                    <span className={`text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/75' : 'text-neutral-500 group-hover:text-white/75'}`}>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-4 z-0 mix-blend-screen opacity-90"
+                        style={{
+                          filter: 'url(#rgb-aura-displacement)',
+                          background:
+                            'radial-gradient(circle, rgba(239,68,68,0.55) 0%, rgba(16,185,129,0.45) 45%, rgba(37,99,235,0.45) 75%, transparent 100%)',
+                        }}
+                      />
+                    )}
+                    <span className={`relative z-10 text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/85' : 'text-white/55 group-hover:text-white/85'}`}>
                       {link.code}
                     </span>
-                    <span className={`text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-neutral-300 group-hover:text-white'}`}>
+                    <span className={`relative z-10 text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-white/85 group-hover:text-white'}`}>
                       {link.label}
                     </span>
-                    {isActive && <span className="absolute bottom-1 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-white/75" />}
                   </Link>
                 );
               })}
             </nav>
-            <div className="pointer-events-none absolute bottom-0 left-1/2 h-px w-1/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
           </div>
         </div>
       )}
@@ -463,35 +643,24 @@ export default function Navbar() {
             aria-label="Enter action"
             className="relative cursor-pointer group focus:outline-none origin-center"
           >
-            <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.85)]">
-              <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full overflow-visible">
+            <div className="relative w-[58px] h-[69px] sm:w-[92px] sm:h-[110px] filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.65)]">
+
+
+              <svg viewBox="0 0 92 110" fill="none" xmlns="http://www.w3.org/2000/svg" className="relative z-10 w-full h-full overflow-visible">
                 <defs>
                   <clipPath id="btnClip" clipPathUnits="userSpaceOnUse">
                     <path d={isoPathD} />
                   </clipPath>
                 </defs>
 
-                <path d={isoPathD} className="fill-[#08080c]/90" />
-
-                <g clipPath="url(#btnClip)">
-                  <rect
-                    x="0"
-                    y="0"
-                    width="92"
-                    height="110"
-                    fill="#ffffff"
-                    className="opacity-100 group-hover:opacity-0 transition-opacity duration-500 ease-out"
-                  />
-                </g>
-
                 <path
                   d={isoPathD}
-                  className="stroke-black/20 group-hover:stroke-white/40 transition-colors duration-300"
+                  className="stroke-white/30 group-hover:stroke-white/60 transition-colors duration-300"
                   strokeWidth="1.5"
                 />
               </svg>
 
-              <div className="absolute bottom-2.5 left-2.5 sm:bottom-3.5 sm:left-3.5 flex items-center gap-1.5 pointer-events-none z-10">
+              <div className="absolute bottom-2.5 left-2.5 sm:bottom-3.5 sm:left-3.5 flex items-center gap-1.5 pointer-events-none z-20">
                 <svg
                   width="15"
                   height="15"
@@ -501,12 +670,12 @@ export default function Navbar() {
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="text-black group-hover:text-white transition-colors duration-500"
+                  className="text-white/90 group-hover:text-white transition-colors duration-300"
                 >
                   <path d="M20 4v9a2 2 0 0 1-2 2H5" />
                   <path d="M9 18l-4-4 4-4" />
                 </svg>
-                <span className="text-[10px] sm:text-[11px] font-mono tracking-wider font-bold text-black group-hover:text-white transition-colors duration-500">
+                <span className="text-[10px] sm:text-[11px] font-mono tracking-wider font-bold text-white/90 group-hover:text-white transition-colors duration-300">
                   Enter
                 </span>
               </div>

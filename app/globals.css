@@ -8,8 +8,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ranade), sans-serif;
+  --font-mono: var(--font-ranade), sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,5 +33,20 @@ html::-webkit-scrollbar {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ranade), sans-serif;
+}
+
+/* Apple 2025 Liquid Glass Base Backdrop (paired with WebGL LiquidGlassShader) */
+.apple-liquid-glass {
+  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.62),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.apple-liquid-glass--fillet {
+  background: rgba(20, 23, 32, 0.42);
+  -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
 }

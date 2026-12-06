@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Plus_Jakarta_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Footer from "./components/Footer";
 import HomeLoader from "./components/HomeLoader";
@@ -7,11 +7,15 @@ import Navbar from "./components/Navbar";
 import PersistentFractal from "./components/PersistentFractal";
 import ExperienceController from "./components/ExperienceController";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const plusJakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
-const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
-const spaceMono = Space_Mono({ variable: "--font-space-mono", subsets: ["latin"], weight: "400" });
+const ranade = localFont({
+  src: [
+    { path: "./fonts/Ranade-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Ranade-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Ranade-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-ranade",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "RGB Design Studio",
@@ -22,7 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${plusJakarta.variable} ${spaceGrotesk.variable} ${spaceMono.variable} h-full antialiased`}
+      className={`${ranade.variable} ${ranade.className} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Navbar />

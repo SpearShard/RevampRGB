@@ -41,12 +41,12 @@
             }
         ]
     },
-    "material_experiments": {
-        "title": "Material Experiments",
+    "product_design": {
+        "title": "Product Design",
         "projects": [
             {
-                "title": "Josephite Run 2025",
-                "subtitle": "",
+                "title": "Josephite Run Trophy 2025",
+                "subtitle": "“Big Strides for Education”",
                 "dir": "Josephite-run-2025",
                 "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2025/IMG_8320.webp?updatedAt=1793869764896",
                 "images": [
@@ -58,11 +58,17 @@
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2025/IMG_8532.webp?updatedAt=1793869764901",
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2025/IMG_8533.webp?updatedAt=1793869764900"
                 ],
-                "description": []
+                "description": [
+                    "Designed for the OBA Josephite Run 2025, the trophy translates “Big Strides for Education” into material form. A single Relwood segment is heat-bent to open like a book. A stainless-steel offcut slides in as a bookmark, carrying race and category details. No adhesives. No excess. Just two materials, precisely cut and slotted.",
+                    "Standardised dimensions reduced waste. Flat-pack assembly ensured efficient transport. Fully recyclable components allow the trophy to be disassembled when its journey ends. Waste transformed into structure. Geometry as message. Built to move - just like the run.",
+                    "For : Josephite Run 2025",
+                    "Location : St. Josephs Boys High School, Bangalore",
+                    "Material and manufacture : Merlecha Corporation"
+                ]
             },
             {
-                "title": "Josephite Run 2026",
-                "subtitle": "",
+                "title": "Josephite Run Trophy 2026",
+                "subtitle": "Same stride. Stronger form.",
                 "dir": "Josephite-run-2026",
                 "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2026/IMG_0691.webp?updatedAt=1793869764913",
                 "images": [
@@ -74,7 +80,12 @@
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2026/IMG_0726.webp?updatedAt=1793869764916",
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2026/IMG_4289.webp?updatedAt=1793869764927"
                 ],
-                "description": []
+                "description": [
+                    "The 2026 trophy carries forward the core language of its predecessor: reclaimed material, a precise slotting system and design rooted in the greater good. What was once discarded became the vertical spine. The blue steel anchors and supports whilst echoing the school’s identity: Blue and white. Faith and Toil. A clear geometry with simple assembly minimised waste and maximized meaning. Designed to last beyond the podium moment - as symbol, structure and story.",
+                    "For : Josephite Run 2026",
+                    "Location : St. Josephs Boys High School, Bangalore",
+                    "Design and manufacture : RGB Design"
+                ]
             }
         ]
     },
@@ -214,7 +225,7 @@
         "projects": [
             {
                 "title": "Aata Ooru",
-                "subtitle": "",
+                "subtitle": "Play City",
                 "dir": "Aata Ooru",
                 "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Installation%20Design/Aata%20Ooru/IMG_1370.webp?updatedAt=1793869741823",
                 "images": [
@@ -228,7 +239,15 @@
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Installation%20Design/Aata%20Ooru/IMG_1839.webp?updatedAt=1793869741830",
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Installation%20Design/Aata%20Ooru/IMG_3222.webp?updatedAt=1793869741824"
                 ],
-                "description": []
+                "description": [
+                    "Aata Ooru is an interactive installation designed for Makkala Hubba as part of BLR Hubba 2026 - a space created for children to gather, explore and play freely within the city. Conceived as a temporary public intervention, the installation transforms open ground into a playful landscape of movement and imagination. Scaled to children, the forms invite climbing, pausing, peeking and interaction, encouraging active engagement rather than passive use.",
+                    "Lightweight and modular in assembly, the structure is designed for efficient installation and disassembly, while maintaining spatial clarity and safety. Geometry and colour work together to create a vibrant environment that feels both intuitive and immersive. Aata Ooru reimagines public space through the lens of play, where structure becomes playground and design becomes discovery.",
+                    "Design Team : Dasein Lab and RGB Design",
+                    "For : BLR Hubba 2026",
+                    "Curator : Bhawna Jaimini",
+                    "Location : Bangalore, India",
+                    "Photography, Drone, Videography : Vaishali Bhatia"
+                ]
             },
             {
                 "title": "Take a Seat",
@@ -305,8 +324,8 @@
             }
         ]
     },
-    "interiors": {
-        "title": "Interiors",
+    "interiors_design": {
+        "title": "Interiors Design",
         "projects": [
             {
                 "title": "Conference Room",
@@ -381,8 +400,8 @@
                 ]
             },
             {
-                "title": "Terra Bites Indiranagar",
-                "subtitle": "",
+                "title": "Terra Bites",
+                "subtitle": "Where curves carve character.",
                 "dir": "Terra Bites Indiranagar",
                 "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205392%20copy.webp?updatedAt=1793869764893",
                 "images": [
@@ -398,61 +417,17 @@
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205478%20copy.webp?updatedAt=1793869764882",
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205483%20copy.webp?updatedAt=1793869764897",
                     "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205493%20copy.webp?updatedAt=1793869764877",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205498%20copy.webp?updatedAt=1793869764886",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205509%20copy.webp?updatedAt=1793869764885",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/TERRABITES%20ACCESSIBILITY%20diagrams-01.webp?updatedAt=1793869764871",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/TERRABITES%20ACCESSIBILITY%20diagrams-02.webp?updatedAt=1793869764873",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/TERRABITES%20ACCESSIBILITY%20diagrams-03.webp?updatedAt=1793869764867",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/WhatsApp%20Image%202026-09-22%20at%208.50.17%20PM.webp?updatedAt=1793869764891"
-                ],
-                "description": []
-            }
-        ]
-    },
-    "competitions": {
-        "title": "Competitions",
-        "projects": [
-            {
-                "title": "Flames of Growth & Glory",
-                "subtitle": "Notions of India - Design entry",
-                "dir": "Notions of India",
-                "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%201.webp?updatedAt=1793869740381",
-                "images": [
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%201.webp?updatedAt=1793869740381",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%202.webp?updatedAt=1793869740387",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%203.webp?updatedAt=1793869740405",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%204.webp?updatedAt=1793869740411"
+                    "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Terra%20Bites%20Indiranagar/A2205498%20copy.webp?updatedAt=1793869764886"
                 ],
                 "description": [
-                    "The design of the installation encapsulates the cultural mosaic of India through a geometric rangoli-inspired base and ascending steel curves, symbolising the nation's robust diversity and continual ascent. Alternating panels of corten steel reflect the rich tapestry of Indian heritage, while open spaces invite periodic cultural expressions, embodying India's adaptability. Culminating in flames that represent the eternal spirit of hope and resilience, this sculpture is a timeless tribute to India's shared history and democratic ethos, a beacon of unity and progress."
+                    "Set within a 60-year-old load-bearing structure, the Terra Bites Restocafe transforms constraint into character. Existing walls are retained and reinterpreted through soft curves, strategic openings and flowing bespoke lighting. The atmosphere shifts from bright mornings to intimate evenings, mirroring a menu that blurs convention. The facade introduces a bold contemporary layer: a bespoke, self-supporting interlocking system in Relwood that creates an eye-catching identity while remaining fully demountable : designed to be disassembled and reassembled as needed. An adaptive reuse project where structure, light, system and mood evolve through the day.",
+                    "Photography and Videography : Anand Jaju",
+                    "Location : Bangalore, India"
                 ]
             },
             {
-                "title": "SEA Pavilion",
-                "subtitle": "",
-                "dir": "SEA Pavilion",
-                "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-0.webp?updatedAt=1793869741368",
-                "images": [
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-0.webp?updatedAt=1793869741368",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-1.webp?updatedAt=1793869740394",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-2.webp?updatedAt=1793869741355",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-3.webp?updatedAt=1793869740398",
-                    "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/SEA%20Pavilion/10by10_SEA_2024_BHARAT_ROSHNI_ASHWINI-images-4.webp?updatedAt=1793869740365"
-                ],
-                "description": [
-                    "The SEA Pavilion explores Mumbai's urban contrasts, where vibrant informal settlements coexist alongside towering skyscrapers, revealing both resilience and inequality. The design addresses environmental challenges through an adaptive tarpaulin roof that responds to rain, humidity, and sunlight, and amphibious retrofits that enhance flood resilience for vulnerable communities.The Speaking Walls illustrate rising sea levels, with household items at the base and solid upper sections representing water encroachment, eventually overtaken by vegetation -showcasing nature’s balance. The pavilion merges urban narrative, climate adaptation and interactive design into an immersive experience of Mumbai's evolving landscape.",
-                    "Design Team : Krantinaari, Dasein Lab, RGB Design",
-                    "Location : Mumbai, India"
-                ]
-            }
-        ]
-    },
-    "monks_of_method": {
-        "title": "Monks of Method",
-        "projects": [
-            {
                 "title": "Monks of Method",
-                "subtitle": "",
+                "subtitle": "Spatial & Material Exploration",
                 "dir": "Monks of Method",
                 "cover": "https://ik.imagekit.io/bxuklxu7x/Projects/Monks%20of%20Method/Option%201.webp?updatedAt=1793869764921",
                 "images": [
@@ -477,9 +452,9 @@
             "theme": "computational_design"
         },
         {
-            "title": "Material Experiments",
+            "title": "Product Design",
             "img_src": "https://ik.imagekit.io/bxuklxu7x/Projects/Material%20Experiments/Josephite-run-2025/IMG_8320.webp?updatedAt=1793869764896",
-            "theme": "material_experiments"
+            "theme": "product_design"
         },
         {
             "title": "Furniture Design",
@@ -492,19 +467,9 @@
             "theme": "installation_design"
         },
         {
-            "title": "Interiors",
+            "title": "Interiors Design",
             "img_src": "https://ik.imagekit.io/bxuklxu7x/Projects/Interiors/Prestige%20Oakwood_Kitchen/DSC03137.webp?updatedAt=1793869748302",
-            "theme": "interiors"
-        },
-        {
-            "title": "Competitions",
-            "img_src": "https://ik.imagekit.io/bxuklxu7x/Projects/Competitions/Notions%20of%20India/Copy%20of%201.webp?updatedAt=1793869740381",
-            "theme": "competitions"
-        },
-        {
-            "title": "Monks of Method",
-            "img_src": "https://ik.imagekit.io/bxuklxu7x/Projects/Monks%20of%20Method/Option%201.webp?updatedAt=1793869764921",
-            "theme": "monks_of_method"
+            "theme": "interiors_design"
         }
     ]
 }

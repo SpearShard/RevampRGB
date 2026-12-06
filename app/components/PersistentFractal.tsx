@@ -110,14 +110,21 @@ export default function PersistentFractal() {
     }
 
     const syncScroll = () => {
-      if (wrapperRef.current) {
+      if (!wrapperRef.current) return;
+      if (window.innerWidth < 640) {
+        wrapperRef.current.style.transform = 'translate3d(0, 0, 0)';
+      } else {
         wrapperRef.current.style.transform = `translate3d(0, ${-window.scrollY}px, 0)`;
       }
     };
 
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
-    return () => window.removeEventListener('scroll', syncScroll);
+    window.addEventListener('resize', syncScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', syncScroll);
+      window.removeEventListener('resize', syncScroll);
+    };
   }, [isHomeMode]);
 
   if (!isFractalRoute) return null;
@@ -133,7 +140,7 @@ export default function PersistentFractal() {
             : mode === 'about'
               ? 'z-[5] pointer-events-none opacity-80 sm:opacity-75'
               : mode === 'detail'
-                ? 'z-[5] pointer-events-none opacity-85 sm:opacity-80'
+                ? 'z-[5] pointer-events-none opacity-35 sm:opacity-30'
                 : 'z-[5] pointer-events-none opacity-95'
       }`}
     >
