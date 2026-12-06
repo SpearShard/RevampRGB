@@ -78,7 +78,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
-    const contactDialRef = useRef({ dialPos: 0, activeChannel: 0 });
+    const contactRevealRef = useRef({ open: false, pulse: 0 });
     const contactPreviousIndexRef = useRef(0);
     const contactSwitchProgressRef = useRef(1);
     const contactChargeRef = useRef(0);
@@ -473,12 +473,15 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         onHomeScroll();
         window.addEventListener('scroll', onHomeScroll, { passive: true });
         window.addEventListener('rgb:about-select', onAboutSelect);
-        const onContactDial = (event) => {
+        const onContactReveal = (event) => {
             const d = event.detail || {};
-            if (typeof d.dialPos === 'number') contactDialRef.current.dialPos = Math.max(0, Math.min(2, d.dialPos));
-            if (typeof d.activeChannel === 'number') contactDialRef.current.activeChannel = ((d.activeChannel % 3) + 3) % 3;
+            contactRevealRef.current.open = Boolean(d.open);
+            contactRevealRef.current.pulse = 1.0;
+            if (typeof d.index === 'number') {
+                contactIndexRef.current = ((d.index % 3) + 3) % 3;
+            }
         };
-        window.addEventListener('rgb:contact-dial', onContactDial);
+        window.addEventListener('rgb:contact-reveal', onContactReveal);
         window.addEventListener('rgb:contact-select', onContactSelect);
         window.addEventListener('rgb:contact-charge', onContactCharge);
         window.addEventListener('rgb:contact-fire', onContactFire);
@@ -487,7 +490,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         return () => {
             window.removeEventListener('scroll', onHomeScroll);
             window.removeEventListener('rgb:about-select', onAboutSelect);
-            window.removeEventListener('rgb:contact-dial', onContactDial);
+            window.removeEventListener('rgb:contact-reveal', onContactReveal);
             window.removeEventListener('rgb:contact-select', onContactSelect);
             window.removeEventListener('rgb:contact-charge', onContactCharge);
             window.removeEventListener('rgb:contact-fire', onContactFire);
@@ -1229,80 +1232,38 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
-                contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
-                chunk.material.uniforms.uContactLetterMode.value = 0.0;
+                const currentTab = contactIndexRef.current % 3;
+                const rev = contactRevealRef.current;
+                if (i === 0 && rev.pulse > 0.004) {
+                    rev.pulse *= 0.88;
+                } else if (i === 0) {
+                    rev.pulse = 0;
+                }
 
-                // Idea #3: 3D Transmission Dial (Architectural Tuner)
-                const dialPos = contactDialRef.current.dialPos;
-                const currentTab = contactDialRef.current.activeChannel % 3;
+                // Intact fractal when closed; opens radially outward along chunk.dir when toggled to reveal the logo inside
+                const openAmount = rev.open ? (0.82 - rev.pulse * 0.48) : 0.0;
+                chunk.openVal += (openAmount - chunk.openVal) * 0.14;
 
-                // Helper returning [x, y, z, rx, ry, rz, scale] for each sculptural state (0, 1, 2)
-                const getState = (st) => {
-                    const idx = chunk.index;
-                    if (st === 0) {
-                        // 0: Unfolding Envelope Lattice (architectural folded planes)
-                        const isFlap = idx >= 9;
-                        if (!isFlap) {
-                            const col = (idx % 3) - 1;
-                            const row = Math.floor(idx / 3) - 1;
-                            const fold = Math.sin(elapsed * 1.1) * 0.06;
-                            return [col * 0.56, row * 0.38 + 0.08, Math.abs(col) * 0.14 + fold, 0.12, col * 0.28, 0.0, 0.44];
-                        }
-                        const fi = idx - 9;
-                        const fx = (fi - 2) * 0.24;
-                        const fy = 0.34 - Math.abs(fi - 2) * 0.14 + 0.08;
-                        const fz = 0.24 + Math.sin(elapsed * 1.4 + fi * 0.4) * 0.05;
-                        return [fx, fy, fz, -0.35 + Math.sin(elapsed * 1.2) * 0.12, 0.0, (fi - 2) * 0.18, 0.36];
-                    }
-                    if (st === 1) {
-                        // 1: Rotating Camera Aperture (precision iris ring)
-                        const ring = idx < 6 ? 0 : 1;
-                        const count = ring === 0 ? 6 : 8;
-                        const pos = ring === 0 ? idx : idx - 6;
-                        const breathe = 0.08 * Math.sin(elapsed * 1.6);
-                        const r = (ring === 0 ? 0.28 : 0.60) + breathe;
-                        const ang = (pos / count) * Math.PI * 2 + elapsed * (ring === 0 ? 0.45 : -0.28);
-                        return [Math.cos(ang) * r, Math.sin(ang) * r + 0.08, ring === 0 ? 0.18 : -0.06, 0.15, 0.15, ang + 0.65, ring === 0 ? 0.34 : 0.42];
-                    }
-                    // 2: Triangulated Prism Play-Cone
-                    const layer = Math.floor(idx / 4); // 0..3 along X
-                    const sub = idx % 4;
-                    const xPos = -0.34 + layer * 0.24;
-                    const coneR = Math.max(0.06, (3 - layer) * 0.18);
-                    const ang = (sub / 4) * Math.PI * 2 + elapsed * 0.55 + layer * 0.35;
-                    return [xPos, Math.sin(ang) * coneR + 0.08, Math.cos(ang) * coneR + 0.08, ang * 0.25, 0.35, 0.0, 0.42 - layer * 0.04];
-                };
+                const tx = chunk.dir.x * chunk.openVal;
+                const ty = chunk.dir.y * chunk.openVal;
+                const tz = chunk.dir.z * chunk.openVal;
+                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.16;
+                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.16;
+                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.16;
 
-                const stA = Math.min(2, Math.max(0, Math.floor(dialPos)));
-                const stB = Math.min(2, stA + 1);
-                const frac = dialPos - stA;
-                const u = frac * frac * (3 - 2 * frac);
-                const a = getState(stA);
-                const b = getState(stB);
+                if (rev.open) {
+                    chunk.mesh.rotation.x += (Math.sin(elapsed * 0.8 + chunk.index) * 0.14 - chunk.mesh.rotation.x) * 0.12;
+                    chunk.mesh.rotation.y += (Math.cos(elapsed * 0.7 + chunk.index) * 0.14 - chunk.mesh.rotation.y) * 0.12;
+                    chunk.mesh.rotation.z += (Math.sin(elapsed * 0.6 + chunk.index * 0.5) * 0.10 - chunk.mesh.rotation.z) * 0.12;
+                } else {
+                    chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.16;
+                    chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.16;
+                    chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.16;
+                }
 
-                // Mid-transition mechanical lens twist
-                const twist = Math.sin(frac * Math.PI) * 0.45;
-                const cx = a[0] * (1 - u) + b[0] * u;
-                const cy = a[1] * (1 - u) + b[1] * u;
-                const cz = a[2] * (1 - u) + b[2] * u + twist * 0.18;
-                formationScale = a[6] * (1 - u) + b[6] * u;
-
-                const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz - chunk.centroid.x * formationScale;
-                const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz - chunk.centroid.y * formationScale;
-                const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz - chunk.centroid.z * formationScale;
-                const damping = 0.16;
-                chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
-                chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
-                chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
-
-                chunk.mesh.rotation.set(
-                    a[3] * (1 - u) + b[3] * u,
-                    a[4] * (1 - u) + b[4] * u + twist,
-                    a[5] * (1 - u) + b[5] * u
-                );
-
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.20);
-                targetHover = 0.92;
+                const targetCol = rev.open ? RGB_ACCENTS[currentTab].vec : chunk.accentVec;
+                chunk.material.uniforms.uHoverColor.value.lerp(targetCol, 0.18);
+                targetHover = rev.open ? 0.90 : 0.65;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
