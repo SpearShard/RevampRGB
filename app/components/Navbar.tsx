@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
 import LiquidSurface from './LiquidSurface';
 import { createDockBackdrop } from '../utils/dock-backdrop';
+import RgbAuraBackground from './bgwebglshaders/RgbAuraBackground';
 
 interface NavLink {
   label: string;
@@ -583,7 +584,7 @@ export default function Navbar() {
             onMouseLeave={handleMouseLeave}
             className="group/notch relative flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5 rounded-t-[22px] overflow-hidden bg-transparent"
           >
-            <nav aria-label="Main navigation" className="relative z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] flex items-center gap-0.5 sm:gap-1">
+            <nav aria-label="Main navigation" className="relative z-10 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] flex items-center gap-1.5 sm:gap-2">
               {LINKS.map((link, idx) => {
                 const isActive = pathname === link.href || (link.href === '/project' && isDetailRoute);
                 return (
@@ -602,14 +603,22 @@ export default function Navbar() {
                     onMouseMove={(e) => handleLinkMouseMove(e, linksRef.current[idx])}
                     onMouseLeave={() => handleLinkMouseLeave(linksRef.current[idx])}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`group relative flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl transition-colors duration-300 no-underline cursor-pointer ${
-                      isActive ? 'bg-[#0d0f16]/88 border border-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.45)]' : 'border border-transparent hover:bg-white/[0.06]'
+                    className={`group relative overflow-hidden flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl border transition-colors duration-300 no-underline cursor-pointer ${
+                      isActive
+                        ? 'border-white/25 bg-[#050507] shadow-[0_6px_18px_rgba(0,0,0,0.55)]'
+                        : 'border-white/12 bg-[#0d0f16]/90 shadow-[0_4px_14px_rgba(0,0,0,0.4)] hover:border-white/22 hover:bg-[#141722]/95'
                     }`}
                   >
-                    <span className={`text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/75' : 'text-white/45 group-hover:text-white/75'}`}>
+                    {isActive && (
+                      <>
+                        <RgbAuraBackground contained />
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/25" />
+                      </>
+                    )}
+                    <span className={`relative z-10 text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/85' : 'text-white/55 group-hover:text-white/85'}`}>
                       {link.code}
                     </span>
-                    <span className={`text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-white/75 group-hover:text-white'}`}>
+                    <span className={`relative z-10 text-[11px] sm:text-xs font-sans uppercase tracking-wider sm:tracking-widest font-medium transition-colors ${isActive ? 'text-white' : 'text-white/85 group-hover:text-white'}`}>
                       {link.label}
                     </span>
                   </Link>
