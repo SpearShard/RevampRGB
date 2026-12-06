@@ -45,18 +45,6 @@ export default function AboutPageSection() {
   const cardGlassRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined" || window.innerWidth >= 640) return;
-    const prevOverflow = document.body.style.overflow;
-    const prevOverscroll = document.body.style.overscrollBehavior;
-    document.body.style.overflow = "hidden";
-    document.body.style.overscrollBehavior = "none";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.overscrollBehavior = prevOverscroll;
-    };
-  }, []);
-
-  useEffect(() => {
     const onAboutSelect = (event: Event) => {
       const idx = (event as CustomEvent<{ index?: number }>).detail?.index;
       if (typeof idx === "number") {
