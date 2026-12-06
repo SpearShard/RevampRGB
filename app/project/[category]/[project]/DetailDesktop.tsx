@@ -41,6 +41,9 @@ export default function DetailDesktop({ params }: PageProps) {
   const router = useRouter();
   const { category: categorySlug, project: selectedProjectSlug } = use(params);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
   const [contentReady, setContentReady] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
 
@@ -380,18 +383,113 @@ export default function DetailDesktop({ params }: PageProps) {
             <X size={18} />
           </button>
 
-          {/* Left-shifted Expanded Image */}
+          {/* Zoom Controls */}
           <div
-            className="relative h-[82vh] w-full max-w-[1160px]"
             onClick={(e) => e.stopPropagation()}
+            className="fixed left-8 top-6 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-[#090a0f]/80 px-3 py-1.5 text-[11px] font-mono text-white/80 backdrop-blur-xl lg:left-14"
           >
-            <Image
-              src={allMediaImages[lightboxIndex]}
-              alt={`${project.title} ${lightboxIndex + 1}`}
-              fill
-              sizes="(min-width: 1024px) 78vw, 90vw"
-              className="object-contain"
-            />
+            <button
+              type="button"
+              onClick={() => {
+                setZoomScale((z) => {
+                  const next = Math.max(1, Number((z - 0.5).toFixed(2)));
+                  if (next <= 1) setPan({ x: 0, y: 0 });
+                  return next;
+                });
+              }}
+              className="px-1.5 text-white/70 hover:text-white cursor-pointer"
+              aria-label="Zoom out"
+            >
+              -
+            </button>
+            <span className="min-w-[42px] text-center tabular-nums">{Math.round(zoomScale * 100)}%</span>
+            <button
+              type="button"
+              onClick={() => setZoomScale((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+              className="px-1.5 text-white/70 hover:text-white cursor-pointer"
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            {zoomScale > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomScale(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+                className="ml-1 border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/60 hover:text-white cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+            <span className="hidden border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40 md:inline">
+              {zoomScale > 1 ? "Drag to pan" : "Scroll or click to zoom"}
+            </span>
+          </div>
+
+          {/* Left-shifted Expanded Zoomable Image */}
+          <div
+            className={`relative h-[82vh] w-full max-w-[1160px] overflow-hidden select-none ${
+              zoomScale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
+            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (dragRef.current?.moved) {
+                dragRef.current = null;
+                return;
+              }
+              if (zoomScale > 1) {
+                setZoomScale(1);
+                setPan({ x: 0, y: 0 });
+              } else {
+                setZoomScale(2.2);
+              }
+            }}
+            onWheel={(e) => {
+              e.stopPropagation();
+              setZoomScale((prev) => {
+                const next = Math.max(1, Math.min(4, Number((prev - e.deltaY * 0.002).toFixed(2))));
+                if (next <= 1) setPan({ x: 0, y: 0 });
+                return next;
+              });
+            }}
+            onMouseDown={(e) => {
+              if (zoomScale <= 1) return;
+              e.preventDefault();
+              dragRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y, moved: false };
+            }}
+            onMouseMove={(e) => {
+              if (!dragRef.current || zoomScale <= 1) return;
+              const dx = e.clientX - dragRef.current.x;
+              const dy = e.clientY - dragRef.current.y;
+              if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragRef.current.moved = true;
+              setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+            }}
+            onMouseUp={() => {
+              window.setTimeout(() => {
+                if (dragRef.current) dragRef.current.moved = false;
+              }, 0);
+            }}
+            onMouseLeave={() => {
+              dragRef.current = null;
+            }}
+          >
+            <div
+              className="relative h-full w-full transition-transform duration-150 ease-out will-change-transform"
+              style={{
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoomScale})`,
+              }}
+            >
+              <Image
+                src={allMediaImages[lightboxIndex]}
+                alt={`${project.title} ${lightboxIndex + 1}`}
+                fill
+                sizes="(min-width: 1024px) 78vw, 90vw"
+                className="pointer-events-none object-contain"
+                draggable={false}
+              />
+            </div>
           </div>
 
           {/* Right-edge Stuck Notch Scale */}

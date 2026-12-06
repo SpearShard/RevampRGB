@@ -6,11 +6,12 @@ import localFont from 'next/font/local';
 
 const panchangHeading = localFont({ src: '../fonts/Panchang-Bold.woff2', display: 'swap' });
 
-const STUDIO_EMAIL = 'hello@rgbstudio.com';
+const STUDIO_EMAIL = 'roshni@rgbdesign.in';
 
 const CHANNELS = [
-  { label: 'Instagram', href: 'https://instagram.com' },
-  { label: 'LinkedIn', href: 'https://linkedin.com' },
+  { label: 'Instagram', href: 'https://www.instagram.com/rgb.designresearch' },
+  { label: 'YouTube', href: 'https://www.youtube.com/@RGBDesignResearch' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/rgbdesignresearch/' },
 ] as const;
 
 export default function ContactSection() {

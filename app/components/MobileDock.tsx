@@ -12,7 +12,7 @@ import { LiquidGlassGL, type LiquidGlassShape } from "../utils/liquid-glass";
 type ProjectItem = { title: string; dir: string; cover: string };
 type Category = { title: string; projects: ProjectItem[] };
 
-const STUDIO_EMAIL = "hello@rgbstudio.com";
+const STUDIO_EMAIL = "roshni@rgbdesign.in";
 
 const ABOUT_PILLARS = [
   { number: "01", title: "Material", category: "Our Expertise · 01 / 03" },
@@ -22,8 +22,8 @@ const ABOUT_PILLARS = [
 
 const CONTACT_CHANNELS = [
   { label: "Email", subtitle: STUDIO_EMAIL, href: `mailto:${STUDIO_EMAIL}`, external: false, category: "Direct Mail" },
-  { label: "Instagram", subtitle: "@rgbdesign", href: "https://instagram.com", external: true, category: "Journal" },
-  { label: "YouTube", subtitle: "RGB Design Studio", href: "https://youtube.com", external: true, category: "Motion & Film" },
+  { label: "Instagram", subtitle: "@rgb.designresearch", href: "https://www.instagram.com/rgb.designresearch", external: true, category: "Journal" },
+  { label: "YouTube", subtitle: "@RGBDesignResearch", href: "https://www.youtube.com/@RGBDesignResearch", external: true, category: "Motion & Film" },
 ] as const;
 
 type DockMode = "project" | "about" | "contact" | "hidden";

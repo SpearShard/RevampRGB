@@ -7,24 +7,24 @@ const CHANNELS = [
   {
     code: "01",
     label: "Email",
-    handle: "hello@rgbstudio.com",
-    href: "mailto:hello@rgbstudio.com",
+    handle: "roshni@rgbdesign.in",
+    href: "mailto:roshni@rgbdesign.in",
     external: false,
     accent: "#ff2433",
   },
   {
     code: "02",
     label: "Instagram",
-    handle: "@rgbdesign",
-    href: "https://instagram.com",
+    handle: "@rgb.designresearch",
+    href: "https://www.instagram.com/rgb.designresearch",
     external: true,
     accent: "#1ff261",
   },
   {
     code: "03",
     label: "YouTube",
-    handle: "RGB Design Studio",
-    href: "https://youtube.com",
+    handle: "@RGBDesignResearch",
+    href: "https://www.youtube.com/@RGBDesignResearch",
     external: true,
     accent: "#0056e6",
   },
@@ -288,9 +288,19 @@ export default function ContactSection() {
             Connect with RGB
           </h1>
 
-          <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
-            {isOpen ? "Switch toggle or tap logo to open" : "Fractal core intact"}
-          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
+              {isOpen ? "Switch toggle or tap logo" : "Fractal core intact"}
+            </p>
+            <a
+              href="https://www.linkedin.com/company/rgbdesignresearch/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="pointer-events-auto text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 underline decoration-white/25 underline-offset-4 active:text-white"
+            >
+              LinkedIn ↗
+            </a>
+          </div>
         </div>
       </header>
 
