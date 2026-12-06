@@ -16,6 +16,7 @@ type WorkCategory = {
   slug: string;
   title: string;
   image: string;
+  mobileImage: string;
   thumbImage: string;
   projectCount: number;
   href: string;
@@ -47,6 +48,7 @@ const projects = Object.entries(projectsData)
       slug,
       title: category.title,
       image: getDisplayImage(representativeProject.cover, "w1600"),
+      mobileImage: getDisplayImage(representativeProject.cover, "w900"),
       thumbImage: getDisplayImage(representativeProject.cover, "w600"),
       projectCount: category.projects?.length ?? 0,
       href: "/project",

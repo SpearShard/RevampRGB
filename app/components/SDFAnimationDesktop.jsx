@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimalDpr, isLowEndDevice } from '../utils/perf-tier';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import RgbAuraBackground from './bgwebglshaders/RgbAuraBackground';
@@ -473,13 +474,13 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         clockRef.current = new Clock();
 
         const renderer = new WebGLRenderer({
-            antialias: true,
+            antialias: !isLowEndDevice(),
             powerPreference: 'high-performance',
             alpha: true,
             // Navbar's liquid glass samples this canvas from its own rAF loop.
             preserveDrawingBuffer: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.setPixelRatio(getOptimalDpr(1.5, 1.25));
         renderer.setSize(w, h);
         renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;
@@ -694,7 +695,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             return;
         }
 
-        if (pointerDirtyRef.current && centeredRef.current && expand > 0.65) {
+        if (pointerDirtyRef.current && centeredRef.current && expand > 0.65 && modeRef.current === 'project') {
             pointerDirtyRef.current = false;
             let nextHoveredIdx = null;
 

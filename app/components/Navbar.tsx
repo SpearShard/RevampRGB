@@ -1,5 +1,6 @@
 'use client';
 
+import { getGlassDpr, isLowEndDevice } from "../utils/perf-tier";
 import React, { useRef, useEffect, useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -146,14 +147,15 @@ export default function Navbar() {
     let lastBackdrop: HTMLCanvasElement | null = null;
     let lastScrollY = window.scrollY;
 
+    const lowEnd = isLowEndDevice();
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      if (!lg) return;
+      if (!lg || document.visibilityState === 'hidden') return;
       frameCount++;
 
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = getGlassDpr();
 
       smoothPointer += (desktopPointerNormXRef.current - smoothPointer) * 0.14;
       const lightAngle = 135 + (smoothPointer - 0.5) * 36;
@@ -165,7 +167,9 @@ export default function Navbar() {
 
       const scrollMoved = window.scrollY !== lastScrollY;
       lastScrollY = window.scrollY;
-      if (!lastBackdrop || scrollMoved || frameCount % 2 === 0) {
+      const stride = lowEnd ? 6 : 4;
+      let backdropUpdated = false;
+      if (!lastBackdrop || scrollMoved || frameCount % stride === 0) {
         const left = Math.min(...rects.map((r) => r.left));
         const top = Math.min(...rects.map((r) => r.top));
         const area = new DOMRect(
@@ -179,10 +183,11 @@ export default function Navbar() {
           enterShellRef.current,
           dockCanvas,
         ]);
+        backdropUpdated = true;
       }
 
       lg.resize(w, h, dpr);
-      if (lastBackdrop) {
+      if (lastBackdrop && backdropUpdated) {
         try {
           lg.setBackground(lastBackdrop);
         } catch (error) {

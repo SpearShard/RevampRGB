@@ -210,7 +210,7 @@ export default function DetailMobile({ params }: PageProps) {
         }`}
       >
         {mainDescription.length > 0 && (
-          <section className="space-y-3.5 rounded-[20px] border border-white/10 bg-[#090a0f]/65 p-5 backdrop-blur-md">
+          <section className="space-y-3.5 rounded-[20px] border border-white/10 bg-[#090a0f]/90 p-5">
             {mainDescription.map((paragraph, idx) => (
               <p key={idx} className="text-[13.5px] font-light leading-[1.7] text-white/80">
                 {paragraph}
@@ -220,7 +220,7 @@ export default function DetailMobile({ params }: PageProps) {
         )}
 
         {metadata.length > 0 && (
-          <section className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/65 px-5 backdrop-blur-md">
+          <section className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/90 px-5">
             {metadata.map(([label, value], idx) => (
               <div key={idx} className="py-3">
                 <div className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/45">
@@ -285,7 +285,7 @@ export default function DetailMobile({ params }: PageProps) {
             {allCategories.map((cat) => (
               <div
                 key={cat.slug}
-                className="rounded-[18px] border border-white/10 bg-[#090a0f]/60 p-4 backdrop-blur-md"
+                className="rounded-[18px] border border-white/10 bg-[#090a0f]/90 p-4"
               >
                 <div className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-white/50">
                   {cat.title}

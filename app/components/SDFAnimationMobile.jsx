@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimalDpr, isLowEndDevice } from '../utils/perf-tier';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -644,12 +645,12 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         clockRef.current = new Clock();
 
         const renderer = new WebGLRenderer({
-            antialias: true,
+            antialias: !isLowEndDevice(),
             powerPreference: 'high-performance',
             alpha: true,
             preserveDrawingBuffer: true
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.5 : 2));
+        renderer.setPixelRatio(getOptimalDpr(1.5, 1.25));
         renderer.setSize(w, h);
         renderer.domElement.dataset.rgbFractalCanvas = "1";
         rendererRef.current = renderer;

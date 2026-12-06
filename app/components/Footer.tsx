@@ -1,5 +1,6 @@
 "use client";
 
+import { getGlassDpr } from "../utils/perf-tier";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import localFont from "next/font/local";
@@ -284,7 +285,7 @@ function useLiquidGlyphFooter({
       const wr = wrap.getBoundingClientRect();
       if (wr.width < 4 || wr.height < 4 || wr.bottom < 0 || wr.top > window.innerHeight) return;
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = getGlassDpr();
       const w = Math.round(wr.width * dpr);
       const h = Math.round(wr.height * dpr);
 

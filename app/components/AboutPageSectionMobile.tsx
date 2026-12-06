@@ -1,5 +1,6 @@
 "use client";
 
+import { getGlassDpr, isLowEndDevice } from "../utils/perf-tier";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { LiquidGlassGL } from "../utils/liquid-glass";
@@ -68,18 +69,21 @@ export default function AboutPageSection() {
     }
 
     let rafId = 0;
+    let frameCount = 0;
+    const uploadStride = isLowEndDevice() ? 3 : 2;
     let cachedFractal: HTMLCanvasElement | null = null;
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      if (!lg) return;
+      if (!lg || document.visibilityState === "hidden") return;
+      frameCount++;
 
-      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5));
+      lg.resize(window.innerWidth, window.innerHeight, getGlassDpr());
 
       if (!cachedFractal || !cachedFractal.isConnected) {
         cachedFractal = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
       }
       const fractalCanvas = cachedFractal;
-      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0 && (frameCount === 1 || frameCount % uploadStride === 0)) {
         try {
           lg.setBackground(fractalCanvas);
         } catch {

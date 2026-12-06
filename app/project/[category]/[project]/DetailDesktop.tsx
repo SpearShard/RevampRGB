@@ -298,7 +298,7 @@ export default function DetailDesktop({ params }: PageProps) {
 
             {metadata.length > 0 && (
               <div className="lg:col-span-4 lg:col-start-9">
-                <div className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/60 px-5 backdrop-blur-md">
+                <div className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/90 px-5">
                   {metadata.map(([label, value], idx) => (
                     <div key={idx} className="py-3.5">
                       <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/45">
@@ -376,7 +376,7 @@ export default function DetailDesktop({ params }: PageProps) {
             {allCategories.map((cat) => (
               <div
                 key={cat.slug}
-                className="rounded-[20px] border border-white/10 bg-[#090a0f]/60 p-5 backdrop-blur-md"
+                className="rounded-[20px] border border-white/10 bg-[#090a0f]/90 p-5"
               >
                 <div className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/50">
                   {cat.title}
