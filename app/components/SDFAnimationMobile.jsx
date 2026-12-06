@@ -78,6 +78,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
     const activeHrefRef = useRef(activeHref);
     const indexHoverHrefRef = useRef(null);
     const contactIndexRef = useRef(0);
+    const contactPrismRef = useRef({ tiltX: -0.85, tiltY: 0 });
     const contactPreviousIndexRef = useRef(0);
     const contactSwitchProgressRef = useRef(1);
     const contactChargeRef = useRef(0);
@@ -472,6 +473,13 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         onHomeScroll();
         window.addEventListener('scroll', onHomeScroll, { passive: true });
         window.addEventListener('rgb:about-select', onAboutSelect);
+        const onContactPrism = (event) => {
+            const tx = Number(event.detail?.tiltX);
+            const ty = Number(event.detail?.tiltY);
+            if (!Number.isNaN(tx)) contactPrismRef.current.tiltX = Math.max(-1, Math.min(1, tx));
+            if (!Number.isNaN(ty)) contactPrismRef.current.tiltY = Math.max(-1, Math.min(1, ty));
+        };
+        window.addEventListener('rgb:contact-prism', onContactPrism);
         window.addEventListener('rgb:contact-select', onContactSelect);
         window.addEventListener('rgb:contact-charge', onContactCharge);
         window.addEventListener('rgb:contact-fire', onContactFire);
@@ -480,6 +488,7 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
         return () => {
             window.removeEventListener('scroll', onHomeScroll);
             window.removeEventListener('rgb:about-select', onAboutSelect);
+            window.removeEventListener('rgb:contact-prism', onContactPrism);
             window.removeEventListener('rgb:contact-select', onContactSelect);
             window.removeEventListener('rgb:contact-charge', onContactCharge);
             window.removeEventListener('rgb:contact-fire', onContactFire);
@@ -1221,58 +1230,37 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                 targetHover = isAboutColorMatch ? 1.0 : 0.10;
                 formationScale = isAboutColorMatch ? 0.68 : 0.50;
             } else if (isMobileContact) {
-                const currentTab = contactIndexRef.current % 3;
                 contactSwitchProgressRef.current = Math.min(1, contactSwitchProgressRef.current + 0.045);
                 chunk.material.uniforms.uContactLetterMode.value = 0.0;
 
-                // 14 uneven 3D fractal pieces physically rearrange to form Email, Instagram, or YouTube
-                const EMAIL_SLOTS = [
-                    [-0.68, 0.42, 0.04], [0.0, 0.44, 0.02], [0.68, 0.42, 0.04],
-                    [0.68, 0.0, 0.0], [0.68, -0.42, 0.04], [0.24, -0.44, 0.02],
-                    [-0.24, -0.44, 0.02], [-0.68, -0.42, 0.04], [-0.68, 0.0, 0.0],
-                    [-0.44, 0.24, 0.10], [-0.22, 0.05, 0.12], [0.0, -0.09, 0.14],
-                    [0.22, 0.05, 0.12], [0.44, 0.24, 0.10],
-                ];
-                const IG_SLOTS = [
-                    [-0.54, 0.54, 0.04], [0.0, 0.56, 0.02], [0.54, 0.54, 0.04],
-                    [0.56, 0.0, 0.0], [0.54, -0.54, 0.04], [0.0, -0.56, 0.02],
-                    [-0.54, -0.54, 0.04], [-0.56, 0.0, 0.0],
-                    [0.0, 0.22, 0.12], [0.21, 0.07, 0.12], [0.13, -0.18, 0.12],
-                    [-0.13, -0.18, 0.12], [-0.21, 0.07, 0.12], [0.33, 0.33, 0.14],
-                ];
-                const YT_SLOTS = [
-                    [-0.70, 0.42, 0.04], [-0.35, 0.45, 0.02], [0.0, 0.46, 0.02],
-                    [0.35, 0.45, 0.02], [0.70, 0.42, 0.04], [0.72, 0.0, 0.0],
-                    [0.70, -0.42, 0.04], [0.0, -0.46, 0.02], [-0.70, -0.42, 0.04],
-                    [-0.72, 0.0, 0.0],
-                    [-0.16, 0.20, 0.14], [-0.16, -0.02, 0.14], [-0.16, -0.22, 0.14],
-                    [0.18, 0.0, 0.16],
-                ];
-                const slotList = currentTab === 0 ? EMAIL_SLOTS : currentTab === 1 ? IG_SLOTS : YT_SLOTS;
-                const slot = slotList[chunk.index % slotList.length];
-                const isInner = (currentTab === 0 && chunk.index >= 9) || (currentTab === 1 && chunk.index >= 8) || (currentTab === 2 && chunk.index >= 10);
+                // Idea #1: Gyroscope R / G / B Prism Split (Tilt to Tune)
+                const band = chunk.index % 3;
+                const bandTarget = band === 0 ? -0.85 : band === 1 ? 0.0 : 0.85;
+                const prism = contactPrismRef.current;
+                const detune = bandTarget - prism.tiltX;
+                const focus = Math.max(0, 1 - Math.abs(detune) * 1.15);
 
-                formationScale = isInner ? 0.23 : 0.30;
-                const breath = Math.sin(elapsed * 1.9 + chunk.index * 0.65) * 0.014;
-                const cx = slot[0];
-                const cy = slot[1] + 0.08 + breath;
-                const cz = slot[2];
+                formationScale = 0.56 + focus * 0.26;
+                const breath = Math.sin(elapsed * 1.5 + chunk.index * 0.7) * 0.015;
+                const cx = chunk.dir.x * (0.28 + (1 - focus) * 0.14) + detune * 0.56;
+                const cy = chunk.dir.y * (0.28 + (1 - focus) * 0.12) + 0.08 + breath + detune * prism.tiltY * 0.16;
+                const cz = chunk.dir.z * 0.22 + (focus * 0.26 - 0.16);
 
                 const targetX = contactCamRight.x * cx + contactCamUp.x * cy + contactCamFwd.x * cz - chunk.centroid.x * formationScale;
                 const targetY = contactCamRight.y * cx + contactCamUp.y * cy + contactCamFwd.y * cz - chunk.centroid.y * formationScale;
                 const targetZ = contactCamRight.z * cx + contactCamUp.z * cy + contactCamFwd.z * cz - chunk.centroid.z * formationScale;
-                const damping = 0.11;
+                const damping = 0.14;
                 chunk.mesh.position.x += (targetX - chunk.mesh.position.x) * damping;
                 chunk.mesh.position.y += (targetY - chunk.mesh.position.y) * damping;
                 chunk.mesh.position.z += (targetZ - chunk.mesh.position.z) * damping;
                 chunk.mesh.rotation.set(
-                    Math.sin(elapsed * 0.8 + chunk.index) * 0.12,
-                    Math.cos(elapsed * 0.7 + chunk.index) * 0.12,
-                    Math.sin(elapsed * 0.6 + chunk.index * 0.5) * 0.10
+                    prism.tiltY * 0.22 + Math.sin(elapsed * 0.7 + chunk.index) * 0.08,
+                    prism.tiltX * 0.28 + Math.cos(elapsed * 0.6 + chunk.index) * 0.08,
+                    detune * 0.18
                 );
 
-                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[currentTab].vec, 0.16);
-                targetHover = isInner ? 1.0 : 0.78;
+                chunk.material.uniforms.uHoverColor.value.lerp(RGB_ACCENTS[band].vec, 0.22);
+                targetHover = 0.30 + focus * 0.70;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;
