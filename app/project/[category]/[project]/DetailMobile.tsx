@@ -44,9 +44,6 @@ export default function DetailMobile({ params }: PageProps) {
   const pinchRef = useRef<{ dist: number; startScale: number } | null>(null);
   const panRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
   const lastTapRef = useRef(0);
-  const sliderRef = useRef<HTMLDivElement>(null);
-  const isProgrammaticScrollRef = useRef(false);
-  const isTouchingSliderRef = useRef(false);
 
   const category = projectsData[
     categorySlug as keyof typeof projectsData
@@ -127,18 +124,6 @@ export default function DetailMobile({ params }: PageProps) {
     },
     [allMediaImages.length]
   );
-
-  useEffect(() => {
-    if (lightboxIndex === null || !sliderRef.current || isTouchingSliderRef.current) return;
-    const el = sliderRef.current;
-    const step = 48;
-    isProgrammaticScrollRef.current = true;
-    el.scrollTo({ left: lightboxIndex * step, behavior: "smooth" });
-    const t = window.setTimeout(() => {
-      isProgrammaticScrollRef.current = false;
-    }, 280);
-    return () => window.clearTimeout(t);
-  }, [lightboxIndex]);
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -401,7 +386,7 @@ export default function DetailMobile({ params }: PageProps) {
                 return (
                   <div
                     key={idx}
-                    className="relative flex h-full w-full shrink-0 items-center justify-center px-3 pb-36 pt-20"
+                    className="relative flex h-full w-full shrink-0 items-center justify-center px-3 pb-10 pt-24"
                   >
                     <div
                       className="relative h-full w-full transition-transform duration-150 ease-out"
@@ -432,7 +417,7 @@ export default function DetailMobile({ params }: PageProps) {
             className="fixed left-4 right-4 top-16 z-20 flex items-center justify-between"
           >
             <span className="rounded-full border border-white/15 bg-[#090a0f]/80 px-3 py-1 text-[10.5px] font-medium tabular-nums tracking-[0.14em] text-white/80 backdrop-blur-md">
-              {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")} · Pinch to zoom
+              {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")} · Slide for next · Pinch to zoom
             </span>
             <button
               type="button"
@@ -444,76 +429,6 @@ export default function DetailMobile({ params }: PageProps) {
             </button>
           </div>
 
-          {allMediaImages.length > 1 && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className={`fixed bottom-14 left-4 right-4 z-20 mx-auto max-w-[330px] rounded-[22px] border border-white/12 bg-[#08090e]/85 pb-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-250 ease-out ${zoomScale > 1.04 ? "pointer-events-none translate-y-6 opacity-0" : "pointer-events-auto translate-y-0 opacity-100"}`}
-            >
-              <div className="flex items-center justify-between px-4 pb-1">
-                <span className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/60">
-                  Gallery
-                </span>
-                <span className="text-[10px] tabular-nums text-white/50">
-                  {String(lightboxIndex + 1).padStart(2, "0")}/{String(allMediaImages.length).padStart(2, "0")}
-                </span>
-              </div>
-
-              <div
-                ref={sliderRef}
-                style={{ touchAction: "pan-x" }}
-                onTouchStart={(e) => { e.stopPropagation(); isTouchingSliderRef.current = true; }}
-                onTouchMove={(e) => { e.stopPropagation(); isTouchingSliderRef.current = true; }}
-                onTouchEnd={(e) => { e.stopPropagation(); isTouchingSliderRef.current = false; const el = sliderRef.current; if (el) { const idx = Math.max(0, Math.min(allMediaImages.length - 1, Math.round(el.scrollLeft / 48))); el.scrollTo({ left: idx * 48, behavior: "smooth" }); } }}
-                onTouchCancel={() => { isTouchingSliderRef.current = false; }}
-                onScroll={() => {
-                  if (isProgrammaticScrollRef.current) return;
-                  const el = sliderRef.current;
-                  if (!el) return;
-                  const idx = Math.round(el.scrollLeft / 48);
-                  if (idx !== lightboxIndex && idx >= 0 && idx < allMediaImages.length) {
-                    setLightboxIndex(idx);
-                    setZoomScale(1);
-                    setPanOffset({ x: 0, y: 0 });
-                  }
-                }}
-                className="flex w-full items-end overflow-x-auto py-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-              >
-                <div className="w-[calc(50%-24px)] shrink-0" aria-hidden="true" />
-                {allMediaImages.map((_, idx) => {
-                  const active = idx === lightboxIndex;
-                  const near = Math.abs(idx - lightboxIndex) === 1;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => selectLightboxSlide(idx)}
-                      aria-label={`View image ${idx + 1}`}
-                      className="flex h-8 w-[48px] shrink-0 snap-center items-end justify-between px-1.5"
-                    >
-                      <span className="h-2 w-px bg-white/20" />
-                      <span className="h-3 w-px bg-white/30" />
-                      <span
-                        className={`rounded-full transition-all duration-200 ${
-                          active
-                            ? "h-7 w-[2.5px] bg-white shadow-[0_0_12px_rgba(255,255,255,0.85)]"
-                            : near
-                              ? "h-5 w-[1.5px] bg-white/60"
-                              : "h-3.5 w-[1.5px] bg-white/35"
-                        }`}
-                      />
-                      <span className="h-3 w-px bg-white/30" />
-                      <span className="h-2 w-px bg-white/20" />
-                    </button>
-                  );
-                })}
-                <div className="w-[calc(50%-24px)] shrink-0" aria-hidden="true" />
-              </div>
-
-              <div className="text-center text-[9px] uppercase tracking-[0.22em] text-white/40">
-                ← Slide →
-              </div>
-            </div>
-          )}
         </div>
       )}
     </main>
