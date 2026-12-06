@@ -1234,36 +1234,53 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
             } else if (isMobileContact) {
                 const currentTab = contactIndexRef.current % 3;
                 const rev = contactRevealRef.current;
-                if (i === 0 && rev.pulse > 0.004) {
-                    rev.pulse *= 0.88;
-                } else if (i === 0) {
-                    rev.pulse = 0;
-                }
 
-                // Intact fractal when closed; opens radially outward along chunk.dir when toggled to reveal the logo inside
-                const openAmount = rev.open ? (0.82 - rev.pulse * 0.48) : 0.0;
-                chunk.openVal += (openAmount - chunk.openVal) * 0.14;
+                // Determine if this chunk is on the front (camera-facing) side of the fractal
+                const fwdDot =
+                    chunk.dir.x * contactCamFwd.x +
+                    chunk.dir.y * contactCamFwd.y +
+                    chunk.dir.z * contactCamFwd.z;
+                const isFront = fwdDot > -0.05;
 
-                const tx = chunk.dir.x * chunk.openVal;
-                const ty = chunk.dir.y * chunk.openVal;
-                const tz = chunk.dir.z * chunk.openVal;
-                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * 0.16;
-                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * 0.16;
-                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * 0.16;
+                // When closed: 100% intact. When open: only front pieces explode outward to reveal the logo inside!
+                const targetOpenAmt = rev.open ? (isFront ? 0.96 : 0.06) : 0.0;
+                const openLerp = rev.open ? 0.16 : 0.24;
+                chunk.openVal += (targetOpenAmt - chunk.openVal) * openLerp;
 
-                if (rev.open) {
-                    chunk.mesh.rotation.x += (Math.sin(elapsed * 0.8 + chunk.index) * 0.14 - chunk.mesh.rotation.x) * 0.12;
-                    chunk.mesh.rotation.y += (Math.cos(elapsed * 0.7 + chunk.index) * 0.14 - chunk.mesh.rotation.y) * 0.12;
-                    chunk.mesh.rotation.z += (Math.sin(elapsed * 0.6 + chunk.index * 0.5) * 0.10 - chunk.mesh.rotation.z) * 0.12;
+                // Extra radial screen-space push on front pieces so they clear a clean window around the logo
+                const rightDot = chunk.dir.x * contactCamRight.x + chunk.dir.y * contactCamRight.y + chunk.dir.z * contactCamRight.z;
+                const upDot = chunk.dir.x * contactCamUp.x + chunk.dir.y * contactCamUp.y + chunk.dir.z * contactCamUp.z;
+                const radialLen = Math.max(0.18, Math.hypot(rightDot, upDot));
+                const clearPush = (rev.open && isFront) ? chunk.openVal * 0.34 : 0.0;
+
+                const tx =
+                    chunk.dir.x * chunk.openVal +
+                    (contactCamRight.x * (rightDot / radialLen) + contactCamUp.x * (upDot / radialLen)) * clearPush;
+                const ty =
+                    chunk.dir.y * chunk.openVal +
+                    (contactCamRight.y * (rightDot / radialLen) + contactCamUp.y * (upDot / radialLen)) * clearPush;
+                const tz =
+                    chunk.dir.z * chunk.openVal +
+                    (contactCamRight.z * (rightDot / radialLen) + contactCamUp.z * (upDot / radialLen)) * clearPush;
+
+                const posLerp = rev.open ? 0.16 : 0.25;
+                chunk.mesh.position.x += (tx - chunk.mesh.position.x) * posLerp;
+                chunk.mesh.position.y += (ty - chunk.mesh.position.y) * posLerp;
+                chunk.mesh.position.z += (tz - chunk.mesh.position.z) * posLerp;
+
+                if (rev.open && isFront) {
+                    chunk.mesh.rotation.x += (Math.sin(elapsed * 0.8 + chunk.index) * 0.20 - chunk.mesh.rotation.x) * 0.14;
+                    chunk.mesh.rotation.y += (Math.cos(elapsed * 0.7 + chunk.index) * 0.20 - chunk.mesh.rotation.y) * 0.14;
+                    chunk.mesh.rotation.z += (Math.sin(elapsed * 0.6 + chunk.index * 0.5) * 0.16 - chunk.mesh.rotation.z) * 0.14;
                 } else {
-                    chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.16;
-                    chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.16;
-                    chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.16;
+                    chunk.mesh.rotation.x += (0 - chunk.mesh.rotation.x) * 0.22;
+                    chunk.mesh.rotation.y += (0 - chunk.mesh.rotation.y) * 0.22;
+                    chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.22;
                 }
 
                 const targetCol = rev.open ? RGB_ACCENTS[currentTab].vec : chunk.accentVec;
-                chunk.material.uniforms.uHoverColor.value.lerp(targetCol, 0.18);
-                targetHover = rev.open ? 0.90 : 0.65;
+                chunk.material.uniforms.uHoverColor.value.lerp(targetCol, 0.20);
+                targetHover = rev.open ? (isFront ? 0.95 : 0.45) : 0.72;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;

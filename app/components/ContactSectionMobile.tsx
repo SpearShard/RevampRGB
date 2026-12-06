@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LiquidGlassGL } from "../utils/liquid-glass";
 
 const CHANNELS = [
   {
@@ -29,10 +30,10 @@ const CHANNELS = [
   },
 ] as const;
 
-function ChannelLogo({ index, size = 56 }: { index: number; size?: number }) {
+function ChannelLogo({ index, size = 44 }: { index: number; size?: number }) {
   if (index === 0) {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
         <path d="M3.5 6.5L12 13l8.5-6.5" />
       </svg>
@@ -40,7 +41,7 @@ function ChannelLogo({ index, size = 56 }: { index: number; size?: number }) {
   }
   if (index === 1) {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="18" height="18" rx="5" />
         <circle cx="12" cy="12" r="4.2" />
         <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
@@ -48,7 +49,7 @@ function ChannelLogo({ index, size = 56 }: { index: number; size?: number }) {
     );
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="5" width="20" height="14" rx="4" />
       <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
     </svg>
@@ -60,37 +61,167 @@ export default function ContactSection() {
   const [isOpen, setIsOpen] = useState(false);
 
   const activeIndexRef = useRef(0);
+  const isOpenRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
+  const swapTimerRef = useRef<number | null>(null);
 
-  const revealChannel = useCallback((nextIdx: number, emitSelect: boolean) => {
+  const glassCanvasRef = useRef<HTMLCanvasElement>(null);
+  const headerGlassRef = useRef<HTMLDivElement>(null);
+
+  // WebGL2 Liquid Glass for the top header card
+  useEffect(() => {
+    const canvas = glassCanvasRef.current;
+    if (!canvas || typeof window === "undefined" || window.innerWidth >= 640) {
+      return;
+    }
+
+    let lg: LiquidGlassGL | null = null;
+    try {
+      lg = new LiquidGlassGL(canvas);
+    } catch {
+      return;
+    }
+
+    let rafId = 0;
+    let cachedFractal: HTMLCanvasElement | null = null;
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!lg) return;
+
+      lg.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5));
+
+      if (!cachedFractal || !cachedFractal.isConnected) {
+        cachedFractal = document.querySelector<HTMLCanvasElement>('canvas[data-rgb-fractal-canvas="1"]');
+      }
+      const fractalCanvas = cachedFractal;
+      if (fractalCanvas && fractalCanvas.width > 0 && fractalCanvas.height > 0) {
+        try {
+          lg.setBackground(fractalCanvas);
+        } catch {
+          // ignore transient resize frame
+        }
+      }
+
+      const headerEl = headerGlassRef.current;
+      if (headerEl) {
+        const hr = headerEl.getBoundingClientRect();
+        if (hr.width > 4 && hr.height > 4) {
+          lg.draw([
+            {
+              x: hr.left + hr.width * 0.5,
+              y: hr.top + hr.height * 0.5,
+              width: hr.width,
+              height: hr.height,
+              radius: 20,
+              bezel: 24,
+              thickness: 46,
+              ior: 1.5,
+              dispersion: 0.045,
+              blur: 1.35,
+              tint: [0.05, 0.06, 0.09],
+              tintAmount: 0.24,
+              saturation: 1.2,
+              specular: 0.75,
+              fresnel: 0.24,
+              lightAngle: 135,
+              shadow: 0.24,
+            },
+          ]);
+        }
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lg?.dispose();
+    };
+  }, []);
+
+  // Initial entry: start intact/closed, then explode open front pieces to reveal first logo
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("rgb:contact-reveal", { detail: { open: false, index: 0 } })
+    );
+    const openTimer = window.setTimeout(() => {
+      isOpenRef.current = true;
+      setIsOpen(true);
+      window.dispatchEvent(
+        new CustomEvent("rgb:contact-reveal", { detail: { open: true, index: 0 } })
+      );
+    }, 550);
+
+    return () => {
+      window.clearTimeout(openTimer);
+      if (swapTimerRef.current !== null) {
+        window.clearTimeout(swapTimerRef.current);
+      }
+    };
+  }, []);
+
+  const switchChannel = useCallback((nextIdx: number, emitSelect: boolean) => {
     const clamped = ((nextIdx % CHANNELS.length) + CHANNELS.length) % CHANNELS.length;
-    activeIndexRef.current = clamped;
-    setActiveIndex(clamped);
-    setIsOpen(true);
+
+    if (emitSelect) {
+      window.dispatchEvent(new CustomEvent("rgb:contact-select", { detail: { index: clamped } }));
+    }
+
+    if (swapTimerRef.current !== null) {
+      window.clearTimeout(swapTimerRef.current);
+      swapTimerRef.current = null;
+    }
 
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(10);
     }
 
-    window.dispatchEvent(
-      new CustomEvent("rgb:contact-reveal", { detail: { open: true, index: clamped } })
-    );
-    if (emitSelect) {
-      window.dispatchEvent(new CustomEvent("rgb:contact-select", { detail: { index: clamped } }));
+    if (isOpenRef.current && clamped !== activeIndexRef.current) {
+      // 1. Close exploded pieces back into intact fractal to hide the swap
+      isOpenRef.current = false;
+      setIsOpen(false);
+      window.dispatchEvent(
+        new CustomEvent("rgb:contact-reveal", {
+          detail: { open: false, index: activeIndexRef.current },
+        })
+      );
+
+      // 2. Swap logo while closed, then re-explode front pieces to reveal next logo
+      swapTimerRef.current = window.setTimeout(() => {
+        activeIndexRef.current = clamped;
+        setActiveIndex(clamped);
+        isOpenRef.current = true;
+        setIsOpen(true);
+        window.dispatchEvent(
+          new CustomEvent("rgb:contact-reveal", {
+            detail: { open: true, index: clamped },
+          })
+        );
+        swapTimerRef.current = null;
+      }, 280);
+    } else {
+      activeIndexRef.current = clamped;
+      setActiveIndex(clamped);
+      isOpenRef.current = true;
+      setIsOpen(true);
+      window.dispatchEvent(
+        new CustomEvent("rgb:contact-reveal", {
+          detail: { open: true, index: clamped },
+        })
+      );
     }
   }, []);
 
-  // Open fractal and reveal logo whenever MobileDock switches toggles
+  // Listen for MobileDock toggle switches
   useEffect(() => {
     const onSelect = (e: Event) => {
       const idx = (e as CustomEvent<{ index?: number }>).detail?.index;
       if (typeof idx === "number") {
-        revealChannel(idx, false);
+        switchChannel(idx, false);
       }
     };
     window.addEventListener("rgb:contact-select", onSelect);
     return () => window.removeEventListener("rgb:contact-select", onSelect);
-  }, [revealChannel]);
+  }, [switchChannel]);
 
   const current = CHANNELS[activeIndex];
 
@@ -104,87 +235,70 @@ export default function ContactSection() {
         const dx = (e.changedTouches[0]?.clientX ?? touchStartXRef.current) - touchStartXRef.current;
         touchStartXRef.current = null;
         if (Math.abs(dx) > 40) {
-          revealChannel(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
+          switchChannel(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
         }
       }}
       className="pointer-events-auto relative z-10 flex h-[100svh] min-h-[560px] w-full flex-col justify-between overflow-hidden bg-transparent pb-48 text-white sm:hidden"
     >
+      <canvas
+        ref={glassCanvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-10 h-full w-full"
+      />
+
+      {/* Top header + status + alert inside Liquid Glass */}
       <header className="relative z-20 px-5 pt-20">
-        <div className="flex items-center justify-between">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
-            Contact
+        <div ref={headerGlassRef} className="rounded-[20px] px-4 py-3.5">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">
+              Contact
+            </p>
+            <span
+              className="rounded-full border bg-black/45 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/85 transition-colors duration-200"
+              style={{ borderColor: isOpen ? `${current.accent}88` : "rgba(255,255,255,0.18)" }}
+            >
+              {isOpen ? `${current.code} · ${current.label}` : "Core Intact"}
+            </span>
+          </div>
+
+          <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-white">
+            Connect with RGB
+          </h1>
+
+          <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
+            {isOpen ? "Switch toggle or tap logo to open" : "Fractal core intact"}
           </p>
-          <span
-            className="rounded-full border bg-black/45 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/85 backdrop-blur-md transition-colors duration-200"
-            style={{ borderColor: isOpen ? `${current.accent}88` : "rgba(255,255,255,0.16)" }}
-          >
-            {isOpen ? `${current.code} · ${current.label}` : "Core Intact"}
-          </span>
         </div>
-
-        <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-white">
-          Connect with RGB
-        </h1>
-
-        <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">
-          {isOpen ? "Switch toggle or tap logo to open" : "Switch toggle or tap core to reveal"}
-        </p>
       </header>
 
-      {/* Three logos nestled inside the center of the fractal */}
-      <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center">
-        <div className="relative flex h-36 w-36 items-center justify-center">
-          {CHANNELS.map((ch, idx) => {
-            const isSelected = idx === activeIndex;
-            // When closed/intact, all 3 logos sit dimly clustered inside the fractal core.
-            // When open, the selected logo blooms brightly at center while the others tuck away.
-            const closedOffsets = [
-              "translate(-22px, -10px) scale(0.54)",
-              "translate(0px, 14px) scale(0.54)",
-              "translate(22px, -10px) scale(0.54)",
-            ];
-            const transformStyle = !isOpen
-              ? closedOffsets[idx]
-              : isSelected
-                ? "translate(0px, 0px) scale(1)"
-                : "translate(0px, 0px) scale(0.4)";
-
-            const opacity = !isOpen ? 0.24 : isSelected ? 1 : 0;
-
-            return (
-              <a
-                key={ch.code}
-                href={ch.href}
-                target={ch.external ? "_blank" : undefined}
-                rel={ch.external ? "noopener noreferrer" : undefined}
-                onClick={(e) => {
-                  if (!isOpen) {
-                    e.preventDefault();
-                    revealChannel(idx, true);
-                  }
-                }}
-                aria-label={`${ch.label} — ${ch.handle}`}
-                className="pointer-events-auto absolute flex flex-col items-center justify-center transition-all duration-500 ease-out"
-                style={{
-                  color: ch.accent,
-                  opacity,
-                  transform: transformStyle,
-                  filter: isOpen && isSelected
-                    ? `drop-shadow(0 0 18px ${ch.accent}aa)`
-                    : "blur(0.6px)",
-                  pointerEvents: !isOpen || isSelected ? "auto" : "none",
-                }}
-              >
-                <ChannelLogo index={idx} size={58} />
-                {isOpen && isSelected && (
-                  <span className="mt-2 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-white/80">
-                    {ch.handle}
-                  </span>
-                )}
-              </a>
-            );
-          })}
-        </div>
+      {/* Logo + text underneath inside opaque dark frosted navbar-style UI, nestled inside the fractal */}
+      <div className="pointer-events-none fixed inset-0 z-15 flex items-center justify-center">
+        <a
+          href={current.href}
+          target={current.external ? "_blank" : undefined}
+          rel={current.external ? "noopener noreferrer" : undefined}
+          aria-label={`${current.label} — ${current.handle}`}
+          className="pointer-events-auto flex flex-col items-center justify-center rounded-2xl border border-white/12 bg-[#08090e]/85 px-6 py-4 backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out active:scale-95"
+          style={{
+            opacity: isOpen ? 1 : 0,
+            transform: isOpen ? "scale(1)" : "scale(0.62)",
+            pointerEvents: isOpen ? "auto" : "none",
+            borderColor: isOpen ? `${current.accent}44` : "rgba(255,255,255,0.12)",
+          }}
+        >
+          <span
+            className="flex items-center justify-center transition-transform duration-300"
+            style={{
+              color: current.accent,
+              filter: `drop-shadow(0 0 12px ${current.accent}88)`,
+            }}
+          >
+            <ChannelLogo index={activeIndex} size={42} />
+          </span>
+          <span className="mt-2.5 whitespace-nowrap text-[11px] font-medium tracking-[0.12em] text-white/90">
+            {current.handle}
+          </span>
+        </a>
       </div>
     </main>
   );
