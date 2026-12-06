@@ -9,7 +9,6 @@ import gsap from 'gsap';
 import { LiquidGlassGL, type LiquidGlassShape } from '../utils/liquid-glass';
 import LiquidSurface from './LiquidSurface';
 import { createDockBackdrop } from '../utils/dock-backdrop';
-import RgbAuraBackground from './bgwebglshaders/RgbAuraBackground';
 
 interface NavLink {
   label: string;
@@ -610,10 +609,15 @@ export default function Navbar() {
                     }`}
                   >
                     {isActive && (
-                      <>
-                        <RgbAuraBackground contained />
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/25" />
-                      </>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-4 z-0 mix-blend-screen opacity-90"
+                        style={{
+                          filter: 'url(#rgb-aura-displacement)',
+                          background:
+                            'radial-gradient(circle, rgba(239,68,68,0.55) 0%, rgba(16,185,129,0.45) 45%, rgba(37,99,235,0.45) 75%, transparent 100%)',
+                        }}
+                      />
                     )}
                     <span className={`relative z-10 text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/85' : 'text-white/55 group-hover:text-white/85'}`}>
                       {link.code}

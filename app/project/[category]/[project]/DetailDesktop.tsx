@@ -46,6 +46,11 @@ export default function DetailDesktop({ params }: PageProps) {
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
   const slideDirRef = useRef<1 | -1>(1);
   const lightboxImgWrapRef = useRef<HTMLDivElement>(null);
+  const lightboxBackdropRef = useRef<HTMLDivElement>(null);
+  const zoomScaleRef = useRef(1);
+  useEffect(() => {
+    zoomScaleRef.current = zoomScale;
+  }, [zoomScale]);
   const wheelCooldownRef = useRef(0);
   const [contentReady, setContentReady] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
@@ -143,6 +148,71 @@ export default function DetailDesktop({ params }: PageProps) {
       img.src = src;
     });
   }, [allMediaImages]);
+
+  useEffect(() => {
+    const backdrop = lightboxBackdropRef.current;
+    if (!backdrop || lightboxIndex === null) return;
+
+    const zoomAtPoint = (nextScale: number, clientX: number, clientY: number) => {
+      const clamped = Math.max(1, Math.min(4, Number(nextScale.toFixed(2))));
+      const prev = zoomScaleRef.current;
+      if (clamped <= 1) {
+        setZoomScale(1);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+      const wrap = lightboxImgWrapRef.current;
+      if (wrap && clamped !== prev) {
+        const rect = wrap.getBoundingClientRect();
+        const cx = clientX - (rect.left + rect.width / 2);
+        const cy = clientY - (rect.top + rect.height / 2);
+        const ratio = clamped / prev;
+        setPan((p) => ({
+          x: cx - (cx - p.x) * ratio,
+          y: cy - (cy - p.y) * ratio,
+        }));
+      }
+      setZoomScale(clamped);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        const factor = Math.exp(-e.deltaY * 0.008);
+        zoomAtPoint(zoomScaleRef.current * factor, e.clientX, e.clientY);
+        return;
+      }
+      if (zoomScaleRef.current > 1) return;
+      if (Math.abs(e.deltaY) < 6) return;
+      const now = performance.now();
+      if (now - wheelCooldownRef.current < 220) return;
+      wheelCooldownRef.current = now;
+      if (e.deltaY > 0) showNext();
+      else showPrev();
+    };
+
+    let gestureBaseScale = 1;
+    const onGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureBaseScale = zoomScaleRef.current;
+    };
+    const onGestureChange = (e: Event) => {
+      e.preventDefault();
+      const ge = e as Event & { scale?: number; clientX?: number; clientY?: number };
+      if (typeof ge.scale === "number") {
+        zoomAtPoint(gestureBaseScale * ge.scale, ge.clientX ?? window.innerWidth / 2, ge.clientY ?? window.innerHeight / 2);
+      }
+    };
+
+    backdrop.addEventListener("wheel", onWheel, { passive: false });
+    backdrop.addEventListener("gesturestart", onGestureStart, { passive: false } as AddEventListenerOptions);
+    backdrop.addEventListener("gesturechange", onGestureChange, { passive: false } as AddEventListenerOptions);
+    return () => {
+      backdrop.removeEventListener("wheel", onWheel);
+      backdrop.removeEventListener("gesturestart", onGestureStart);
+      backdrop.removeEventListener("gesturechange", onGestureChange);
+    };
+  }, [lightboxIndex, showNext, showPrev]);
 
   useEffect(() => {
     setZoomScale(1);
@@ -406,29 +476,12 @@ export default function DetailDesktop({ params }: PageProps) {
         </section>
       </div>
 
-      {/* Lightbox: Expanded image shifted left + right-edge stuck Notch Scale */}
+      {/* Lightbox: Expanded image shifted left + right-edge stuck Notch Scale + Zoom pill */}
       {lightboxIndex !== null && allMediaImages[lightboxIndex] && (
         <div
+          ref={lightboxBackdropRef}
           className="fixed inset-0 z-[100] flex items-center justify-start bg-black/92 pl-8 pr-28 py-10 backdrop-blur-xl lg:pl-14 lg:pr-44"
           onClick={closeLightbox}
-          onWheel={(e) => {
-            if (e.ctrlKey) {
-              e.preventDefault();
-              setZoomScale((prev) => {
-                const next = Math.max(1, Math.min(4, Number((prev - e.deltaY * 0.005).toFixed(2))));
-                if (next <= 1) setPan({ x: 0, y: 0 });
-                return next;
-              });
-              return;
-            }
-            if (zoomScale > 1) return;
-            if (Math.abs(e.deltaY) < 6) return;
-            const now = performance.now();
-            if (now - wheelCooldownRef.current < 220) return;
-            wheelCooldownRef.current = now;
-            if (e.deltaY > 0) showNext();
-            else showPrev();
-          }}
         >
           <button
             type="button"
@@ -438,51 +491,6 @@ export default function DetailDesktop({ params }: PageProps) {
           >
             <X size={18} />
           </button>
-
-          {/* Top-middle Zoom Controls (clear of RGB logo) */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="fixed left-1/2 top-6 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#090a0f]/85 px-3.5 py-1.5 text-[11px] font-mono text-white/85 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setZoomScale((z) => {
-                  const next = Math.max(1, Number((z - 0.5).toFixed(2)));
-                  if (next <= 1) setPan({ x: 0, y: 0 });
-                  return next;
-                });
-              }}
-              className="px-1.5 text-white/70 hover:text-white cursor-pointer"
-              aria-label="Zoom out"
-            >
-              -
-            </button>
-            <span className="min-w-[42px] text-center tabular-nums">{Math.round(zoomScale * 100)}%</span>
-            <button
-              type="button"
-              onClick={() => setZoomScale((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
-              className="px-1.5 text-white/70 hover:text-white cursor-pointer"
-              aria-label="Zoom in"
-            >
-              +
-            </button>
-            {zoomScale > 1 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setZoomScale(1);
-                  setPan({ x: 0, y: 0 });
-                }}
-                className="ml-1 border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/60 hover:text-white cursor-pointer"
-              >
-                Reset
-              </button>
-            )}
-            <span className="hidden border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/45 md:inline">
-              {zoomScale > 1 ? "Drag to pan · Click to reset" : "Scroll for next · Click to zoom"}
-            </span>
-          </div>
 
           {/* Left-shifted Expanded Zoomable + Vertically Sliding Image */}
           <div
@@ -500,7 +508,15 @@ export default function DetailDesktop({ params }: PageProps) {
                 setZoomScale(1);
                 setPan({ x: 0, y: 0 });
               } else {
-                setZoomScale(2.2);
+                const wrap = lightboxImgWrapRef.current;
+                const next = 2.2;
+                if (wrap) {
+                  const rect = wrap.getBoundingClientRect();
+                  const cx = e.clientX - (rect.left + rect.width / 2);
+                  const cy = e.clientY - (rect.top + rect.height / 2);
+                  setPan({ x: -cx * (next - 1), y: -cy * (next - 1) });
+                }
+                setZoomScale(next);
               }
             }}
             onMouseDown={(e) => {
@@ -543,44 +559,84 @@ export default function DetailDesktop({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Right-edge Stuck Notch Scale */}
-          {allMediaImages.length > 1 && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="fixed right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col items-end gap-3 rounded-l-[22px] border-y border-l border-white/15 bg-[#090a0f]/80 px-4 py-5 shadow-[-20px_0_50px_rgba(0,0,0,0.65)] backdrop-blur-xl"
-            >
-              <div className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-white/60">
-                {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")}
-              </div>
-
-              <div className="flex flex-col items-end gap-1.5">
-                {allMediaImages.map((_, idx) => {
-                  const active = idx === lightboxIndex;
-                  const near = Math.abs(idx - lightboxIndex) === 1;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onMouseEnter={() => goToLightboxIndex(idx)}
-                      onClick={() => goToLightboxIndex(idx)}
-                      aria-label={`View image ${idx + 1}`}
-                      className="flex h-3.5 w-14 cursor-pointer items-center justify-end focus:outline-none"
-                    >
-                      <span
-                        className={`rounded-full transition-all duration-200 ${
-                          active
-                            ? "h-[2.5px] w-10 bg-white shadow-[0_0_10px_rgba(255,255,255,0.85)]"
-                            : near
-                              ? "h-[1.5px] w-6 bg-white/55"
-                              : "h-[1.5px] w-4 bg-white/25 hover:w-6 hover:bg-white/60"
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Right-edge Zoom Pill (left side of scale) + Stuck Notch Scale */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-none fixed right-0 top-1/2 z-20 flex -translate-y-1/2 items-center gap-3"
+          >
+            <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-white/15 bg-[#090a0f]/85 px-3 py-1.5 font-mono text-[11px] text-white/85 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomScale((z) => {
+                    const next = Math.max(1, Number((z - 0.5).toFixed(2)));
+                    if (next <= 1) setPan({ x: 0, y: 0 });
+                    return next;
+                  });
+                }}
+                className="px-1.5 text-white/70 hover:text-white cursor-pointer"
+                aria-label="Zoom out"
+              >
+                -
+              </button>
+              <span className="min-w-[40px] text-center tabular-nums">{Math.round(zoomScale * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+                className="px-1.5 text-white/70 hover:text-white cursor-pointer"
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+              {zoomScale > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoomScale(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  className="ml-1 border-l border-white/15 pl-2 text-[10px] uppercase tracking-[0.14em] text-white/60 hover:text-white cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
-          )}
+
+            {allMediaImages.length > 1 && (
+              <div className="pointer-events-auto flex flex-col items-end gap-3 rounded-l-[22px] border-y border-l border-white/15 bg-[#090a0f]/80 px-4 py-5 shadow-[-20px_0_50px_rgba(0,0,0,0.65)] backdrop-blur-xl">
+                <div className="font-mono text-[10px] tabular-nums tracking-[0.2em] text-white/60">
+                  {String(lightboxIndex + 1).padStart(2, "0")} / {String(allMediaImages.length).padStart(2, "0")}
+                </div>
+
+                <div className="flex flex-col items-end gap-1.5">
+                  {allMediaImages.map((_, idx) => {
+                    const active = idx === lightboxIndex;
+                    const near = Math.abs(idx - lightboxIndex) === 1;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onMouseEnter={() => goToLightboxIndex(idx)}
+                        onClick={() => goToLightboxIndex(idx)}
+                        aria-label={`View image ${idx + 1}`}
+                        className="flex h-3.5 w-14 cursor-pointer items-center justify-end focus:outline-none"
+                      >
+                        <span
+                          className={`rounded-full transition-all duration-200 ${
+                            active
+                              ? "h-[2.5px] w-10 bg-white shadow-[0_0_10px_rgba(255,255,255,0.85)]"
+                              : near
+                                ? "h-[1.5px] w-6 bg-white/55"
+                                : "h-[1.5px] w-4 bg-white/25 hover:w-6 hover:bg-white/60"
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </main>
