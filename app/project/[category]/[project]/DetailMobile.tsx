@@ -446,7 +446,7 @@ export default function DetailMobile({ params }: PageProps) {
           {allMediaImages.length > 1 && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="fixed bottom-6 left-4 right-4 z-20 mx-auto max-w-[330px] rounded-[22px] border border-white/12 bg-[#08090e]/85 pb-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl"
+              className={`fixed bottom-14 left-4 right-4 z-20 mx-auto max-w-[330px] rounded-[22px] border border-white/12 bg-[#08090e]/85 pb-2.5 pt-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl transition-all duration-250 ease-out ${zoomScale > 1.04 ? "pointer-events-none translate-y-6 opacity-0" : "pointer-events-auto translate-y-0 opacity-100"}`}
             >
               <div className="flex items-center justify-between px-4 pb-1">
                 <span className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/60">
