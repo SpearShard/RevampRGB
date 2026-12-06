@@ -1,6 +1,5 @@
 "use client";
 
-import { getGlassDpr } from "../utils/perf-tier";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import localFont from "next/font/local";
@@ -278,14 +277,25 @@ function useLiquidGlyphFooter({
       if (!cancelled) lastGlyphKey = "";
     });
 
+    let inView = true;
+    const io = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          (entries) => {
+            inView = entries[0]?.isIntersecting ?? true;
+          },
+          { rootMargin: "160px" }
+        )
+      : null;
+    io?.observe(wrap);
+
     const tick = () => {
       rafId = requestAnimationFrame(tick);
-      if (!cropCtx || !maskCtx) return;
+      if (!inView || document.visibilityState === "hidden" || !cropCtx || !maskCtx) return;
 
       const wr = wrap.getBoundingClientRect();
       if (wr.width < 4 || wr.height < 4 || wr.bottom < 0 || wr.top > window.innerHeight) return;
 
-      const dpr = getGlassDpr();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.round(wr.width * dpr);
       const h = Math.round(wr.height * dpr);
 
@@ -400,6 +410,7 @@ function useLiquidGlyphFooter({
     rafId = requestAnimationFrame(tick);
     return () => {
       cancelled = true;
+      io?.disconnect();
       cancelAnimationFrame(rafId);
       gl.deleteTexture(bgTex);
       gl.deleteTexture(sdfTex);

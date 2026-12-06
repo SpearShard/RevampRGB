@@ -69,8 +69,27 @@ export default function LandingPage() {
             }
         }
 
+        let isSectionInView = true;
+        const syncTweenPlayback = () => {
+            const active = isSectionInView && document.visibilityState !== 'hidden';
+            mobileTweens.forEach((tw) => (active ? tw.play() : tw.pause()));
+        };
+        const observer = typeof IntersectionObserver !== 'undefined' && mobileTweens.length > 0
+            ? new IntersectionObserver(
+                (entries) => {
+                    isSectionInView = entries[0]?.isIntersecting ?? true;
+                    syncTweenPlayback();
+                },
+                { threshold: 0.05 }
+            )
+            : null;
+        observer?.observe(section);
+        document.addEventListener('visibilitychange', syncTweenPlayback);
+
         section.addEventListener('mousemove', handleMouseMove);
         return () => {
+            observer?.disconnect();
+            document.removeEventListener('visibilitychange', syncTweenPlayback);
             section.removeEventListener('mousemove', handleMouseMove);
             mobileTweens.forEach((tw) => tw.kill());
         };
