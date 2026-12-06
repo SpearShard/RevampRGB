@@ -598,7 +598,7 @@ export default function Navbar() {
                     onMouseLeave={() => handleLinkMouseLeave(linksRef.current[idx])}
                     aria-current={isActive ? 'page' : undefined}
                     className={`group relative flex items-baseline gap-1.5 sm:gap-2 py-2 px-3.5 sm:py-2.5 sm:px-6 rounded-xl transition-colors duration-300 no-underline cursor-pointer ${
-                      isActive ? 'bg-white/[0.075]' : 'hover:bg-white/[0.04]'
+                      isActive ? 'bg-[#0d0f16]/88 border border-white/15 shadow-[0_6px_18px_rgba(0,0,0,0.45)]' : 'border border-transparent hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className={`text-[9px] sm:text-[10px] font-mono transition-colors ${isActive ? 'text-white/75' : 'text-white/45 group-hover:text-white/75'}`}>
