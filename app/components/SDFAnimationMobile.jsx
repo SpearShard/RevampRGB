@@ -1278,9 +1278,8 @@ export default function SDFAnimation({ mode = 'home', activeHref = null, project
                     chunk.mesh.rotation.z += (0 - chunk.mesh.rotation.z) * 0.22;
                 }
 
-                const targetCol = rev.open ? RGB_ACCENTS[currentTab].vec : chunk.accentVec;
-                chunk.material.uniforms.uHoverColor.value.lerp(targetCol, 0.20);
-                targetHover = rev.open ? (isFront ? 0.95 : 0.45) : 0.72;
+                chunk.material.uniforms.uHoverColor.value.lerp(chunk.accentVec, 0.16);
+                targetHover = 0.34;
             } else {
                 lastContactTabRef.current = -1;
                 contactPreviousIndexRef.current = contactIndexRef.current;

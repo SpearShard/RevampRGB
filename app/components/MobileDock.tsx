@@ -24,6 +24,7 @@ const CONTACT_CHANNELS = [
   { label: "Email", subtitle: STUDIO_EMAIL, href: `mailto:${STUDIO_EMAIL}`, external: false, category: "Direct Mail" },
   { label: "Instagram", subtitle: "@rgb.designresearch", href: "https://www.instagram.com/rgb.designresearch", external: true, category: "Journal" },
   { label: "YouTube", subtitle: "@RGBDesignResearch", href: "https://www.youtube.com/@RGBDesignResearch", external: true, category: "Motion & Film" },
+  { label: "LinkedIn", subtitle: "RGB Design Research", href: "https://www.linkedin.com/company/rgbdesignresearch/", external: true, category: "Network" },
 ] as const;
 
 type DockMode = "project" | "about" | "contact" | "hidden";

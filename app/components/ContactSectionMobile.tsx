@@ -10,7 +10,6 @@ const CHANNELS = [
     handle: "roshni@rgbdesign.in",
     href: "mailto:roshni@rgbdesign.in",
     external: false,
-    accent: "#ff2433",
   },
   {
     code: "02",
@@ -18,7 +17,6 @@ const CHANNELS = [
     handle: "@rgb.designresearch",
     href: "https://www.instagram.com/rgb.designresearch",
     external: true,
-    accent: "#1ff261",
   },
   {
     code: "03",
@@ -26,7 +24,13 @@ const CHANNELS = [
     handle: "@RGBDesignResearch",
     href: "https://www.youtube.com/@RGBDesignResearch",
     external: true,
-    accent: "#0056e6",
+  },
+  {
+    code: "04",
+    label: "LinkedIn",
+    handle: "RGB Design Research",
+    href: "https://www.linkedin.com/company/rgbdesignresearch/",
+    external: true,
   },
 ] as const;
 
@@ -48,10 +52,21 @@ function ChannelLogo({ index, size = 44 }: { index: number; size?: number }) {
       </svg>
     );
   }
+  if (index === 2) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="4" />
+        <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="5" width="20" height="14" rx="4" />
-      <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none" />
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M8 11v5" />
+      <circle cx="8" cy="8" r="0.8" fill="currentColor" stroke="none" />
+      <path d="M12 16v-5" />
+      <path d="M12 13a2.5 2.5 0 0 1 5 0v3" />
     </svg>
   );
 }
@@ -269,38 +284,20 @@ export default function ContactSection() {
         className="pointer-events-none fixed inset-0 z-10 h-full w-full"
       />
 
-      {/* Top header + status + alert inside Liquid Glass */}
+      {/* Top header + alert inside Liquid Glass (no right-side channel pill) */}
       <header className="relative z-20 px-5 pt-20">
         <div ref={headerGlassRef} className="rounded-[20px] px-4 py-3.5">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">
-              Contact
-            </p>
-            <span
-              className="rounded-full border bg-black/45 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/85 transition-colors duration-200"
-              style={{ borderColor: isOpen ? `${current.accent}88` : "rgba(255,255,255,0.18)" }}
-            >
-              {isOpen ? `${current.code} · ${current.label}` : "Core Intact"}
-            </span>
-          </div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">
+            Contact
+          </p>
 
           <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-white">
             Connect with RGB
           </h1>
 
-          <div className="mt-1.5 flex items-center justify-between gap-2">
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
-              {isOpen ? "Switch toggle or tap logo" : "Fractal core intact"}
-            </p>
-            <a
-              href="https://www.linkedin.com/company/rgbdesignresearch/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="pointer-events-auto text-[10px] font-medium uppercase tracking-[0.16em] text-white/65 underline decoration-white/25 underline-offset-4 active:text-white"
-            >
-              LinkedIn ↗
-            </a>
-          </div>
+          <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">
+            {isOpen ? "Switch toggle or tap logo to open" : "Fractal core intact"}
+          </p>
         </div>
       </header>
 
@@ -319,13 +316,7 @@ export default function ContactSection() {
             pointerEvents: isOpen ? "auto" : "none",
           }}
         >
-          <span
-            className="flex items-center justify-center transition-transform duration-300"
-            style={{
-              color: current.accent,
-              filter: `drop-shadow(0 0 12px ${current.accent}88)`,
-            }}
-          >
+          <span className="flex items-center justify-center text-white drop-shadow-[0_0_12px_rgba(255,255,255,0.45)]">
             <ChannelLogo index={activeIndex} size={42} />
           </span>
           <span className="mt-2.5 whitespace-nowrap text-[11px] font-medium tracking-[0.12em] text-white/95">
