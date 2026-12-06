@@ -85,6 +85,18 @@ export default function ContactSection() {
   const headerGlassRef = useRef<HTMLDivElement>(null);
   const cardGlassRef = useRef<HTMLAnchorElement>(null);
 
+  useEffect(() => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.overscrollBehavior = prevOverscroll;
+    };
+  }, []);
+
   // WebGL2 Liquid Glass for both top header card and center logo card
   useEffect(() => {
     const canvas = glassCanvasRef.current;
@@ -280,7 +292,7 @@ export default function ContactSection() {
           switchChannel(activeIndexRef.current + (dx < 0 ? 1 : -1), true);
         }
       }}
-      className="pointer-events-auto relative z-10 flex h-[100svh] min-h-[560px] w-full flex-col justify-between overflow-hidden bg-transparent pb-48 text-white sm:hidden"
+      className="pointer-events-auto fixed inset-0 z-10 flex h-[100dvh] w-full touch-none flex-col justify-between overflow-hidden overscroll-none bg-transparent pb-48 text-white sm:hidden"
     >
       <canvas
         ref={glassCanvasRef}

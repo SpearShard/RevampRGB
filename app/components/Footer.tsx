@@ -470,7 +470,7 @@ export default function Footer() {
   });
 
   useLiquidGlyphFooter({
-    active: false,
+    active: !isDesktop && !hideMobileFooter,
     wrapRef: mobileWrapRef,
     canvasRef: mobileCanvasRef,
     spanConfigs: mobileSpansRef.current,
@@ -478,36 +478,6 @@ export default function Footer() {
     bottomFadeStart: 0.86,
     setGlassReady,
   });
-
-  useEffect(() => {
-    if (isDesktop || hideMobileFooter) return;
-    const items = [
-      { el: rSpanRef.current, dur: 3.2, delay: 0 },
-      { el: gSpanRef.current, dur: 3.6, delay: 0.4 },
-      { el: bSpanRef.current, dur: 4.0, delay: 0.8 },
-    ];
-    const tweens: gsap.core.Tween[] = [];
-    for (const item of items) {
-      if (!item.el) continue;
-      tweens.push(
-        gsap.fromTo(
-          item.el,
-          { "--prism-x": "-20%" },
-          {
-            "--prism-x": "120%",
-            duration: item.dur,
-            delay: item.delay,
-            repeat: -1,
-            yoyo: true,
-            ease: "sine.inOut",
-          }
-        )
-      );
-    }
-    return () => {
-      tweens.forEach((t) => t.kill());
-    };
-  }, [isDesktop, hideMobileFooter]);
 
   useLayoutEffect(() => {
     const footer = footerRef.current;
@@ -608,44 +578,22 @@ export default function Footer() {
           </div>
 
           <div ref={mobileWrapRef} className="relative z-10 w-full overflow-hidden">
+            <canvas
+              ref={mobileCanvasRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 h-full w-full"
+            />
             <div className="relative z-10 flex h-full w-full items-end justify-center pb-0">
               <h2
                 className={`${panchangFont.className} flex w-max shrink-0 select-none items-baseline justify-center whitespace-nowrap text-center text-[37vw] uppercase leading-[0.88] tracking-[-0.04em]`}
               >
-                <span
-                  ref={rSpanRef}
-                  className="inline-block will-change-[background-image]"
-                  style={{
-                    ["--prism-x" as string]: "20%",
-                    backgroundImage: "linear-gradient(135deg, #ffffff calc(var(--prism-x) - 22%), #ff2433 var(--prism-x), #ffffff calc(var(--prism-x) + 22%))",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }}
-                >
+                <span ref={rSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   R
                 </span>
-                <span
-                  ref={gSpanRef}
-                  className="inline-block will-change-[background-image]"
-                  style={{
-                    ["--prism-x" as string]: "20%",
-                    backgroundImage: "linear-gradient(135deg, #ffffff calc(var(--prism-x) - 22%), #1ff261 var(--prism-x), #ffffff calc(var(--prism-x) + 22%))",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }}
-                >
+                <span ref={gSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   G
                 </span>
-                <span
-                  ref={bSpanRef}
-                  className="inline-block will-change-[background-image]"
-                  style={{
-                    ["--prism-x" as string]: "20%",
-                    backgroundImage: "linear-gradient(135deg, #ffffff calc(var(--prism-x) - 22%), #0056e6 var(--prism-x), #ffffff calc(var(--prism-x) + 22%))",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }}
-                >
+                <span ref={bSpanRef} className={glassReady ? "text-transparent" : "text-white/20"}>
                   B
                 </span>
               </h2>

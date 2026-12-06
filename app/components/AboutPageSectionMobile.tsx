@@ -45,6 +45,18 @@ export default function AboutPageSection() {
   const cardGlassRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.overscrollBehavior = prevOverscroll;
+    };
+  }, []);
+
+  useEffect(() => {
     const onAboutSelect = (event: Event) => {
       const idx = (event as CustomEvent<{ index?: number }>).detail?.index;
       if (typeof idx === "number") {
@@ -148,7 +160,7 @@ export default function AboutPageSection() {
   }, []);
 
   return (
-    <main className="pointer-events-none relative z-10 flex h-[100svh] min-h-[560px] w-full flex-col justify-between overflow-hidden bg-transparent pb-36 text-white sm:hidden">
+    <main className="pointer-events-none fixed inset-0 z-10 flex h-[100dvh] w-full flex-col justify-between overflow-hidden overscroll-none bg-transparent pb-36 text-white sm:hidden">
       <canvas
         ref={glassCanvasRef}
         aria-hidden="true"
