@@ -44,6 +44,9 @@ export default function DetailDesktop({ params }: PageProps) {
   const [zoomScale, setZoomScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const slideDirRef = useRef<1 | -1>(1);
+  const lightboxImgWrapRef = useRef<HTMLDivElement>(null);
+  const wheelCooldownRef = useRef(0);
   const [contentReady, setContentReady] = useState(false);
   const pageRef = useRef<HTMLElement>(null);
 
@@ -100,8 +103,18 @@ export default function DetailDesktop({ params }: PageProps) {
   const currentProjectIndex =
     category?.projects.findIndex((item) => item.title === project?.title) ?? -1;
 
+  const goToLightboxIndex = useCallback((nextIdx: number) => {
+    setLightboxIndex((current) => {
+      if (current === null) return nextIdx;
+      if (nextIdx === current) return current;
+      slideDirRef.current = nextIdx > current ? 1 : -1;
+      return nextIdx;
+    });
+  }, []);
+
   const showNext = useCallback(() => {
     if (lightboxIndex === null || allMediaImages.length === 0) return;
+    slideDirRef.current = 1;
     setLightboxIndex((current) =>
       current === null ? null : (current + 1) % allMediaImages.length
     );
@@ -109,6 +122,7 @@ export default function DetailDesktop({ params }: PageProps) {
 
   const showPrev = useCallback(() => {
     if (lightboxIndex === null || allMediaImages.length === 0) return;
+    slideDirRef.current = -1;
     setLightboxIndex((current) =>
       current === null
         ? null
@@ -116,7 +130,31 @@ export default function DetailDesktop({ params }: PageProps) {
     );
   }, [lightboxIndex, allMediaImages.length]);
 
-  const closeLightbox = useCallback(() => setLightboxIndex(null), []);
+  const closeLightbox = useCallback(() => {
+    setZoomScale(1);
+    setPan({ x: 0, y: 0 });
+    setLightboxIndex(null);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    allMediaImages.forEach((src) => {
+      const img = new window.Image();
+      img.src = src;
+    });
+  }, [allMediaImages]);
+
+  useEffect(() => {
+    setZoomScale(1);
+    setPan({ x: 0, y: 0 });
+    if (lightboxIndex !== null && lightboxImgWrapRef.current) {
+      gsap.fromTo(
+        lightboxImgWrapRef.current,
+        { y: slideDirRef.current * 56, opacity: 0.2 },
+        { y: 0, opacity: 1, duration: 0.34, ease: "power3.out", overwrite: "auto" }
+      );
+    }
+  }, [lightboxIndex]);
 
   useEffect(() => {
     setContentReady(false);
@@ -373,6 +411,24 @@ export default function DetailDesktop({ params }: PageProps) {
         <div
           className="fixed inset-0 z-[100] flex items-center justify-start bg-black/92 pl-8 pr-28 py-10 backdrop-blur-xl lg:pl-14 lg:pr-44"
           onClick={closeLightbox}
+          onWheel={(e) => {
+            if (e.ctrlKey) {
+              e.preventDefault();
+              setZoomScale((prev) => {
+                const next = Math.max(1, Math.min(4, Number((prev - e.deltaY * 0.005).toFixed(2))));
+                if (next <= 1) setPan({ x: 0, y: 0 });
+                return next;
+              });
+              return;
+            }
+            if (zoomScale > 1) return;
+            if (Math.abs(e.deltaY) < 6) return;
+            const now = performance.now();
+            if (now - wheelCooldownRef.current < 220) return;
+            wheelCooldownRef.current = now;
+            if (e.deltaY > 0) showNext();
+            else showPrev();
+          }}
         >
           <button
             type="button"
@@ -383,10 +439,10 @@ export default function DetailDesktop({ params }: PageProps) {
             <X size={18} />
           </button>
 
-          {/* Zoom Controls */}
+          {/* Top-middle Zoom Controls (clear of RGB logo) */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fixed left-8 top-6 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-[#090a0f]/80 px-3 py-1.5 text-[11px] font-mono text-white/80 backdrop-blur-xl lg:left-14"
+            className="fixed left-1/2 top-6 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#090a0f]/85 px-3.5 py-1.5 text-[11px] font-mono text-white/85 shadow-[0_12px_32px_rgba(0,0,0,0.6)] backdrop-blur-xl"
           >
             <button
               type="button"
@@ -423,14 +479,15 @@ export default function DetailDesktop({ params }: PageProps) {
                 Reset
               </button>
             )}
-            <span className="hidden border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40 md:inline">
-              {zoomScale > 1 ? "Drag to pan" : "Scroll or click to zoom"}
+            <span className="hidden border-l border-white/15 pl-2.5 text-[10px] uppercase tracking-[0.16em] text-white/45 md:inline">
+              {zoomScale > 1 ? "Drag to pan · Click to reset" : "Scroll for next · Click to zoom"}
             </span>
           </div>
 
-          {/* Left-shifted Expanded Zoomable Image */}
+          {/* Left-shifted Expanded Zoomable + Vertically Sliding Image */}
           <div
-            className={`relative h-[82vh] w-full max-w-[1160px] overflow-hidden select-none ${
+            ref={lightboxImgWrapRef}
+            className={`relative h-[82vh] w-full max-w-[1160px] overflow-hidden select-none will-change-[transform,opacity] ${
               zoomScale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"
             }`}
             onClick={(e) => {
@@ -445,14 +502,6 @@ export default function DetailDesktop({ params }: PageProps) {
               } else {
                 setZoomScale(2.2);
               }
-            }}
-            onWheel={(e) => {
-              e.stopPropagation();
-              setZoomScale((prev) => {
-                const next = Math.max(1, Math.min(4, Number((prev - e.deltaY * 0.002).toFixed(2))));
-                if (next <= 1) setPan({ x: 0, y: 0 });
-                return next;
-              });
             }}
             onMouseDown={(e) => {
               if (zoomScale <= 1) return;
@@ -485,6 +534,8 @@ export default function DetailDesktop({ params }: PageProps) {
                 src={allMediaImages[lightboxIndex]}
                 alt={`${project.title} ${lightboxIndex + 1}`}
                 fill
+                unoptimized
+                priority
                 sizes="(min-width: 1024px) 78vw, 90vw"
                 className="pointer-events-none object-contain"
                 draggable={false}
@@ -510,8 +561,8 @@ export default function DetailDesktop({ params }: PageProps) {
                     <button
                       key={idx}
                       type="button"
-                      onMouseEnter={() => setLightboxIndex(idx)}
-                      onClick={() => setLightboxIndex(idx)}
+                      onMouseEnter={() => goToLightboxIndex(idx)}
+                      onClick={() => goToLightboxIndex(idx)}
                       aria-label={`View image ${idx + 1}`}
                       className="flex h-3.5 w-14 cursor-pointer items-center justify-end focus:outline-none"
                     >
