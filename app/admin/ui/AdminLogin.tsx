@@ -29,31 +29,26 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1fr_0.85fr]">
-      <section className="flex items-center justify-center px-6 py-16">
-        <div className="w-full max-w-[390px]">
-          <a href="/" className="text-3xl font-bold tracking-[-0.08em]">RGB<span className="text-[#df7956]">.</span></a>
-          <p className="mt-16 text-[11px] uppercase tracking-[0.24em] text-[#858d80]">Private workspace</p>
-          <h1 className="mt-4 text-5xl font-semibold tracking-[-0.06em]">Welcome back.</h1>
-          <p className="mt-3 text-sm text-[#858d80]">Enter your credentials to manage RGB.</p>
-          <form onSubmit={submit} className="mt-10 space-y-5">
-            <label className="block text-xs text-[#c1c7bc]">Login ID
-              <input type="text" autoComplete="username" required value={loginId} onChange={e=>setLoginId(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[#343b34] bg-[#191c19] px-4 text-sm outline-none focus:border-[#df7956]" placeholder="Enter login ID" />
-            </label>
-            <label className="block text-xs text-[#c1c7bc]">Password
-              <input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[#343b34] bg-[#191c19] px-4 text-sm outline-none focus:border-[#df7956]" placeholder="Enter password" />
-            </label>
-            {error && <p role="alert" className="text-sm text-[#ec8178]">{error}</p>}
-            <button disabled={busy} className="flex h-12 w-full items-center justify-between rounded-lg bg-[#df7956] px-5 text-sm font-semibold text-[#17120f] disabled:opacity-60">{busy ? "Signing in…" : "Sign in"}<span>↗</span></button>
-          </form>
-          <a href="/" className="mt-8 inline-block text-xs text-[#858d80] hover:text-white">← Back to RGB Design</a>
+    <main className="flex min-h-screen items-center justify-center bg-[#f7f7f5] px-5 py-12 text-[#20211f]">
+      <section className="w-full max-w-[360px]">
+        <a href="/" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#d47b5b]">.</span></a>
+        <div className="mt-16">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#92928d]">Admin</p>
+          <h1 className="mt-3 text-[32px] font-medium tracking-[-0.055em]">Sign in</h1>
+          <p className="mt-2 text-sm text-[#85857f]">Manage your projects and site content.</p>
         </div>
+        <form onSubmit={submit} className="mt-9 space-y-5">
+          <label className="block text-xs font-medium text-[#555650]">Login ID
+            <input type="text" autoComplete="username" required value={loginId} onChange={e => setLoginId(e.target.value)} className="mt-2 h-11 w-full rounded-md border border-[#e2e2dd] bg-white px-3 text-sm outline-none transition focus:border-[#a6a69e]" placeholder="Your login ID" />
+          </label>
+          <label className="block text-xs font-medium text-[#555650]">Password
+            <input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 h-11 w-full rounded-md border border-[#e2e2dd] bg-white px-3 text-sm outline-none transition focus:border-[#a6a69e]" placeholder="Your password" />
+          </label>
+          {error && <p role="alert" className="text-sm text-[#b64d43]">{error}</p>}
+          <button disabled={busy} className="flex h-11 w-full items-center justify-center rounded-md bg-[#242521] px-4 text-sm font-medium text-white transition hover:bg-[#3a3b35] disabled:opacity-60">{busy ? "Signing in…" : "Continue"}</button>
+        </form>
+        <a href="/" className="mt-8 inline-block text-xs text-[#92928d] transition hover:text-[#33342f]">← Back to website</a>
       </section>
-      <aside className="hidden flex-col justify-between border-l border-[#343b34] bg-[#151815] p-12 lg:flex">
-        <span className="text-[10px] tracking-[0.25em] text-[#858d80]">RGB DESIGN / CMS</span>
-        <p className="text-7xl font-medium leading-[0.95] tracking-[-0.07em]">Ideas become<br/><i className="font-normal text-[#df7956]">spaces.</i></p>
-        <span className="text-xs text-[#858d80]">Project management</span>
-      </aside>
     </main>
   );
 }
