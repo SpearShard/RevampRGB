@@ -31,53 +31,53 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const drafts = projects.length - published;
 
   return (
-    <main className="min-h-screen bg-[#f7f7f5] text-[#242520]">
-      <header className="border-b border-[#e8e8e3] bg-white">
+    <main className="min-h-screen bg-[#10110f] text-[#eeeee9]">
+      <header className="border-b border-[#292c27] bg-[#141612]">
         <div className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-4 md:px-8">
-          <a href="/" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#d47b5b]">.</span></a>
+          <a href="/" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#c98568]">.</span></a>
           <div className="flex items-center gap-4">
-            <span className="hidden text-xs text-[#92928d] sm:inline">{email}</span>
-            <button onClick={logout} className="text-xs text-[#777870] transition hover:text-[#242520]">Sign out</button>
+            <span className="hidden text-xs text-[#777a72] sm:inline">{email}</span>
+            <button onClick={logout} className="text-xs text-[#92958d] transition hover:text-white">Sign out</button>
           </div>
         </div>
       </header>
       <section className="mx-auto max-w-[1120px] px-5 py-12 md:px-8 md:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#92928d]">Workspace / {role}</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#777a72]">Workspace / {role}</p>
             <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em]">Overview</h1>
-            <p className="mt-2 text-sm text-[#85857f]">A quiet place to manage your work.</p>
+            <p className="mt-2 text-sm text-[#92958d]">A quiet place to manage your work.</p>
           </div>
-          <span className="rounded-full border border-[#e5e5df] bg-white px-3 py-1.5 text-[11px] text-[#777870]">Admin</span>
+          <span className="rounded-full border border-[#30332e] bg-[#171916] px-3 py-1.5 text-[11px] text-[#aeb0a8]">Admin</span>
         </div>
 
-        <div className="mt-10 grid grid-cols-3 divide-x divide-[#e8e8e3] rounded-lg border border-[#e8e8e3] bg-white">
-          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">All projects</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : projects.length}</p></div>
-          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">Published</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : published}</p></div>
-          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">Drafts</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : drafts}</p></div>
+        <div className="mt-10 grid grid-cols-3 divide-x divide-[#30332e] rounded-lg border border-[#30332e] bg-[#171916]">
+          <div className="p-4 md:p-6"><p className="text-xs text-[#85887f]">All projects</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : projects.length}</p></div>
+          <div className="p-4 md:p-6"><p className="text-xs text-[#85887f]">Published</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : published}</p></div>
+          <div className="p-4 md:p-6"><p className="text-xs text-[#85887f]">Drafts</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : drafts}</p></div>
         </div>
 
-        {error && <p role="alert" className="mt-6 text-sm text-[#b64d43]">{error}</p>}
+        {error && <p role="alert" className="mt-6 text-sm text-[#df8a80]">{error}</p>}
         <div className="mt-12">
-          <div className="flex items-center justify-between border-b border-[#e5e5df] pb-4">
+          <div className="flex items-center justify-between border-b border-[#30332e] pb-4">
             <h2 className="text-lg font-medium tracking-[-0.03em]">Projects</h2>
-            <span className="text-xs text-[#92928d]">{loading ? "Loading…" : `${projects.length} entries`}</span>
+            <span className="text-xs text-[#777a72]">{loading ? "Loading…" : `${projects.length} entries`}</span>
           </div>
-          {loading ? <p className="py-8 text-sm text-[#92928d]">Loading projects…</p> : projects.length ? (
-            <div className="divide-y divide-[#eaeae5]">
+          {loading ? <p className="py-8 text-sm text-[#85887f]">Loading projects…</p> : projects.length ? (
+            <div className="divide-y divide-[#292c27]">
               {projects.map(project => (
                 <article key={project.id} className="flex items-center justify-between gap-4 py-5">
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-medium">{project.title}</h3>
-                    <p className="mt-1 truncate text-xs text-[#92928d]">{project.category_title || project.category}{project.year ? ` · ${project.year}` : ""}{project.client ? ` · ${project.client}` : ""}</p>
+                    <h3 className="truncate text-sm font-medium text-[#e5e6df]">{project.title}</h3>
+                    <p className="mt-1 truncate text-xs text-[#85887f]">{project.category_title || project.category}{project.year ? ` · ${project.year}` : ""}{project.client ? ` · ${project.client}` : ""}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${project.published ? "bg-[#edf2eb] text-[#61775b]" : "bg-[#f3eee7] text-[#98744e]"}`}>{project.published ? "Published" : "Draft"}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${project.published ? "bg-[#263027] text-[#a8c0a0]" : "bg-[#302820] text-[#c5a17b]"}`}>{project.published ? "Published" : "Draft"}</span>
                 </article>
               ))}
             </div>
-          ) : <p className="py-8 text-sm text-[#92928d]">No projects found in the connected database.</p>}
+          ) : <p className="py-8 text-sm text-[#85887f]">No projects found in the connected database.</p>}
         </div>
-        <p className="mt-12 border-t border-[#e8e8e3] pt-5 text-xs leading-6 text-[#a09f98]">Project editing and publishing are not available yet. This overview is currently read-only.</p>
+        <p className="mt-12 border-t border-[#292c27] pt-5 text-xs leading-6 text-[#696d64]">Project editing and publishing are not available yet. This overview is currently read-only.</p>
       </section>
     </main>
   );
