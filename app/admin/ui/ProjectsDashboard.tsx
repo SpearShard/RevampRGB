@@ -27,35 +27,57 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     window.location.assign("/admin");
   }
 
+  const published = projects.filter(project => project.published).length;
+  const drafts = projects.length - published;
+
   return (
-    <main className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="flex flex-col border-b border-[#343b34] bg-[#151815] p-6 lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
-        <a href="/" className="text-3xl font-bold tracking-[-0.08em]">RGB<span className="text-[#df7956]">.</span></a>
-        <p className="mt-12 text-[10px] uppercase tracking-[0.2em] text-[#858d80]">Workspace</p>
-        <div className="mt-4 rounded-lg border border-[#444b41] bg-[#222720] px-3 py-3 text-sm">Projects <span className="float-right text-[#858d80]">{projects.length}</span></div>
-        <div className="mt-auto hidden border-t border-[#343b34] pt-5 lg:block">
-          <p className="truncate text-xs text-[#c1c7bc]">{email}</p><p className="mt-1 text-[10px] uppercase text-[#858d80]">{role}</p>
-          <button onClick={logout} className="mt-4 text-xs text-[#858d80] hover:text-white">Sign out ↗</button>
-        </div>
-      </aside>
-      <section className="mx-auto w-full max-w-[1500px] px-6 py-10 md:px-12">
-        <div className="flex items-end justify-between gap-4 border-b border-[#343b34] pb-5">
-          <div><p className="text-[10px] uppercase tracking-[0.2em] text-[#858d80]">RGB Design / CMS</p><h1 className="mt-3 text-5xl font-semibold tracking-[-0.06em]">Projects</h1><p className="mt-2 text-sm text-[#858d80]">Manage the projects in your portfolio.</p></div>
-          <button onClick={logout} className="text-xs text-[#858d80] hover:text-white lg:hidden">Sign out</button>
-        </div>
-        <div className="mt-8 grid grid-cols-2 gap-px border border-[#343b34] bg-[#343b34] sm:grid-cols-3">
-          <div className="bg-[#151815] p-5"><strong className="block text-3xl">{projects.length}</strong><span className="mt-2 block text-xs text-[#858d80]">Total projects</span></div>
-          <div className="bg-[#151815] p-5"><strong className="block text-3xl">{projects.filter(p=>p.published).length}</strong><span className="mt-2 block text-xs text-[#858d80]">Published</span></div>
-          <div className="col-span-2 bg-[#151815] p-5 sm:col-span-1"><strong className="block text-3xl">{projects.filter(p=>!p.published).length}</strong><span className="mt-2 block text-xs text-[#858d80]">Drafts</span></div>
-        </div>
-        {error && <p role="alert" className="mt-6 text-sm text-[#ec8178]">{error}</p>}
-        <div className="mt-10 flex items-center justify-between"><h2 className="text-xl font-medium">Project library</h2><span className="text-xs text-[#858d80]">{projects.length} entries</span></div>
-        {loading ? <p className="mt-8 text-sm text-[#858d80]">Loading projects…</p> : projects.length ? (
-          <div className="mt-4 divide-y divide-[#343b34] border-y border-[#343b34]">
-            {projects.map(project=><article key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><h3 className="font-medium">{project.title}</h3><p className="mt-1 text-xs text-[#858d80]">{project.category_title || project.category}{project.year ? ` · ${project.year}` : ""}{project.client ? ` · ${project.client}` : ""}</p></div><span className={`text-[10px] uppercase tracking-[0.15em] ${project.published ? "text-[#a7c49a]" : "text-[#dfaa79]"}`}>{project.published ? "Published" : "Draft"}</span></article>)}
+    <main className="min-h-screen bg-[#f7f7f5] text-[#242520]">
+      <header className="border-b border-[#e8e8e3] bg-white">
+        <div className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-4 md:px-8">
+          <a href="/" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#d47b5b]">.</span></a>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-xs text-[#92928d] sm:inline">{email}</span>
+            <button onClick={logout} className="text-xs text-[#777870] transition hover:text-[#242520]">Sign out</button>
           </div>
-        ) : <p className="mt-6 text-sm text-[#858d80]">No projects found in the connected Supabase database.</p>}
-        <p className="mt-10 max-w-2xl text-xs leading-6 text-[#858d80]">This is the first migration slice: secure sign-in and a read-only project overview. Project editing, ImageKit workflows, activity history, and live collaboration are next; this dashboard does not yet publish changes to the public website.</p>
+        </div>
+      </header>
+      <section className="mx-auto max-w-[1120px] px-5 py-12 md:px-8 md:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#92928d]">Workspace / {role}</p>
+            <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em]">Overview</h1>
+            <p className="mt-2 text-sm text-[#85857f]">A quiet place to manage your work.</p>
+          </div>
+          <span className="rounded-full border border-[#e5e5df] bg-white px-3 py-1.5 text-[11px] text-[#777870]">Admin</span>
+        </div>
+
+        <div className="mt-10 grid grid-cols-3 divide-x divide-[#e8e8e3] rounded-lg border border-[#e8e8e3] bg-white">
+          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">All projects</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : projects.length}</p></div>
+          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">Published</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : published}</p></div>
+          <div className="p-4 md:p-6"><p className="text-xs text-[#92928d]">Drafts</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : drafts}</p></div>
+        </div>
+
+        {error && <p role="alert" className="mt-6 text-sm text-[#b64d43]">{error}</p>}
+        <div className="mt-12">
+          <div className="flex items-center justify-between border-b border-[#e5e5df] pb-4">
+            <h2 className="text-lg font-medium tracking-[-0.03em]">Projects</h2>
+            <span className="text-xs text-[#92928d]">{loading ? "Loading…" : `${projects.length} entries`}</span>
+          </div>
+          {loading ? <p className="py-8 text-sm text-[#92928d]">Loading projects…</p> : projects.length ? (
+            <div className="divide-y divide-[#eaeae5]">
+              {projects.map(project => (
+                <article key={project.id} className="flex items-center justify-between gap-4 py-5">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-medium">{project.title}</h3>
+                    <p className="mt-1 truncate text-xs text-[#92928d]">{project.category_title || project.category}{project.year ? ` · ${project.year}` : ""}{project.client ? ` · ${project.client}` : ""}</p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${project.published ? "bg-[#edf2eb] text-[#61775b]" : "bg-[#f3eee7] text-[#98744e]"}`}>{project.published ? "Published" : "Draft"}</span>
+                </article>
+              ))}
+            </div>
+          ) : <p className="py-8 text-sm text-[#92928d]">No projects found in the connected database.</p>}
+        </div>
+        <p className="mt-12 border-t border-[#e8e8e3] pt-5 text-xs leading-6 text-[#a09f98]">Project editing and publishing are not available yet. This overview is currently read-only.</p>
       </section>
     </main>
   );
