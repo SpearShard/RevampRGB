@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import ProjectsDashboard from "../ui/ProjectsDashboard";
-import { isAdminSessionValid, ADMIN_SESSION_COOKIE } from "@/lib/admin-session";
+import { isAdminSessionValid, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-session";
 
 export const dynamic = "force-dynamic";
 
