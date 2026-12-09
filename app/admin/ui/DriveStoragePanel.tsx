@@ -92,7 +92,7 @@ export default function DriveStoragePanel() {
         </div>
       )}
       {error && <p role="alert" className="mt-4 text-xs text-[#df8a80]">{error}</p>}
-      <p className="mt-5 border-t border-[#30332e] pt-4 text-[10px] leading-5 text-[#696d64]">Maximum file size: 25 MB. This stores the original privately; it does not yet attach the asset to a project or publish it through ImageKit.</p>
+      <p className="mt-5 border-t border-[#30332e] pt-4 text-[10px] leading-5 text-[#696d64]">Maximum file size: 4 MB. This stores the original privately; it does not yet attach the asset to a project or publish it through ImageKit.</p>
     </section>
   );
 }
