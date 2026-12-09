@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import DriveStoragePanel from "./DriveStoragePanel";
 
 type Project = { id: number; title: string; category: string; category_title?: string; published: boolean; year?: number; client?: string };
 
@@ -56,6 +57,8 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           <div className="p-4 md:p-6"><p className="text-xs text-[#85887f]">Published</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : published}</p></div>
           <div className="p-4 md:p-6"><p className="text-xs text-[#85887f]">Drafts</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : drafts}</p></div>
         </div>
+
+        <DriveStoragePanel />
 
         {error && <p role="alert" className="mt-6 text-sm text-[#df8a80]">{error}</p>}
         <div className="mt-12">
