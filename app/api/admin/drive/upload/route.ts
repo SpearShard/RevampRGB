@@ -5,7 +5,7 @@ import { uploadToGoogleDrive } from "@/app/lib/google-drive";
 
 export const runtime = "nodejs";
 
-const MAX_FILE_SIZE = 25 * 1024 * 1024;
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   const jar = await cookies();
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     }
     if (file.size === 0) return NextResponse.json({ error: "The selected file is empty." }, { status: 400 });
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ error: "Files must be 25 MB or smaller." }, { status: 413 });
+      return NextResponse.json({ error: "Files must be 4 MB or smaller." }, { status: 413 });
     }
     const uploaded = await uploadToGoogleDrive(file);
     return NextResponse.json({ ok: true, file: uploaded });
