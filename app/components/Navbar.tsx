@@ -224,6 +224,8 @@ export default function Navbar() {
     C 34.4 48, 38 44.4, 38 40 
     Z`;
 
+  if (pathname.startsWith('/admin')) return null;
+
   return (
     <>
       {/* SVG Refraction Filter */}
