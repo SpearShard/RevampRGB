@@ -47,21 +47,24 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectForm>(emptyForm);
   const [formOpen, setFormOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryTitle, setCategoryTitle] = useState("");
+  const [categorySlug, setCategorySlug] = useState("");
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const projectResponse = await fetch("/api/admin/projects", { cache: "no-store" });
+      const [projectResponse, categoryResponse] = await Promise.all([
+        fetch("/api/admin/projects", { cache: "no-store" }),
+        fetch("/api/admin/categories", { cache: "no-store" }),
+      ]);
       const projectData = await projectResponse.json();
+      const categoryData = await categoryResponse.json();
       if (!projectResponse.ok) throw new Error(projectData.error || "Could not load projects.");
-      const nextProjects = (projectData.projects || []) as Project[];
-      setProjects(nextProjects);
-      const categoryMap = new Map<string, string>();
-      for (const project of nextProjects) {
-        categoryMap.set(project.category_slug, project.categories?.title || project.category_slug);
-      }
-      setCategories(Array.from(categoryMap, ([slug, title]) => ({ slug, title })));
+      if (!categoryResponse.ok) throw new Error(categoryData.error || "Could not load categories.");
+      setProjects((projectData.projects || []) as Project[]);
+      setCategories((categoryData.categories || []) as Category[]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the CMS workspace.");
     } finally {
@@ -94,6 +97,35 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     });
     setFormOpen(true);
     setNotice("");
+  }
+
+  async function createCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: categoryTitle.trim(),
+          slug: categorySlug.trim().toLowerCase().replace(/\\s+/g, "_"),
+          sort_order: categories.length,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create category.");
+      setCategoryOpen(false);
+      setCategoryTitle("");
+      setCategorySlug("");
+      setNotice("Category created.");
+      await loadWorkspace();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create category.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function saveProject(event: FormEvent<HTMLFormElement>) {
@@ -189,8 +221,19 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
               <h2 className="text-lg font-medium tracking-[-0.03em]">Projects</h2>
               <p className="mt-1 text-xs text-[#777a72]">{loading ? "Loading…" : projects.length + " entries across " + categories.length + " categories"}</p>
             </div>
-            <button type="button" onClick={startNewProject} className="rounded-md bg-[#e8e7df] px-4 py-2.5 text-xs font-semibold text-[#20211d] transition hover:bg-white">Add project +</button>
+            <div className="flex items-center gap-2">
+              {role === "admin" && <button type="button" onClick={() => setCategoryOpen((open) => !open)} className="rounded-md border border-[#3a3d35] px-3 py-2.5 text-xs text-[#c5c7be] hover:text-white">Add category</button>}
+              <button type="button" onClick={startNewProject} className="rounded-md bg-[#e8e7df] px-4 py-2.5 text-xs font-semibold text-[#20211d] transition hover:bg-white">Add project +</button>
+            </div>
           </div>
+
+          {categoryOpen && role === "admin" && (
+            <form onSubmit={createCategory} className="mt-6 grid gap-3 rounded-xl border border-[#34372f] bg-[#171916] p-5 md:grid-cols-[1fr_1fr_auto]">
+              <input required value={categoryTitle} onChange={(e) => setCategoryTitle(e.target.value)} placeholder="Category title" className="h-11 rounded-md border border-[#30332e] bg-[#10110f] px-3 text-sm outline-none focus:border-[#8e705f]" />
+              <input required value={categorySlug} onChange={(e) => setCategorySlug(e.target.value)} placeholder="category_slug" className="h-11 rounded-md border border-[#30332e] bg-[#10110f] px-3 text-sm outline-none focus:border-[#8e705f]" />
+              <button disabled={saving} className="rounded-md bg-[#e8e7df] px-4 py-2.5 text-xs font-semibold text-[#20211d] disabled:opacity-50">{saving ? "Saving…" : "Create category"}</button>
+            </form>
+          )}
 
           {formOpen && (
             <form onSubmit={saveProject} className="mt-6 rounded-xl border border-[#34372f] bg-[#171916] p-5 md:p-7">
