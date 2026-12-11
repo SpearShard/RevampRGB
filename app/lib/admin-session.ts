@@ -9,8 +9,8 @@ function signature(value: string) {
   return createHmac("sha256", secret).update(value).digest("hex");
 }
 
-export function createAdminSession() {
-  const payload = `admin:${Date.now() + MAX_AGE * 1000}`;
+export function createAdminSession(role: "admin" | "editor" = "admin") {
+  const payload = `${role}:${Date.now() + MAX_AGE * 1000}`;
   return `${payload}.${signature(payload)}`;
 }
 
@@ -24,9 +24,17 @@ export function isAdminSessionValid(token?: string) {
   const a = Buffer.from(supplied);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-  const match = /^admin:(\d+)$/.exec(payload);
-  return !!match && Number(match[1]) > Date.now();
+  const match = /^(admin|editor):(\d+)$/.exec(payload);
+  return !!match && Number(match[2]) > Date.now();
 }
 
 export const ADMIN_SESSION_COOKIE = COOKIE;
 export const ADMIN_SESSION_MAX_AGE = MAX_AGE;
+
+
+export function getAdminSessionRole(token?: string): "admin" | "editor" | null {
+  if (!token || !isAdminSessionValid(token)) return null;
+  const payload = token.slice(0, token.lastIndexOf("."));
+  const match = /^(admin|editor):/.exec(payload);
+  return match ? (match[1] as "admin" | "editor") : null;
+}
