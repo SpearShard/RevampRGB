@@ -20,10 +20,11 @@ export type CMSCategory = {
 
 export type CMSProjectsData = Record<string, CMSCategory>;
 
-export function useProjectsData(): CMSProjectsData {
+export function useProjectsData() {
   const [projectsData, setProjectsData] = useState<CMSProjectsData>(
     fallbackProjects as CMSProjectsData,
   );
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -37,11 +38,14 @@ export function useProjectsData(): CMSProjectsData {
       })
       .catch(() => {
         // Keep the bundled catalogue available if the CMS is temporarily offline.
+      })
+      .finally(() => {
+        if (active) setIsLoaded(true);
       });
     return () => {
       active = false;
     };
   }, []);
 
-  return projectsData;
+  return { projectsData, isLoaded };
 }
