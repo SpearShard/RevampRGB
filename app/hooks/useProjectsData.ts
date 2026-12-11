@@ -10,7 +10,7 @@ export type CMSProject = {
   cover: string;
   images?: string[];
   description?: string[];
-  video?: string;
+  video?: string | null;
 };
 
 export type CMSCategory = {
@@ -20,31 +20,47 @@ export type CMSCategory = {
 
 export type CMSProjectsData = Record<string, CMSCategory>;
 
-export function useProjectsData() {
-  const [projectsData, setProjectsData] = useState<CMSProjectsData>(
-    fallbackProjects as CMSProjectsData,
-  );
-  const [isLoaded, setIsLoaded] = useState(false);
+let cachedProjectsData: CMSProjectsData | null = null;
+let projectsRequest: Promise<CMSProjectsData | null> | null = null;
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/projects", { cache: "no-store" })
+function loadProjectsData() {
+  if (!projectsRequest) {
+    projectsRequest = fetch("/api/projects", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Project feed unavailable");
         const data = await response.json();
-        if (active && data.categories && typeof data.categories === "object") {
-          setProjectsData(data.categories as CMSProjectsData);
-        }
+        return data.categories && typeof data.categories === "object"
+          ? (data.categories as CMSProjectsData)
+          : null;
       })
-      .catch(() => {
-        // Keep the bundled catalogue available if the CMS is temporarily offline.
-      })
-      .finally(() => {
-        if (active) setIsLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
+      .catch(() => null);
+  }
+  return projectsRequest;
+}
+
+export function useProjectsData() {
+  const [projectsData, setProjectsData] = useState<CMSProjectsData>(
+    cachedProjectsData || (fallbackProjects as CMSProjectsData),
+  );
+  const [isLoaded, setIsLoaded] = useState(!!cachedProjectsData);
+
+  useEffect(() => {
+    let active = true;
+    if (cachedProjectsData) {
+      setProjectsData(cachedProjectsData);
+      setIsLoaded(true);
+      return () => { active = false; };
+    }
+
+    loadProjectsData().then((data) => {
+      if (!active) return;
+      if (data) {
+        cachedProjectsData = data;
+        setProjectsData(data);
+      }
+      setIsLoaded(true);
+    });
+    return () => { active = false; };
   }, []);
 
   return { projectsData, isLoaded };
