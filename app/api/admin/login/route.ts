@@ -6,21 +6,13 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const allowedAdmins = (process.env.CMS_ADMIN_EMAILS || "")
-    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-
   if (!url || !key) {
     return NextResponse.json({ error: "Supabase Auth is not configured. Check the CMS Supabase URL and publishable/anon key in Vercel." }, { status: 503 });
   }
-  if (!allowedAdmins.length) {
-    return NextResponse.json({ error: "Admin access is not configured. Add CMS_ADMIN_EMAILS in Vercel with the permitted Supabase Auth email address(es)." }, { status: 503 });
-  }
-
   const body = await request.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (!email || !password) return NextResponse.json({ error: "Enter your email and password." }, { status: 400 });
-  if (!allowedAdmins.includes(email)) return NextResponse.json({ error: "This Supabase account is not authorized for the admin workspace." }, { status: 403 });
 
   try {
     const authResponse = await fetch(`${url.replace(/\/$/, "")}/auth/v1/token?grant_type=password`, {
@@ -43,9 +35,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Supabase could not verify this account." }, { status: 401 });
     }
 
+    const accessResponse = await fetch(
+      `${url.replace(/\/$/, "")}/rest/v1/cms_admins?select=role&user_id=eq.${encodeURIComponent(user.id)}`,
+      { headers: { apikey: key, Authorization: `Bearer ${auth.access_token}` }, cache: "no-store" },
+    );
+    const accessRows = await accessResponse.json();
+    const role = Array.isArray(accessRows) ? accessRows[0]?.role : null;
+    if (!accessResponse.ok || (role !== "admin" && role !== "editor")) {
+      return NextResponse.json({ error: "This account does not have access to the CMS workspace." }, { status: 403 });
+    }
+
     const response = NextResponse.json({ ok: true, email: user.email });
     const secure = process.env.NODE_ENV === "production";
-    response.cookies.set(ADMIN_SESSION_COOKIE, createAdminSession(), {
+    response.cookies.set(ADMIN_SESSION_COOKIE, createAdminSession(role), {
       httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_MAX_AGE,
     });
     response.cookies.set("rgb-cms-access", auth.access_token, {
