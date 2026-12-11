@@ -52,14 +52,9 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     setLoading(true);
     setError("");
     try {
-      const [projectResponse, publicResponse] = await Promise.all([
-        fetch("/api/admin/projects", { cache: "no-store" }),
-        fetch("/api/projects", { cache: "no-store" }),
-      ]);
+      const projectResponse = await fetch("/api/admin/projects", { cache: "no-store" });
       const projectData = await projectResponse.json();
-      await publicResponse.json();
       if (!projectResponse.ok) throw new Error(projectData.error || "Could not load projects.");
-      if (!publicResponse.ok) throw new Error("Could not load published categories.");
       const nextProjects = (projectData.projects || []) as Project[];
       setProjects(nextProjects);
       const categoryMap = new Map<string, string>();
