@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import SDFAnimation from './SDFAnimation';
-import projectsData from '../data/projects.json';
 import { projectSlug } from '../utils/projectSlugs';
+import { useProjectsData } from '../hooks/useProjectsData';
 
 export type FractalMode = 'home' | 'project' | 'contact' | 'about' | 'detail';
 
@@ -42,6 +42,7 @@ function resolveFractalMode(path: string): FractalMode {
 
 export default function PersistentFractal() {
   const pathname = usePathname();
+  const { projectsData } = useProjectsData();
   const isDetailRoute = isProjectDetailRoute(pathname);
   const isFractalRoute = FRACTAL_ROUTES.has(pathname) || isDetailRoute;
   const [overrideMode, setOverrideMode] = useState<FractalMode | null>(null);
@@ -94,7 +95,7 @@ export default function PersistentFractal() {
       }
     }
     return items;
-  }, []);
+  }, [projectsData]);
 
   const selectedChunkIndex = isDetailRoute
     ? projects.findIndex((item) => item.href === pathname)
