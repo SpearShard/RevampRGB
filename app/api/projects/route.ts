@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({ error: "Project content is not configured." }, { status: 503 });
   }
 
-  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const headers = { apikey: key };
   try {
     const [categoryResponse, projectResponse] = await Promise.all([
       fetch(`${url}/rest/v1/categories?select=slug,title,sort_order&order=sort_order.asc`, {
