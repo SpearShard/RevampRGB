@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import projectsData from "../data/projects.json";
 import { projectSlug } from "../utils/projectSlugs";
+import { useProjectsData } from "../hooks/useProjectsData";
 import RgbAuraBackground from "./bgwebglshaders/RgbAuraBackground";
 
 type RawProject = {
@@ -33,6 +33,7 @@ type IndexedCategory = {
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const { projectsData } = useProjectsData();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mobileScaleRef = useRef<HTMLDivElement>(null);
   const mobileScrollRafRef = useRef<number | null>(null);
@@ -74,7 +75,7 @@ export default function ProjectsPage() {
     }
 
     return result;
-  }, []);
+  }, [projectsData]);
 
   const allItems = useMemo(() => categories.flatMap((category) =>
     category.items.map((item) => ({ ...item, categorySlug: category.slug, categoryTitle: category.title }))
