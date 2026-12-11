@@ -40,7 +40,7 @@ function loadProjectsData() {
 
 export function useProjectsData() {
   const [projectsData, setProjectsData] = useState<CMSProjectsData>(
-    cachedProjectsData || (fallbackProjects as CMSProjectsData),
+    cachedProjectsData || (fallbackProjects as unknown as CMSProjectsData),
   );
   const [isLoaded, setIsLoaded] = useState(!!cachedProjectsData);
 
