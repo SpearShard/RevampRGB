@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "This account does not have access to the CMS workspace." }, { status: 403 });
     }
 
-    const response = NextResponse.json({ ok: true, email: user.email });
+    const response = NextResponse.json({ ok: true, email: user.email, role });
     const secure = process.env.NODE_ENV === "production";
     response.cookies.set(ADMIN_SESSION_COOKIE, createAdminSession(role), {
       httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_MAX_AGE,
