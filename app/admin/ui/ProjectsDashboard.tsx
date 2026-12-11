@@ -57,13 +57,16 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         fetch("/api/projects", { cache: "no-store" }),
       ]);
       const projectData = await projectResponse.json();
-      const publicData = await publicResponse.json();
+      await publicResponse.json();
       if (!projectResponse.ok) throw new Error(projectData.error || "Could not load projects.");
-      if (!publicResponse.ok) throw new Error(publicData.error || "Could not load categories.");
-      setProjects(projectData.projects || []);
-      setCategories(Object.entries(publicData.categories || {}).map(([slug, value]) => ({
-        slug, title: (value as { title: string }).title,
-      })));
+      if (!publicResponse.ok) throw new Error("Could not load published categories.");
+      const nextProjects = (projectData.projects || []) as Project[];
+      setProjects(nextProjects);
+      const categoryMap = new Map<string, string>();
+      for (const project of nextProjects) {
+        categoryMap.set(project.category_slug, project.categories?.title || project.category_slug);
+      }
+      setCategories(Array.from(categoryMap, ([slug, title]) => ({ slug, title })));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the CMS workspace.");
     } finally {
