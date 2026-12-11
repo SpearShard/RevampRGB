@@ -24,8 +24,8 @@ export function isAdminSessionValid(token?: string) {
   const a = Buffer.from(supplied);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-  const match = /^admin:(\d+)$/.exec(payload);
-  return !!match && Number(match[1]) > Date.now();
+  const match = /^(admin|editor):(\d+)$/.exec(payload);
+  return !!match && Number(match[2]) > Date.now();
 }
 
 export const ADMIN_SESSION_COOKIE = COOKIE;
