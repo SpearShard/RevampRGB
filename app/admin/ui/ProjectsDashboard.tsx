@@ -49,7 +49,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             <h1 className="mt-3 text-4xl font-medium tracking-[-0.06em]">Overview</h1>
             <p className="mt-2 text-sm text-[#92958d]">A quiet place to manage your work.</p>
           </div>
-          <span className="rounded-full border border-[#30332e] bg-[#171916] px-3 py-1.5 text-[11px] text-[#aeb0a8]">Admin</span>
+          <span className="rounded-full border border-[#30332e] bg-[#171916] px-3 py-1.5 text-[11px] text-[#aeb0a8]">{role === "admin" ? "Administrator" : "Editor"}</span>
         </div>
 
         <div className="mt-10 grid grid-cols-3 divide-x divide-[#30332e] rounded-lg border border-[#30332e] bg-[#171916]">
