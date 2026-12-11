@@ -5,8 +5,8 @@ import { notFound, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
-import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
+import { useProjectsData } from "@/app/hooks/useProjectsData";
 
 type Project = {
   title: string;
@@ -35,6 +35,7 @@ const RGB_SIGNATURES = [
 
 export default function DetailMobile({ params }: PageProps) {
   const router = useRouter();
+  const { projectsData, isLoaded } = useProjectsData();
   const { category: categorySlug, project: selectedProjectSlug } = use(params);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [contentReady, setContentReady] = useState(false);
@@ -141,6 +142,7 @@ export default function DetailMobile({ params }: PageProps) {
     };
   }, [lightboxIndex, selectLightboxSlide, closeLightbox]);
 
+  if (!isLoaded && (!category || !project)) return null;
   if (!category || !("projects" in category) || !project) return notFound();
 
   const chapterNumber = String(currentProjectIndex + 1).padStart(2, "0");
