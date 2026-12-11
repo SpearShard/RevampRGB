@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
-import projectsData from "../data/projects.json";
 import { projectSlug } from "../utils/projectSlugs";
+import { useProjectsData } from "../hooks/useProjectsData";
 
 type ProjectItem = { title: string; dir: string; cover: string };
 type Category = { title: string; projects: ProjectItem[] };
@@ -14,6 +14,7 @@ const RGB = ["#ff2433", "#1ff261", "#0056e6"];
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const { projectsData } = useProjectsData();
   const [indexOpen, setIndexOpen] = useState(true);
   const [activeHref, setActiveHref] = useState<string | null>(null);
   const [mobileIndex, setMobileIndex] = useState(0);
@@ -39,7 +40,7 @@ export default function ProjectsPage() {
       Object.entries(projectsData as unknown as Record<string, Category>).filter(([, value]) =>
         Array.isArray(value.projects)
       ),
-    []
+    [projectsData]
   );
 
   const entries = useMemo(() => {
