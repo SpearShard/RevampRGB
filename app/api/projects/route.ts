@@ -48,8 +48,11 @@ export async function GET() {
     for (const project of projects) {
       const category = result[project.category_slug];
       if (!category) continue;
-      const { category_slug: _categorySlug, sort_order: _sortOrder, ...publicProject } = project;
-      category.projects.push(publicProject);
+      category.projects.push({
+        title: project.title, subtitle: project.subtitle, dir: project.dir,
+        cover: project.cover, images: project.images, description: project.description,
+        video: project.video,
+      });
     }
 
     return NextResponse.json({ categories: result }, {
