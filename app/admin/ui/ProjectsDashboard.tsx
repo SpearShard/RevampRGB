@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  Eye,
   Pencil,
   Plus,
   Search,
@@ -160,6 +161,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>("");
   const [dirEditedManually, setDirEditedManually] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(true);
 
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryTitle, setCategoryTitle] = useState("");
@@ -467,6 +469,12 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const published = projects.filter((project) => project.published).length;
   const drafts = projects.length - published;
 
+  const activeCategoryTitle =
+    categories.find((c) => c.slug === form.category_slug)?.title || form.category_slug || "Category";
+  const parsedGallery = form.images.split("\n").map((u) => u.trim()).filter(Boolean);
+  const firstOverviewLine = form.overview.split(/\n\s*\n/).map((v) => v.trim()).filter(Boolean)[0] || "";
+  const validSpecs = form.specs.filter((r) => r.label.trim() && r.value.trim());
+
   return (
     <main className="min-h-screen bg-transparent text-[#f2f2f5]">
       {toast && (
@@ -494,9 +502,9 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             if (event.target === event.currentTarget && !confirmBusy) setConfirmDialog(null);
           }}
         >
-          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="apple-liquid-glass w-full max-w-md rounded-3xl border border-white/15 bg-[#090a0e]/95 p-6 backdrop-blur-2xl md:p-7">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="apple-liquid-glass w-full max-w-md rounded-3xl border border-white/15 bg-[#090a0e]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl md:p-7">
             <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-white/45">Confirm action</p>
-            <h3 id="confirm-dialog-title" className="mt-2 font-[family-name:var(--font-panchang)] text-base uppercase tracking-[-0.02em] text-white">
+            <h3 id="confirm-dialog-title" className="mt-2 font-[family-name:var(--font-chillax)] text-lg font-semibold tracking-[-0.02em] text-white">
               {confirmDialog.title}
             </h3>
             <p className="mt-2.5 text-xs leading-5 text-white/60">{confirmDialog.message}</p>
@@ -536,7 +544,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06070a]/75 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-5 py-4 md:px-8">
           <a href="/project" className="inline-flex items-baseline gap-3">
-            <span className="font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.03em]">
+            <span className="font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.03em]">
               <span className="text-[#ff2e55]">R</span>
               <span className="text-[#26f270]">G</span>
               <span className="text-[#2f7bff]">B</span>
@@ -580,7 +588,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">
               RGB Design Studio / {role}
             </p>
-            <h1 className="mt-3 font-[family-name:var(--font-panchang)] text-3xl uppercase leading-[1.06] tracking-[-0.02em] text-white sm:text-4xl md:text-5xl">
+            <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl">
               Projects, in progress.
             </h1>
             <p className="mt-3 text-sm text-white/55">
@@ -593,11 +601,11 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         </div>
 
         {guideOpen && (
-          <section className="apple-liquid-glass mt-8 rounded-2xl border border-white/12 bg-[#08090d]/70 p-5 backdrop-blur-2xl md:p-6">
+          <section className="apple-liquid-glass mt-8 rounded-2xl border border-white/12 bg-[#08090d]/70 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl md:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
               <div>
                 <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-white/45">Step-by-step guide</p>
-                <h2 className="mt-1 font-[family-name:var(--font-panchang)] text-sm uppercase tracking-[-0.02em] text-white">
+                <h2 className="mt-1 font-[family-name:var(--font-chillax)] text-base font-semibold tracking-[-0.02em] text-white">
                   How to publish a project
                 </h2>
               </div>
@@ -612,7 +620,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {GUIDE_STEPS.map((item) => (
                 <div key={item.step} className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                  <span className="font-[family-name:var(--font-panchang)] text-[11px] text-white/35">{item.step}</span>
+                  <span className="font-[family-name:var(--font-chillax)] text-xs font-semibold text-white/35">{item.step}</span>
                   <h3 className="mt-2 text-xs font-semibold text-white">{item.title}</h3>
                   <p className="mt-1.5 text-[11px] leading-5 text-white/55">{item.body}</p>
                 </div>
@@ -621,28 +629,28 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           </section>
         )}
 
-        <div className="apple-liquid-glass mt-8 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#08090d]/65 backdrop-blur-2xl">
+        <div className="apple-liquid-glass mt-8 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#08090d]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl">
           <div className="p-4 md:p-6">
             <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-panchang)] text-white/30">01</span> · All projects
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">01</span> · All projects
             </p>
-            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
               {loading ? "—" : projects.length}
             </p>
           </div>
           <div className="p-4 md:p-6">
             <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-panchang)] text-white/30">02</span> · Published
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">02</span> · Published
             </p>
-            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
               {loading ? "—" : published}
             </p>
           </div>
           <div className="p-4 md:p-6">
             <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-panchang)] text-white/30">03</span> · Drafts
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">03</span> · Drafts
             </p>
-            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
               {loading ? "—" : drafts}
             </p>
           </div>
@@ -653,7 +661,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         <div className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
-              <h2 className="font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.02em] text-white">
+              <h2 className="font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-white">
                 Projects
               </h2>
               <p className="mt-1 text-xs text-white/45">
@@ -770,25 +778,142 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="project-editor-title"
-                className="apple-liquid-glass relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-[#090a0e]/92 p-5 backdrop-blur-2xl md:max-h-[calc(100dvh-3rem)] md:p-8"
+                className="apple-liquid-glass relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-[#090a0e]/92 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl md:max-h-[calc(100dvh-3rem)] md:p-8"
               >
-                <div className="mb-6 flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
                   <div>
                     <p className="text-[10px] uppercase tracking-[0.26em] text-white/45">
                       {editingId ? "Edit entry" : "New entry"}
                     </p>
-                    <h3 id="project-editor-title" className="mt-1.5 font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.02em] text-white">
+                    <h3 id="project-editor-title" className="mt-1 font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-white">
                       {editingId ? "Update project" : "Create project"}
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={closeEditor}
-                    className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/70 transition hover:border-white/35 hover:text-white"
-                  >
-                    Close
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOpen((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition ${
+                        previewOpen
+                          ? "border-white/35 bg-white/10 text-white"
+                          : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"
+                      }`}
+                    >
+                      <Eye size={13} />
+                      <span>{previewOpen ? "Hide live map" : "Where this appears"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closeEditor}
+                      className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/70 transition hover:border-white/35 hover:text-white"
+                    >
+                      Close
+                    </button>
+                  </div>
                 </div>
+
+                {/* Live Placement Map: shows exactly where each field reflects on the website */}
+                {previewOpen && (
+                  <div className="mb-6 rounded-2xl border border-white/10 bg-black/45 p-4 md:p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                      <div>
+                        <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-white/45">Live placement map</p>
+                        <p className="mt-0.5 text-xs text-white/65">
+                          See where your cover, gallery, and right-card details appear on the live portfolio.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-[0.9fr_1.4fr]">
+                      {/* 1. Projects Directory Hover Card */}
+                      <div className="rounded-xl border border-white/10 bg-[#07080b] p-3.5">
+                        <div className="mb-2.5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/40">
+                          <span>1 · /project Hover Card</span>
+                          <span className="text-white/55">Cover + Title</span>
+                        </div>
+                        <div className="flex items-center gap-3 rounded-xl border border-white/12 bg-white/[0.03] p-2.5">
+                          <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/60">
+                            {form.cover ? (
+                              <img src={form.cover} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-[9px] text-white/30">Cover</div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[9px] uppercase tracking-[0.18em] text-[#26f270]">{activeCategoryTitle}</p>
+                            <p className="mt-0.5 truncate font-[family-name:var(--font-chillax)] text-xs font-semibold text-white">
+                              {form.title.trim() || "Project title"}
+                            </p>
+                            <p className="mt-0.5 truncate text-[10px] text-white/45">
+                              {form.subtitle.trim() || "Subtitle appears here"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 2. Project Detail Page Split Layout */}
+                      <div className="rounded-xl border border-white/10 bg-[#07080b] p-3.5">
+                        <div className="mb-2.5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/40">
+                          <span>2 · Project Detail Page</span>
+                          <span className="text-white/55">Gallery (left) · Sticky Info Card (right)</span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.15fr_1fr]">
+                          {/* Left: Gallery & Video */}
+                          <div className="flex flex-col justify-between rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-3">
+                            <div>
+                              <p className="text-[9px] uppercase tracking-[0.18em] text-white/45">Left · Media Stack</p>
+                              <div className="mt-2 grid grid-cols-3 gap-1.5">
+                                {(parsedGallery.length ? parsedGallery.slice(0, 3) : [form.cover]).filter(Boolean).map((img, i) => (
+                                  <div key={i} className="aspect-[4/3] overflow-hidden rounded-md border border-white/10 bg-black/50">
+                                    <img src={img} alt="" className="h-full w-full object-cover" />
+                                  </div>
+                                ))}
+                                {!form.cover && parsedGallery.length === 0 && (
+                                  <div className="col-span-3 flex h-10 items-center justify-center rounded-md border border-white/10 text-[10px] text-white/30">
+                                    Gallery images + optional video
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <p className="mt-2 text-[10px] text-white/45">
+                              {parsedGallery.length} gallery {parsedGallery.length === 1 ? "image" : "images"}
+                              {form.video.trim() ? " · Video attached" : ""}
+                            </p>
+                          </div>
+
+                          {/* Right: Sticky Info Card */}
+                          <div className="rounded-xl border border-white/15 bg-[#0c0e13]/90 p-3">
+                            <p className="text-[9px] uppercase tracking-[0.18em] text-white/45">Right · Sticky Card</p>
+                            <p className="mt-1.5 line-clamp-2 text-[10px] leading-4 text-white/80">
+                              {firstOverviewLine || "Overview paragraphs render here in clean editorial copy."}
+                            </p>
+                            <div className="mt-2.5 space-y-1.5 border-t border-white/10 pt-2">
+                              {validSpecs.length > 0 ? (
+                                validSpecs.slice(0, 3).map((spec, idx) => (
+                                  <div key={idx}>
+                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/40">{spec.label}</p>
+                                    <p className="truncate text-[10px] text-white/85">{spec.value}</p>
+                                  </div>
+                                ))
+                              ) : (
+                                <>
+                                  <div>
+                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/35">Location</p>
+                                    <p className="text-[10px] text-white/45">Bangalore, India</p>
+                                  </div>
+                                  <div>
+                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/35">Credits</p>
+                                    <p className="text-[10px] text-white/45">Structured spec rows</p>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid gap-5 md:grid-cols-2">
                   <label className="text-xs text-white/65">
@@ -855,7 +980,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                   <ProjectMediaEditor
                     project={form.dir || form.title || "untitled-project"}
                     cover={form.cover}
-                    images={form.images.split("\n").map((url) => url.trim()).filter(Boolean)}
+                    images={parsedGallery}
                     onCoverChange={(cover) => setForm((current) => ({ ...current, cover }))}
                     onImagesChange={(images) => setForm((current) => ({ ...current, images: images.join("\n") }))}
                   />
@@ -875,7 +1000,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                   <div className="md:col-span-2 space-y-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
                     <div>
                       <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-white/45">Right-side project card</p>
-                      <h4 className="mt-1 text-sm font-medium text-white">Overview &amp; details</h4>
+                      <h4 className="mt-1 font-[family-name:var(--font-chillax)] text-sm font-semibold text-white">Overview &amp; details</h4>
                       <p className="mt-1 text-[11px] text-white/50">
                         Everything here appears in the sticky info panel on the right side of the project page.
                       </p>
@@ -1010,7 +1135,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           {loading ? (
             <p className="py-10 text-sm text-white/50">Loading projects…</p>
           ) : filteredProjects.length ? (
-            <div className="apple-liquid-glass mt-4 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#08090d]/65 px-5 backdrop-blur-2xl md:px-7">
+            <div className="apple-liquid-glass mt-4 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#08090d]/70 px-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl md:px-7">
               {filteredProjects.map((project) => {
                 const liveHref = `/project/${project.category_slug}/${projectSlug(project.dir)}`;
                 return (
@@ -1022,7 +1147,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                         ) : null}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-medium text-white/95">{project.title}</h3>
+                        <h3 className="truncate font-[family-name:var(--font-chillax)] text-sm font-medium text-white/95">{project.title}</h3>
                         <p className="mt-1 truncate text-xs text-white/50">
                           {project.categories?.title || project.category_slug}
                           {project.subtitle ? " · " + project.subtitle : ""}
@@ -1073,7 +1198,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
               })}
             </div>
           ) : (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#08090d]/65 p-10 text-center backdrop-blur-2xl">
+            <div className="mt-4 rounded-2xl border border-white/10 bg-[#08090d]/70 p-10 text-center backdrop-blur-2xl">
               <p className="text-sm text-white/65">
                 {projects.length === 0 ? "No projects found in the connected database." : "No projects match your current search or filters."}
               </p>

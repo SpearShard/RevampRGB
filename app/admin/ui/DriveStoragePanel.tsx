@@ -56,11 +56,11 @@ export default function DriveStoragePanel() {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-white/10 bg-[#08090d]/65 p-5 backdrop-blur-2xl md:p-7">
+    <section className="mt-8 rounded-2xl border border-white/10 bg-[#08090d]/70 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-2xl md:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">Media storage</p>
-          <h2 className="mt-2 font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.02em] text-white">
+          <h2 className="mt-2 font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-white">
             Google Drive originals
           </h2>
           <p className="mt-1.5 max-w-xl text-xs leading-5 text-white/55">

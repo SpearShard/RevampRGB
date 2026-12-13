@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
-
-const panchang = localFont({
-  src: "../fonts/Panchang-Bold.woff2",
-  variable: "--font-panchang",
-  display: "swap",
-});
+import type { CSSProperties } from "react";
 
 export const metadata: Metadata = {
   title: "RGB Studio — CMS",
@@ -14,7 +8,15 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${panchang.variable} relative min-h-screen overflow-x-hidden bg-[#050507] text-[#f2f2f5] antialiased`}>
+    <div
+      className="relative min-h-screen overflow-x-hidden bg-[#050507] text-[#f2f2f5] antialiased"
+      style={{ "--font-chillax": "'Chillax', var(--font-ranade), sans-serif" } as CSSProperties}
+    >
+      <link rel="preconnect" href="https://api.fontshare.com" />
+      <link
+        rel="stylesheet"
+        href="https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&display=swap"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"

@@ -30,19 +30,19 @@ export default function AdminLogin() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-transparent px-5 py-12 text-[#f2f2f5]">
-      <section className="apple-liquid-glass w-full max-w-[400px] rounded-3xl border border-white/12 bg-[#08090d]/70 p-8 backdrop-blur-2xl sm:p-10">
-        <a href="/project" className="inline-flex items-baseline gap-2 font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.03em]">
+      <section className="apple-liquid-glass w-full max-w-[400px] rounded-3xl border border-white/12 bg-[#08090d]/75 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-10">
+        <a href="/project" className="inline-flex items-baseline gap-2.5 font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.03em]">
           <span>
             <span className="text-[#ff2e55]">R</span>
             <span className="text-[#26f270]">G</span>
             <span className="text-[#2f7bff]">B</span>
           </span>
-          <span className="text-xs font-medium tracking-[0.22em] text-white/55">CMS</span>
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/55">CMS</span>
         </a>
 
         <div className="mt-10">
           <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">Studio workspace</p>
-          <h1 className="mt-3 font-[family-name:var(--font-panchang)] text-2xl uppercase tracking-[-0.02em] text-white">Sign in</h1>
+          <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white">Sign in</h1>
           <p className="mt-2 text-xs leading-5 text-white/55">Sign in with your CMS Supabase account.</p>
         </div>
 
