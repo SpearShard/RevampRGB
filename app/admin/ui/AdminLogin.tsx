@@ -29,25 +29,60 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#10110f] px-5 py-12 text-[#eeeee9]">
-      <section className="w-full max-w-[360px]">
-        <a href="/project" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#ff777d]">.</span></a>
-        <div className="mt-16">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#777a72]">Admin workspace</p>
-          <h1 className="mt-3 text-[32px] font-medium tracking-[-0.055em]">Sign in</h1>
-          <p className="mt-2 text-sm text-[#92958d]">Sign in with your CMS Supabase account.</p>
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-5 py-12 text-[#f2f2f5]">
+      <section className="apple-liquid-glass w-full max-w-[400px] rounded-3xl border border-white/12 bg-[#08090d]/70 p-8 backdrop-blur-2xl sm:p-10">
+        <a href="/project" className="inline-flex items-baseline gap-2 font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.03em]">
+          <span>
+            <span className="text-[#ff2e55]">R</span>
+            <span className="text-[#26f270]">G</span>
+            <span className="text-[#2f7bff]">B</span>
+          </span>
+          <span className="text-xs font-medium tracking-[0.22em] text-white/55">CMS</span>
+        </a>
+
+        <div className="mt-10">
+          <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">Studio workspace</p>
+          <h1 className="mt-3 font-[family-name:var(--font-panchang)] text-2xl uppercase tracking-[-0.02em] text-white">Sign in</h1>
+          <p className="mt-2 text-xs leading-5 text-white/55">Sign in with your CMS Supabase account.</p>
         </div>
-        <form onSubmit={submit} className="mt-9 space-y-5">
-          <label className="block text-xs font-medium text-[#b8bab2]">Email
-            <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} className="mt-2 h-11 w-full rounded-md border border-[#30332e] bg-[#171916] px-3 text-sm text-[#eeeee9] outline-none transition placeholder:text-[#666960] focus:border-[#8e705f]" placeholder="you@example.com" />
+
+        <form onSubmit={submit} className="mt-8 space-y-5">
+          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-white/60">
+            Email
+            <input
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm normal-case tracking-normal text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+              placeholder="you@example.com"
+            />
           </label>
-          <label className="block text-xs font-medium text-[#b8bab2]">Password
-            <input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 h-11 w-full rounded-md border border-[#30332e] bg-[#171916] px-3 text-sm text-[#eeeee9] outline-none transition placeholder:text-[#666960] focus:border-[#8e705f]" placeholder="Your Supabase password" />
+          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-white/60">
+            Password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm normal-case tracking-normal text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+              placeholder="Your Supabase password"
+            />
           </label>
-          {error && <p role="alert" className="text-sm text-[#df8a80]">{error}</p>}
-          <button disabled={busy} className="flex h-11 w-full items-center justify-center rounded-md bg-[#e8e7df] px-4 text-sm font-medium text-[#20211d] transition hover:bg-white disabled:opacity-60">{busy ? "Signing in…" : "Continue"}</button>
+          {error && <p role="alert" className="text-xs text-[#ff6b81]">{error}</p>}
+          <button
+            disabled={busy}
+            className="flex h-11 w-full items-center justify-center rounded-full bg-white px-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#050507] transition hover:bg-white/90 disabled:opacity-60"
+          >
+            {busy ? "Signing in…" : "Continue"}
+          </button>
         </form>
-        <a href="/project" className="mt-8 inline-block text-xs text-[#777a72] transition hover:text-[#d8d9d1]">← Back to website</a>
+
+        <a href="/project" className="mt-8 inline-block text-xs text-white/45 transition hover:text-white">
+          ← Back to website
+        </a>
       </section>
     </main>
   );

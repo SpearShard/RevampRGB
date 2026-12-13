@@ -230,16 +230,49 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const drafts = projects.length - published;
 
   return (
-    <main className="min-h-screen bg-[#08090b] text-[#f2f2ef]">
-      {toast && <div className="fixed bottom-6 right-6 z-[120] w-[min(390px,calc(100vw-2rem))]" role={toast.type === "error" ? "alert" : "status"}><div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#17191d]/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-2xl"><span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}</span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{toast.title}</p><p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p></div><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white"><X size={15} /></button></div></div>}
+    <main className="min-h-screen bg-transparent text-[#f2f2f5]">
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-[120] w-[min(390px,calc(100vw-2rem))]" role={toast.type === "error" ? "alert" : "status"}>
+          <div className="apple-liquid-glass flex items-start gap-3 rounded-2xl border border-white/12 bg-[#0a0b10]/85 p-4 backdrop-blur-2xl">
+            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>
+              {toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-white">{toast.title}</p>
+              <p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p>
+            </div>
+            <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white">
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08090b]/85 backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06070a]/70 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 md:px-8">
-          <a href="/project" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#ff777d]">.</span><span className="ml-3 border-l border-white/15 pl-3 text-[10px] font-normal tracking-[0.18em] text-white/40">STUDIO CMS</span></a>
+          <a href="/project" className="inline-flex items-baseline gap-3">
+            <span className="font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.03em]">
+              <span className="text-[#ff2e55]">R</span>
+              <span className="text-[#26f270]">G</span>
+              <span className="text-[#2f7bff]">B</span>
+            </span>
+            <span className="border-l border-white/15 pl-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+              Studio CMS
+            </span>
+          </a>
           <div className="flex items-center gap-4">
-            <a href="/project" target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-4 py-2 text-[11px] text-white/75 transition hover:border-white/40 hover:text-white">View live projects ↗</a>
+            <a
+              href="/project"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[11px] text-white/80 transition hover:border-white/35 hover:bg-white/[0.08] hover:text-white"
+            >
+              View live projects ↗
+            </a>
             <span className="hidden text-xs text-white/40 sm:inline">{email}</span>
-            <button onClick={logout} className="text-xs text-white/50 transition hover:text-[#f2f2ef]">Sign out</button>
+            <button onClick={logout} className="text-xs text-white/55 transition hover:text-white">
+              Sign out
+            </button>
           </div>
         </div>
       </header>
@@ -247,117 +280,166 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       <section className="mx-auto max-w-[1320px] px-5 py-12 md:px-8 md:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#ff777d]">RGB DESIGN STUDIO / {role}</p>
-            <h1 className="mt-3 text-5xl font-medium tracking-[-0.075em] md:text-6xl">Projects, in progress.</h1>
-            <p className="mt-2 text-sm text-white/50">Your portfolio workspace. Curate, refine and publish selected work.</p>
+            <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">
+              RGB Design Studio / {role}
+            </p>
+            <h1 className="mt-3 font-[family-name:var(--font-panchang)] text-3xl uppercase leading-[1.06] tracking-[-0.02em] text-white sm:text-4xl md:text-5xl">
+              Projects, in progress.
+            </h1>
+            <p className="mt-3 text-sm text-white/55">
+              Your portfolio workspace. Curate, refine and publish selected work.
+            </p>
           </div>
-          <span className="rounded-full border border-white/10 bg-[#111316] px-3 py-1.5 text-[11px] text-[#aeb0a8]">{role === "admin" ? "Administrator" : "Editor"}</span>
+          <span className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70 backdrop-blur-md">
+            {role === "admin" ? "Administrator" : "Editor"}
+          </span>
         </div>
 
-        <div className="mt-12 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#111316]/80">
-          <div className="p-4 md:p-6"><p className="text-xs text-white/50">All projects</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : projects.length}</p></div>
-          <div className="p-4 md:p-6"><p className="text-xs text-white/50">Published</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : published}</p></div>
-          <div className="p-4 md:p-6"><p className="text-xs text-white/50">Drafts</p><p className="mt-2 text-3xl font-medium tracking-[-0.05em]">{loading ? "—" : drafts}</p></div>
+        <div className="apple-liquid-glass mt-10 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#08090d]/65 backdrop-blur-2xl">
+          <div className="p-4 md:p-6">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
+              <span className="font-[family-name:var(--font-panchang)] text-white/30">01</span> · All projects
+            </p>
+            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+              {loading ? "—" : projects.length}
+            </p>
+          </div>
+          <div className="p-4 md:p-6">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
+              <span className="font-[family-name:var(--font-panchang)] text-white/30">02</span> · Published
+            </p>
+            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+              {loading ? "—" : published}
+            </p>
+          </div>
+          <div className="p-4 md:p-6">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
+              <span className="font-[family-name:var(--font-panchang)] text-white/30">03</span> · Drafts
+            </p>
+            <p className="mt-2 font-[family-name:var(--font-panchang)] text-2xl tracking-[-0.02em] text-white md:text-3xl">
+              {loading ? "—" : drafts}
+            </p>
+          </div>
         </div>
 
         <DriveStoragePanel />
 
-
-
         <div className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
-              <h2 className="text-lg font-medium tracking-[-0.03em]">Projects</h2>
-              <p className="mt-1 text-xs text-white/40">{loading ? "Loading…" : projects.length + " entries across " + categories.length + " categories"}</p>
+              <h2 className="font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.02em] text-white">
+                Projects
+              </h2>
+              <p className="mt-1 text-xs text-white/45">
+                {loading ? "Loading…" : projects.length + " entries across " + categories.length + " categories"}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              {role === "admin" && <button type="button" onClick={() => setCategoryOpen((open) => !open)} className="rounded-md border border-white/15 px-3 py-2.5 text-xs text-white/65 hover:text-[#f2f2ef]">Add category</button>}
-              <button type="button" onClick={startNewProject} className="rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-[#090a0c] transition hover:bg-white/85">Add project +</button>
+            <div className="flex items-center gap-2.5">
+              {role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => setCategoryOpen((open) => !open)}
+                  className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-white/75 transition hover:border-white/35 hover:bg-white/[0.08] hover:text-white"
+                >
+                  Add category
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={startNewProject}
+                className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050507] transition hover:bg-white/90"
+              >
+                Add project +
+              </button>
             </div>
           </div>
 
           {categoryOpen && role === "admin" && (
-            <form onSubmit={createCategory} className="mt-6 grid gap-3 rounded-xl border border-white/10 bg-[#111316] p-5 md:grid-cols-[1fr_1fr_auto]">
-              <input required value={categoryTitle} onChange={(e) => setCategoryTitle(e.target.value)} placeholder="Category title" className="h-11 rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-              <input required value={categorySlug} onChange={(e) => setCategorySlug(e.target.value)} placeholder="category_slug" className="h-11 rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-              <button disabled={saving} className="rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-[#090a0c] disabled:opacity-50">{saving ? "Saving…" : "Create category"}</button>
+            <form onSubmit={createCategory} className="mt-6 grid gap-3 rounded-2xl border border-white/10 bg-[#08090d]/70 p-5 backdrop-blur-2xl md:grid-cols-[1fr_1fr_auto]">
+              <input required value={categoryTitle} onChange={(e) => setCategoryTitle(e.target.value)} placeholder="Category title" className="h-11 rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40" />
+              <input required value={categorySlug} onChange={(e) => setCategorySlug(e.target.value)} placeholder="category_slug" className="h-11 rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40" />
+              <button disabled={saving} className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050507] transition hover:bg-white/90 disabled:opacity-50">{saving ? "Saving…" : "Create category"}</button>
             </form>
           )}
 
           {formOpen && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md md:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor(); }}>
-            <form onSubmit={saveProject} role="dialog" aria-modal="true" aria-labelledby="project-editor-title" className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#111316] p-5 shadow-2xl shadow-black/60 md:max-h-[calc(100dvh-3rem)] md:p-8">
-              <div className="mb-6 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#8c8f85]">{editingId ? "Edit entry" : "New entry"}</p>
-                  <h3 id="project-editor-title" className="mt-1 text-xl font-medium text-white">{editingId ? "Update project" : "Create project"}</h3>
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-xl md:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor(); }}>
+              <form onSubmit={saveProject} role="dialog" aria-modal="true" aria-labelledby="project-editor-title" className="apple-liquid-glass relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-[#090a0e]/90 p-5 backdrop-blur-2xl md:max-h-[calc(100dvh-3rem)] md:p-8">
+                <div className="mb-6 flex items-center justify-between gap-4 border-b border-white/10 pb-5">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-[0.26em] text-white/45">{editingId ? "Edit entry" : "New entry"}</p>
+                    <h3 id="project-editor-title" className="mt-1.5 font-[family-name:var(--font-panchang)] text-lg uppercase tracking-[-0.02em] text-white">
+                      {editingId ? "Update project" : "Create project"}
+                    </h3>
+                  </div>
+                  <button type="button" onClick={closeEditor} className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/70 transition hover:border-white/35 hover:text-white">
+                    Close
+                  </button>
                 </div>
-                <button type="button" onClick={closeEditor} className="text-xs text-[#9b9e94] hover:text-[#f2f2ef]">Close</button>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="text-xs text-white/65">Project title
-                  <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="text-xs text-white/65">Category
-                  <select required value={form.category_slug} onChange={(e) => setForm({ ...form, category_slug: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]">
-                    {categories.map((category) => <option key={category.slug} value={category.slug}>{category.title}</option>)}
-                  </select>
-                </label>
-                <label className="text-xs text-white/65">Subtitle
-                  <input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="text-xs text-white/65">Directory key (keep stable to preserve URL)
-                  <input required value={form.dir} onChange={(e) => setForm({ ...form, dir: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-                </label>
-                <ProjectMediaEditor
-                  project={form.dir || form.title || "untitled-project"}
-                  cover={form.cover}
-                  images={form.images.split("\n").map((url) => url.trim()).filter(Boolean)}
-                  onCoverChange={(cover) => setForm((current) => ({ ...current, cover }))}
-                  onImagesChange={(images) => setForm((current) => ({ ...current, images: images.join("\n") }))}
-                />
-                <label className="text-xs text-white/65 md:col-span-2">Image URLs (one per line; paste direct image links)
-                  <textarea rows={3} value={form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} placeholder="https://…/image.jpg" className="mt-2 w-full rounded-md border border-white/10 bg-[#08090b] px-3 py-3 text-sm leading-6 outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="text-xs text-white/65 md:col-span-2">Description paragraphs (separate with a blank line)
-                  <textarea rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-md border border-white/10 bg-[#08090b] px-3 py-3 text-sm leading-6 outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="text-xs text-white/65 md:col-span-2">Optional video URL (YouTube watch, Shorts, youtu.be, Vimeo, or direct MP4)
-                  <input type="url" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="text-xs text-white/65">Sort order
-                  <input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
-                </label>
-                <label className="flex items-center gap-3 self-end pb-3 text-xs text-white/65">
-                  <input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} className="h-4 w-4 accent-[#c98568]" />
-                  Published on portfolio
-                </label>
-              </div>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <button disabled={saving || categories.length === 0} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-[#090a0c] transition hover:bg-white/85 disabled:opacity-50">{saving ? "Saving…" : editingId ? "Save changes" : "Create project"}</button>
-                <button type="button" onClick={closeEditor} className="rounded-md border border-white/15 px-5 py-2.5 text-xs text-white/65">Cancel</button>
-              </div>
-            </form>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="text-xs text-white/65">Project title
+                    <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40" />
+                  </label>
+                  <label className="text-xs text-white/65">Category
+                    <select required value={form.category_slug} onChange={(e) => setForm({ ...form, category_slug: e.target.value })} className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40">
+                      {categories.map((category) => <option key={category.slug} value={category.slug} className="bg-[#090a0e]">{category.title}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-xs text-white/65">Subtitle
+                    <input value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40" />
+                  </label>
+                  <label className="text-xs text-white/65">Directory key (keep stable to preserve URL)
+                    <input required value={form.dir} onChange={(e) => setForm({ ...form, dir: e.target.value })} className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40" />
+                  </label>
+                  <ProjectMediaEditor
+                    project={form.dir || form.title || "untitled-project"}
+                    cover={form.cover}
+                    images={form.images.split("\n").map((url) => url.trim()).filter(Boolean)}
+                    onCoverChange={(cover) => setForm((current) => ({ ...current, cover }))}
+                    onImagesChange={(images) => setForm((current) => ({ ...current, images: images.join("\n") }))}
+                  />
+                  <label className="text-xs text-white/65 md:col-span-2">Image URLs (one per line; paste direct image links)
+                    <textarea rows={3} value={form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} placeholder="https://…/image.jpg" className="mt-2 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/25 focus:border-white/40" />
+                  </label>
+                  <label className="text-xs text-white/65 md:col-span-2">Description paragraphs (separate with a blank line)
+                    <textarea rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 py-3 text-sm leading-6 text-white outline-none transition focus:border-white/40" />
+                  </label>
+                  <label className="text-xs text-white/65 md:col-span-2">Optional video URL (YouTube watch, Shorts, youtu.be, Vimeo, or direct MP4)
+                    <input type="url" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40" />
+                  </label>
+                  <label className="text-xs text-white/65">Sort order
+                    <input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40" />
+                  </label>
+                  <label className="flex items-center gap-3 self-end pb-3 text-xs text-white/70">
+                    <input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} className="h-4 w-4 accent-white" />
+                    Published on portfolio
+                  </label>
+                </div>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <button disabled={saving || categories.length === 0} className="rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050507] transition hover:bg-white/90 disabled:opacity-50">{saving ? "Saving…" : editingId ? "Save changes" : "Create project"}</button>
+                  <button type="button" onClick={closeEditor} className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-xs text-white/75 transition hover:border-white/35 hover:text-white">Cancel</button>
+                </div>
+              </form>
             </div>
           )}
 
           {loading ? <p className="py-8 text-sm text-white/50">Loading projects…</p> : projects.length ? (
-            <div className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#111316]/55 px-5 md:px-7">
+            <div className="apple-liquid-glass mt-4 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#08090d]/65 px-5 backdrop-blur-2xl md:px-7">
               {projects.map((project) => (
                 <article key={project.id} className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors hover:bg-white/[0.025]">
                   <div className="flex min-w-0 items-center gap-4">
-                    <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5">
+                    <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
                       {project.cover ? <img src={project.cover} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-medium text-white/90">{project.title}</h3>
+                      <h3 className="truncate text-sm font-medium text-white/95">{project.title}</h3>
                       <p className="mt-1 truncate text-xs text-white/50">{project.categories?.title || project.category_slug}{project.subtitle ? " · " + project.subtitle : ""}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${project.published ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-300/10 text-amber-200"}`}>{project.published ? "Published" : "Draft"}</span>
-                    <button type="button" onClick={() => startEditing(project)} className="text-xs text-white/65 hover:text-[#f2f2ef]">Edit</button>
-                    <button type="button" onClick={() => void deleteProject(project)} className="text-xs text-[#ff777d] hover:text-[#f0a69a]">Delete</button>
+                    <span className={`shrink-0 rounded-full border px-3 py-1 text-[10px] ${project.published ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : "border-amber-300/25 bg-amber-300/10 text-amber-200"}`}>{project.published ? "Published" : "Draft"}</span>
+                    <button type="button" onClick={() => startEditing(project)} className="rounded-full border border-white/12 px-3.5 py-1.5 text-xs text-white/75 transition hover:border-white/35 hover:text-white">Edit</button>
+                    <button type="button" onClick={() => void deleteProject(project)} className="rounded-full border border-[#ff2e55]/25 px-3.5 py-1.5 text-xs text-[#ff6b81] transition hover:border-[#ff2e55]/60 hover:bg-[#ff2e55]/10">Delete</button>
                   </div>
                 </article>
               ))}
