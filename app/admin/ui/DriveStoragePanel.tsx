@@ -56,43 +56,43 @@ export default function DriveStoragePanel() {
   }
 
   return (
-    <section className="mt-10 rounded-lg border border-[#30332e] bg-[#171916] p-5 md:p-7">
+    <section className="mt-10 rounded-lg border border-[#e4e4df] bg-white p-5 md:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#85887f]">Media storage</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#77796f]">Media storage</p>
           <h2 className="mt-2 text-xl font-medium tracking-[-0.04em]">Google Drive originals</h2>
-          <p className="mt-1 max-w-xl text-xs leading-5 text-[#92958d]">Store original project assets in your private Drive folder. Public website delivery remains on ImageKit.</p>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-[#77796f]">Store original project assets in your private Drive folder. Public website delivery remains on ImageKit.</p>
         </div>
-        <span className={`rounded-full px-3 py-1.5 text-[10px] ${status?.connected ? "bg-[#263027] text-[#a8c0a0]" : "bg-[#302820] text-[#c5a17b]"}`}>
+        <span className={`rounded-full px-3 py-1.5 text-[10px] ${status?.connected ? "bg-[#edf2e9] text-[#53694b]" : "bg-[#f5eee8] text-[#926b4a]"}`}>
           {checking ? "Checking…" : status?.connected ? "Connected" : "Not connected"}
         </span>
       </div>
 
-      {status?.connected && status.account && <p className="mt-4 text-xs text-[#b8bab2]">Connected account: {status.account}</p>}
-      {!status?.folderConfigured && !checking && <p className="mt-4 text-xs text-[#df8a80]">The Drive destination folder is not configured in this deployment.</p>}
+      {status?.connected && status.account && <p className="mt-4 text-xs text-[#55574f]">Connected account: {status.account}</p>}
+      {!status?.folderConfigured && !checking && <p className="mt-4 text-xs text-[#a74c40]">The Drive destination folder is not configured in this deployment.</p>}
 
       <div className="mt-5 flex flex-wrap gap-3">
         {!status?.connected ? (
-          <a href="/api/admin/drive/connect" className="inline-flex h-10 items-center rounded-md bg-[#e8e7df] px-4 text-xs font-medium text-[#20211d] transition hover:bg-white">Connect Google Drive</a>
+          <a href="/api/admin/drive/connect" className="inline-flex h-10 items-center rounded-md bg-[#20211d] px-4 text-xs font-medium text-white transition hover:bg-[#33342f]">Connect Google Drive</a>
         ) : (
-          <button onClick={() => inputRef.current?.click()} disabled={uploading || !status.folderConfigured} className="inline-flex h-10 items-center rounded-md bg-[#e8e7df] px-4 text-xs font-medium text-[#20211d] transition hover:bg-white disabled:opacity-50">
+          <button onClick={() => inputRef.current?.click()} disabled={uploading || !status.folderConfigured} className="inline-flex h-10 items-center rounded-md bg-[#20211d] px-4 text-xs font-medium text-white transition hover:bg-[#33342f] disabled:opacity-50">
             {uploading ? "Uploading…" : "Upload original"}
           </button>
         )}
-        <button onClick={refreshStatus} disabled={checking} className="inline-flex h-10 items-center rounded-md border border-[#3a3d36] px-4 text-xs text-[#b8bab2] transition hover:border-[#666960] disabled:opacity-50">Refresh status</button>
+        <button onClick={refreshStatus} disabled={checking} className="inline-flex h-10 items-center rounded-md border border-[#3a3d36] px-4 text-xs text-[#55574f] transition hover:border-[#666960] disabled:opacity-50">Refresh status</button>
         <input ref={inputRef} type="file" className="hidden" onChange={uploadFile} />
       </div>
 
       {uploaded && (
-        <div className="mt-5 rounded-md border border-[#344235] bg-[#1b241c] p-4">
-          <p className="text-xs font-medium text-[#b8d0ae]">Upload complete</p>
-          <p className="mt-1 break-all text-xs text-[#e5e6df]">{uploaded.name}</p>
-          <p className="mt-1 text-[10px] text-[#929d8d]">{(Number(uploaded.size) / (1024 * 1024)).toFixed(2)} MB · Stored in Google Drive</p>
-          {uploaded.webViewLink && <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-[#c5a17b] underline underline-offset-4">Open in Drive ↗</a>}
+        <div className="mt-5 rounded-md border border-[#d8e5d1] bg-[#f0f5ed] p-4">
+          <p className="text-xs font-medium text-[#53694b]">Upload complete</p>
+          <p className="mt-1 break-all text-xs text-[#24251f]">{uploaded.name}</p>
+          <p className="mt-1 text-[10px] text-[#77796f]">{(Number(uploaded.size) / (1024 * 1024)).toFixed(2)} MB · Stored in Google Drive</p>
+          {uploaded.webViewLink && <a href={uploaded.webViewLink} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-[#926b4a] underline underline-offset-4">Open in Drive ↗</a>}
         </div>
       )}
-      {error && <p role="alert" className="mt-4 text-xs text-[#df8a80]">{error}</p>}
-      <p className="mt-5 border-t border-[#30332e] pt-4 text-[10px] leading-5 text-[#696d64]">Maximum file size: 4 MB. This stores the original privately; it does not yet attach the asset to a project or publish it through ImageKit.</p>
+      {error && <p role="alert" className="mt-4 text-xs text-[#a74c40]">{error}</p>}
+      <p className="mt-5 border-t border-[#e4e4df] pt-4 text-[10px] leading-5 text-[#85877e]">Maximum file size: 4 MB. This stores the original privately; it does not yet attach the asset to a project or publish it through ImageKit.</p>
     </section>
   );
 }
