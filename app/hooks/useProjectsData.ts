@@ -20,42 +20,30 @@ export type CMSCategory = {
 
 export type CMSProjectsData = Record<string, CMSCategory>;
 
-let cachedProjectsData: CMSProjectsData | null = null;
-let projectsRequest: Promise<CMSProjectsData | null> | null = null;
-
-function loadProjectsData() {
-  if (!projectsRequest) {
-    projectsRequest = fetch("/api/projects", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Project feed unavailable");
-        const data = await response.json();
-        return data.categories && typeof data.categories === "object"
-          ? (data.categories as CMSProjectsData)
-          : null;
-      })
-      .catch(() => null);
+async function loadProjectsData() {
+  try {
+    const response = await fetch("/api/projects", { cache: "no-store" });
+    if (!response.ok) throw new Error("Project feed unavailable");
+    const data = await response.json();
+    return data.categories && typeof data.categories === "object"
+      ? (data.categories as CMSProjectsData)
+      : null;
+  } catch {
+    return null;
   }
-  return projectsRequest;
 }
 
 export function useProjectsData() {
   const [projectsData, setProjectsData] = useState<CMSProjectsData>(
-    cachedProjectsData || (fallbackProjects as unknown as CMSProjectsData),
+    fallbackProjects as unknown as CMSProjectsData,
   );
-  const [isLoaded, setIsLoaded] = useState(!!cachedProjectsData);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
-    if (cachedProjectsData) {
-      setProjectsData(cachedProjectsData);
-      setIsLoaded(true);
-      return () => { active = false; };
-    }
-
     loadProjectsData().then((data) => {
       if (!active) return;
       if (data) {
-        cachedProjectsData = data;
         setProjectsData(data);
       }
       setIsLoaded(true);
