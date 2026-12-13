@@ -135,7 +135,7 @@ export default function PersistentFractal() {
       ref={wrapperRef}
       className={`fixed inset-0 mix-blend-screen will-change-transform transition-[opacity,z-index] duration-500 ${
         isProjectMode
-          ? 'z-[6] pointer-events-auto opacity-95'
+          ? 'z-[6] pointer-events-none opacity-95'
           : mode === 'contact'
             ? 'z-[6] pointer-events-auto sm:pointer-events-none opacity-95 sm:opacity-65'
             : mode === 'about'
