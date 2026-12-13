@@ -80,20 +80,6 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         // fallback list before the CMS request resolves. Rebind every shard
         // by its stable index when live project data arrives so hover previews
         // never display the neighbouring project's cover.
-        if (chunksRef.current.length > 0 && projects.length > 0 && chunksRef.current.length !== projects.length && sceneRef.current && rendererRef.current) {
-            const oldGroup = fractalGroupRef.current;
-            if (oldGroup) {
-                sceneRef.current.remove(oldGroup);
-                oldGroup.traverse((obj) => {
-                    if (obj.geometry) obj.geometry.dispose();
-                    if (obj.material) obj.material.dispose();
-                });
-                fractalGroupRef.current = null;
-            }
-            chunksRef.current = [];
-            chunkMeshesRef.current = [];
-            compile(false);
-        }
         chunksRef.current.forEach((chunk) => {
             const project = projects[chunk.index] || null;
             chunk.project = project;
@@ -257,6 +243,14 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         const prev = lastTargetLayoutRef.current;
         const isSameTarget = prev && prev.isCentered === isCentered && Math.abs(prev.scale - scale) < 0.5 && Math.abs(prev.x - x) < 0.5 && Math.abs(prev.y - y) < 0.5 && Math.abs(prev.rotationZ - rotationZ) < 0.001;
         lastTargetLayoutRef.current = { isCentered, scale, x, y, rotationZ };
+        if (!immediate && isSameTarget) {
+            if (controls) {
+                controls.enabled = isCentered;
+                controls.autoRotate = isCentered && pageMode !== 'project';
+                controls.autoRotateSpeed = 0.4;
+            }
+            return;
+        }
 
         gsap.killTweensOf(group.position);
         gsap.killTweensOf(group.scale);
@@ -268,8 +262,6 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             controls.autoRotate = isCentered && pageMode !== 'project';
             controls.autoRotateSpeed = 0.4;
         }
-
-        if (!immediate && isSameTarget) return;
         if (immediate) {
             group.position.set(x, y, 0);
             group.scale.set(scale, scale, scale);
@@ -552,7 +544,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         window.addEventListener('resize', onWindowResize);
     }
 
-    function compile(animateEntrance = true) {
+    function compile() {
         const renderer = rendererRef.current;
         const scene = sceneRef.current;
         if (!renderer || !scene) return;
@@ -653,10 +645,8 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
         animateGroupToTarget(centeredRef.current, true);
 
-        if (animateEntrance) {
-            gsap.from(group.scale, { duration: 1.8, x: 0.1, y: 0.1, z: 0.1, ease: 'power3.out' });
-            gsap.from(group.rotation, { duration: 1.8, y: Math.PI, ease: 'power3.out' });
-        }
+        gsap.from(group.scale, { duration: 1.8, x: 0.1, y: 0.1, z: 0.1, ease: 'power3.out' });
+        gsap.from(group.rotation, { duration: 1.8, y: Math.PI, ease: 'power3.out' });
     }
 
     function onWindowResize() {
