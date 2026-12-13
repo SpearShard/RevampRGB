@@ -96,7 +96,7 @@ export default function DetailMobile({ params }: PageProps) {
   const mainDescription: string[] = [];
 
   descriptionItems.forEach((item) => {
-    const match = item.match(/^\s*([^:]+?)\s*[-:]\s*(.+)$/);
+    const match = item.match(/^\s*([^:\n-]+?)(?:\s*:\s*|\s+-\s+)(.+)$/);
     if (match && match[1].trim().length <= 36) {
       metadata.push([match[1].trim(), match[2].trim()]);
     } else {
