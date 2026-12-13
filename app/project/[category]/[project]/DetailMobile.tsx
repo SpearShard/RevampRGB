@@ -240,7 +240,7 @@ export default function DetailMobile({ params }: PageProps) {
 
         {project.video && (
           <section className="overflow-hidden rounded-[20px] border border-white/12 bg-black">
-            {project.video.includes("youtube.com") || project.video.includes("vimeo.com") ? (
+            {(project.video.includes("youtube.com") || project.video.includes("youtube-nocookie.com")) || project.video.includes("vimeo.com") ? (
               <iframe
                 src={project.video}
                 title={`${project.title} video`}

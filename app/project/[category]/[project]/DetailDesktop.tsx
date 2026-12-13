@@ -394,7 +394,7 @@ export default function DetailDesktop({ params }: PageProps) {
         {/* Optional Video Embed */}
         {project.video && (
           <section className="detail-reveal mt-14 overflow-hidden rounded-[24px] border border-white/12 bg-black">
-            {project.video.includes("youtube.com") || project.video.includes("vimeo.com") ? (
+            {(project.video.includes("youtube.com") || project.video.includes("youtube-nocookie.com")) || project.video.includes("vimeo.com") ? (
               <iframe
                 src={project.video}
                 title={`${project.title} video`}
