@@ -89,6 +89,7 @@ export default function ProjectsPage() {
       setExpandedCategory(cat.slug);
       setActiveChunkIndex(null);
       setIndexOpen(true);
+      window.dispatchEvent(new CustomEvent("rgb:index-hover", { detail: { chunkIndex: null } }));
     };
 
     const params = new URLSearchParams(window.location.search);
@@ -113,6 +114,7 @@ export default function ProjectsPage() {
     const track = mobileScaleRef.current;
     if (!track) return;
     const updateFromScroll = () => {
+      if (track.clientWidth === 0) return;
       if (mobileScrollRafRef.current !== null) cancelAnimationFrame(mobileScrollRafRef.current);
       mobileScrollRafRef.current = requestAnimationFrame(() => {
         const center = track.getBoundingClientRect().left + track.clientWidth / 2;
@@ -134,7 +136,7 @@ export default function ProjectsPage() {
       });
     };
     track.addEventListener("scroll", updateFromScroll, { passive: true });
-    updateFromScroll();
+    if (track.clientWidth > 0) updateFromScroll();
     return () => {
       track.removeEventListener("scroll", updateFromScroll);
       if (mobileScrollRafRef.current !== null) cancelAnimationFrame(mobileScrollRafRef.current);
@@ -326,6 +328,7 @@ export default function ProjectsPage() {
                               type="button"
                               data-project-index={item.chunkIndex}
                               onMouseEnter={() => handleItemHover(item.chunkIndex)}
+                              onMouseLeave={() => handleItemHover(null)}
                               onFocus={() => handleItemHover(item.chunkIndex)}
                               onBlur={() => handleItemHover(null)}
                               onClick={() => handleItemClick(item.chunkIndex)}

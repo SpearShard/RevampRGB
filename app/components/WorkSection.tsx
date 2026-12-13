@@ -181,7 +181,7 @@ export default function WorksPage() {
     const fromRectTop = inlineDockRef.current?.getBoundingClientRect().top;
     window.dispatchEvent(new CustomEvent("rgb:project-jump-category", { detail: { categorySlug: slug } }));
     window.dispatchEvent(new CustomEvent("rgb:enter-project", { detail: { fromRectTop } }));
-    router.push("/project");
+    router.push(`/project?category=${encodeURIComponent(slug)}`);
   };
   const [isDesktop, setIsDesktop] = useState(false);
 

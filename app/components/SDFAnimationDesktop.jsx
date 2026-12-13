@@ -52,6 +52,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
     const modeRef = useRef(mode);
     const selectedChunkIndexRef = useRef(selectedChunkIndex);
     const previousModeRef = useRef(mode);
+    const lastTargetLayoutRef = useRef(null);
     const indexHoveredIdxRef = useRef(null);
     modeRef.current = mode;
     selectedChunkIndexRef.current = selectedChunkIndex;
@@ -91,7 +92,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             }
             chunksRef.current = [];
             chunkMeshesRef.current = [];
-            compile();
+            compile(false);
         }
         chunksRef.current.forEach((chunk) => {
             const project = projects[chunk.index] || null;
@@ -253,6 +254,9 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
         const pageMode = modeRef.current;
         const { scale, x, y, rotationZ } = getTargetLayout(isCentered, pageMode);
+        const prev = lastTargetLayoutRef.current;
+        const isSameTarget = prev && prev.isCentered === isCentered && Math.abs(prev.scale - scale) < 0.5 && Math.abs(prev.x - x) < 0.5 && Math.abs(prev.y - y) < 0.5 && Math.abs(prev.rotationZ - rotationZ) < 0.001;
+        lastTargetLayoutRef.current = { isCentered, scale, x, y, rotationZ };
 
         gsap.killTweensOf(group.position);
         gsap.killTweensOf(group.scale);
@@ -265,6 +269,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             controls.autoRotateSpeed = 0.4;
         }
 
+        if (!immediate && isSameTarget) return;
         if (immediate) {
             group.position.set(x, y, 0);
             group.scale.set(scale, scale, scale);
@@ -385,6 +390,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
                 return;
             }
 
+            indexHoveredIdxRef.current = null;
             const nx = (e.clientX / window.innerWidth) * 2 - 1;
             const ny = -((e.clientY / window.innerHeight) * 2 - 1);
             pointerNdcRef.current.set(nx, ny);
@@ -546,7 +552,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         window.addEventListener('resize', onWindowResize);
     }
 
-    function compile() {
+    function compile(animateEntrance = true) {
         const renderer = rendererRef.current;
         const scene = sceneRef.current;
         if (!renderer || !scene) return;
@@ -647,8 +653,10 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
         animateGroupToTarget(centeredRef.current, true);
 
-        gsap.from(group.scale, { duration: 1.8, x: 0.1, y: 0.1, z: 0.1, ease: 'power3.out' });
-        gsap.from(group.rotation, { duration: 1.8, y: Math.PI, ease: 'power3.out' });
+        if (animateEntrance) {
+            gsap.from(group.scale, { duration: 1.8, x: 0.1, y: 0.1, z: 0.1, ease: 'power3.out' });
+            gsap.from(group.rotation, { duration: 1.8, y: Math.PI, ease: 'power3.out' });
+        }
     }
 
     function onWindowResize() {
