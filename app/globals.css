@@ -50,3 +50,18 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
   backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
 }
+
+
+/* Consistent interaction affordances across the portfolio and CMS */
+:where(a, button, [role="button"], summary, label[for], select, input[type="checkbox"], input[type="radio"]) {
+  cursor: pointer;
+}
+:where(button:disabled, input:disabled, select:disabled) {
+  cursor: not-allowed;
+}
+:where([draggable="true"], .cursor-grab) {
+  cursor: grab;
+}
+:where([draggable="true"]:active, .cursor-grabbing) {
+  cursor: grabbing;
+}
