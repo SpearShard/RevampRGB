@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import DriveStoragePanel from "./DriveStoragePanel";
 import ProjectMediaEditor from "./ProjectMediaEditor";
 
@@ -64,10 +65,9 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [toast, setToast] = useState<{ title: string; message: string; type: "success" | "error" } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectForm>(emptyForm);
-  const [staged, setStaged] = useState<Record<string, { payload: Record<string, unknown>; title: string }>>({});
-  const [publishing, setPublishing] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryTitle, setCategoryTitle] = useState("");
@@ -96,11 +96,18 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
   function startNewProject() {
     setEditingId(null);
     setForm({ ...emptyForm, category_slug: categories[0]?.slug || "", sort_order: String(projects.length) });
     setFormOpen(true);
     setNotice("");
+    setToast(null);
   }
 
   function startEditing(project: Project) {
@@ -141,7 +148,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       setCategoryOpen(false);
       setCategoryTitle("");
       setCategorySlug("");
-      setNotice("Category created.");
+      setToast({ type: "success", title: "Category created", message: "Your new category has been saved." });
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create category.");
@@ -175,48 +182,28 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       video: normalizeVideoUrl(form.video) || null,
     };
     try {
-      if (editingId) {
-        setStaged((current) => ({ ...current, [editingId]: { payload, title: form.title.trim() } }));
-        setFormOpen(false);
-        setEditingId(null);
-        setNotice("Changes staged for “" + form.title.trim() + "”. Publish all staged projects when ready.");
-      } else {
-        const response = await fetch("/api/admin/projects", {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not create this project.");
-        setFormOpen(false);
-        setNotice("Project created and saved.");
-        await loadWorkspace();
-      }
+      const response = await fetch("/api/admin/projects" + (editingId ? "" : ""), {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editingId ? { id: editingId, ...payload } : payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || (editingId ? "Could not save project changes." : "Could not create this project."));
+      setFormOpen(false);
+      setEditingId(null);
+      setToast({
+        type: "success",
+        title: editingId ? "Changes saved" : "Project created",
+        message: editingId ? "Your changes have been saved to the portfolio database." : "The new project is now saved.",
+      });
+      await loadWorkspace();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this project.");
+      const message = err instanceof Error ? err.message : "Could not save this project.";
+      setError(message);
+      setToast({ type: "error", title: "Couldn't save changes", message });
     } finally {
       setSaving(false);
     }
-  }
-
-  async function publishStaged() {
-    const entries = Object.entries(staged);
-    if (!entries.length || publishing) return;
-    const names = entries.map(([, item]) => item.title).join(", ");
-    if (!window.confirm("Publish changes to " + entries.length + " project(s)?\\n\\n" + names + "\\n\\nThis saves the staged content to the live portfolio.")) return;
-    setPublishing(true); setError(""); setNotice("");
-    try {
-      const response = await fetch("/api/admin/projects", {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ updates: entries.map(([id, item]) => ({ id, ...item.payload })) }),
-      });
-      const data = await response.json();
-      if (!response.ok || data.failed?.length) throw new Error((data.error || "Some changes could not be published.") + (data.failed?.length ? " Failed: " + data.failed.map((x: { title?: string; error?: string }) => (x.title || "Project") + " — " + x.error).join("; ") : ""));
-      setStaged({});
-      setNotice("Published " + entries.length + " project(s) successfully.");
-      await loadWorkspace();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not publish staged projects.");
-      await loadWorkspace();
-    } finally { setPublishing(false); }
   }
 
   async function deleteProject(project: Project) {
@@ -227,7 +214,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       const response = await fetch("/api/admin/projects?id=" + encodeURIComponent(project.id), { method: "DELETE" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not delete this project.");
-      setNotice("Project deleted.");
+      setToast({ type: "success", title: "Project deleted", message: "The project has been removed from the portfolio." });
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete this project.");
@@ -244,6 +231,8 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
   return (
     <main className="min-h-screen bg-[#08090b] text-[#f2f2ef]">
+      {toast && <div className="fixed bottom-6 right-6 z-[120] w-[min( calc(100vw-2rem), 390px)]" role={toast.type === "error" ? "alert" : "status"}><div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#17191d]/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-2xl"><span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}</span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{toast.title}</p><p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p></div><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white"><X size={15} /></button></div></div>}
+
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08090b]/85 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 md:px-8">
           <a href="/project" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#ff777d]">.</span><span className="ml-3 border-l border-white/15 pl-3 text-[10px] font-normal tracking-[0.18em] text-white/40">STUDIO CMS</span></a>
@@ -273,9 +262,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
         <DriveStoragePanel />
 
-        {error && <p role="alert" className="mt-6 rounded-md border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
-        {notice && <p role="status" className="mt-6 text-sm text-emerald-300">{notice}</p>}
-        {Object.keys(staged).length > 0 && <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-5 py-4"><div><p className="text-sm font-medium text-amber-100">{Object.keys(staged).length} project(s) have unpublished changes</p><p className="mt-1 text-xs text-white/50">{Object.values(staged).map((item) => item.title).join(" · ")}</p></div><button type="button" disabled={publishing} onClick={() => void publishStaged()} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-[#090a0c] disabled:opacity-50">{publishing ? "Publishing…" : "Review & publish all"}</button></div>}
+
 
         <div className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -377,7 +364,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             </div>
           ) : <p className="py-8 text-sm text-white/50">No projects found in the connected database.</p>}
         </div>
-        <p className="mt-12 border-t border-white/10 pt-5 text-xs leading-6 text-white/40">Project edits and publishing are protected by Supabase row-level security. Keep each directory key stable when updating existing portfolio URLs.</p>
+        <p className="mt-12 border-t border-white/10 pt-5 text-xs leading-6 text-white/40">Project edits are saved directly to the connected portfolio database. Keep each directory key stable when updating existing portfolio URLs.</p>
       </section>
     </main>
   );
