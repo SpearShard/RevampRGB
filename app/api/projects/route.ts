@@ -29,7 +29,7 @@ export async function GET() {
       fetch(`${url}/rest/v1/categories?select=slug,title,sort_order&order=sort_order.asc`, {
         headers, cache: "no-store",
       }),
-      fetch(`${url}/rest/v1/projects?select=category_slug,title,subtitle,dir,cover,images,description,video,sort_order&published=eq.true&order=category_slug.asc,sort_order.asc`, {
+      fetch(`${url}/rest/v1/projects?select=category_slug,title,subtitle,dir,cover,images,description,video,sort_order&published=eq.true&order=category_slug.asc,sort_order.asc,title.asc`, {
         headers, cache: "no-store",
       }),
     ]);
