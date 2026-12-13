@@ -127,14 +127,12 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       published: project.published,
     });
     setFormOpen(true);
-    setNotice("");
   }
 
   async function createCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
-    setNotice("");
     try {
       const response = await fetch("/api/admin/categories", {
         method: "POST",
@@ -174,7 +172,6 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     event.preventDefault();
     setSaving(true);
     setError("");
-    setNotice("");
     if (!form.cover.trim()) { setError("Add a cover image before saving."); setSaving(false); return; }
     const payload = {
       ...form,
@@ -184,7 +181,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       video: normalizeVideoUrl(form.video) || null,
     };
     try {
-      const response = await fetch("/api/admin/projects" + (editingId ? "" : ""), {
+      const response = await fetch("/api/admin/projects", {
         method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(editingId ? { id: editingId, ...payload } : payload),
@@ -211,7 +208,6 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   async function deleteProject(project: Project) {
     if (!window.confirm("Delete “" + project.title + "”? This cannot be undone.")) return;
     setError("");
-    setNotice("");
     try {
       const response = await fetch("/api/admin/projects?id=" + encodeURIComponent(project.id), { method: "DELETE" });
       const data = await response.json();
@@ -233,7 +229,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
   return (
     <main className="min-h-screen bg-[#08090b] text-[#f2f2ef]">
-      {toast && <div className="fixed bottom-6 right-6 z-[120] w-[min( calc(100vw-2rem), 390px)]" role={toast.type === "error" ? "alert" : "status"}><div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#17191d]/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-2xl"><span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}</span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{toast.title}</p><p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p></div><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white"><X size={15} /></button></div></div>}
+      {toast && <div className="fixed bottom-6 right-6 z-[120] w-[min(390px,calc(100vw-2rem))]" role={toast.type === "error" ? "alert" : "status"}><div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#17191d]/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.04] backdrop-blur-2xl"><span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}</span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{toast.title}</p><p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p></div><button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white"><X size={15} /></button></div></div>}
 
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08090b]/85 backdrop-blur-2xl">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 md:px-8">
