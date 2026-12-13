@@ -224,7 +224,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
         if (controls) {
             controls.enabled = isCentered;
-            controls.autoRotate = isCentered;
+            controls.autoRotate = isCentered && pageMode !== 'project';
             controls.autoRotateSpeed = 0.4;
         }
 
@@ -502,7 +502,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         controls.enableRotate = true;
         controls.rotateSpeed = 0.55;
         controls.enabled = centeredRef.current;
-        controls.autoRotate = centeredRef.current;
+        controls.autoRotate = centeredRef.current && modeRef.current !== 'project';
         controls.autoRotateSpeed = 0.4;
         controlsRef.current = controls;
 
@@ -727,7 +727,7 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
                     }
                 }
                 if (controlsRef.current) {
-                    controlsRef.current.autoRotate = centeredRef.current && nextHoveredIdx === null;
+                    controlsRef.current.autoRotate = centeredRef.current && modeRef.current !== 'project' && nextHoveredIdx === null;
                 }
             }
         }
