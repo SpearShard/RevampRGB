@@ -187,9 +187,10 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   return (
     <main className="min-h-screen bg-[#08090b] text-[#f2f2ef]">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#08090b]/85 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-[1120px] items-center justify-between px-5 py-4 md:px-8">
+        <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 md:px-8">
           <a href="/project" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#ff777d]">.</span><span className="ml-3 border-l border-white/15 pl-3 text-[10px] font-normal tracking-[0.18em] text-white/40">STUDIO CMS</span></a>
-          <div className="flex items-center gap-4">\n            <a href="/project" target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-4 py-2 text-[11px] text-white/75 transition hover:border-white/40 hover:text-white">View live projects ↗</a>
+          <div className="flex items-center gap-4">
+            <a href="/project" target="_blank" rel="noreferrer" className="rounded-full border border-white/15 px-4 py-2 text-[11px] text-white/75 transition hover:border-white/40 hover:text-white">View live projects ↗</a>
             <span className="hidden text-xs text-white/40 sm:inline">{email}</span>
             <button onClick={logout} className="text-xs text-white/50 transition hover:text-[#f2f2ef]">Sign out</button>
           </div>
@@ -215,7 +216,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         <DriveStoragePanel />
 
         {error && <p role="alert" className="mt-6 rounded-md border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
-        {notice && <p role="status" className="mt-6 text-sm text-[#53694b]">{notice}</p>}
+        {notice && <p role="status" className="mt-6 text-sm text-emerald-300">{notice}</p>}
 
         <div className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -225,7 +226,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             </div>
             <div className="flex items-center gap-2">
               {role === "admin" && <button type="button" onClick={() => setCategoryOpen((open) => !open)} className="rounded-md border border-white/15 px-3 py-2.5 text-xs text-white/65 hover:text-[#f2f2ef]">Add category</button>}
-              <button type="button" onClick={startNewProject} className="rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/85">Add project +</button>
+              <button type="button" onClick={startNewProject} className="rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-[#090a0c] transition hover:bg-white/85">Add project +</button>
             </div>
           </div>
 
