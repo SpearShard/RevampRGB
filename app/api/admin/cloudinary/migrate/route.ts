@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isAdminSessionValid, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-session";
+import { getAdminSessionRole, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ type Project = { id: string; dir: string; title: string; cover: string; images: 
 
 async function authorize() {
   const jar = await cookies();
-  if (!isAdminSessionValid(jar.get(ADMIN_SESSION_COOKIE)?.value)) {
+  if (getAdminSessionRole(jar.get(ADMIN_SESSION_COOKIE)?.value) !== "admin") {
     return { error: NextResponse.json({ error: "Admin session expired. Sign in again." }, { status: 401 }) };
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
