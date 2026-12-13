@@ -239,11 +239,12 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           )}
 
           {formOpen && (
-            <form onSubmit={saveProject} className="mt-6 rounded-xl border border-white/10 bg-[#111316] p-5 md:p-7">
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md md:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+            <form onSubmit={saveProject} role="dialog" aria-modal="true" aria-labelledby="project-editor-title" className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#111316] p-5 shadow-2xl shadow-black/60 md:max-h-[calc(100dvh-3rem)] md:p-8">
               <div className="mb-6 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.18em] text-[#8c8f85]">{editingId ? "Edit entry" : "New entry"}</p>
-                  <h3 className="mt-1 text-xl font-medium">{editingId ? "Update project" : "Create project"}</h3>
+                  <h3 id="project-editor-title" className="mt-1 text-xl font-medium text-white">{editingId ? "Update project" : "Create project"}</h3>
                 </div>
                 <button type="button" onClick={() => setFormOpen(false)} className="text-xs text-[#9b9e94] hover:text-[#f2f2ef]">Close</button>
               </div>
@@ -284,10 +285,11 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                 </label>
               </div>
               <div className="mt-7 flex flex-wrap gap-3">
-                <button disabled={saving || categories.length === 0} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : editingId ? "Save changes" : "Create project"}</button>
+                <button disabled={saving || categories.length === 0} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-[#090a0c] transition hover:bg-white/85 disabled:opacity-50">{saving ? "Saving…" : editingId ? "Save changes" : "Create project"}</button>
                 <button type="button" onClick={() => setFormOpen(false)} className="rounded-md border border-white/15 px-5 py-2.5 text-xs text-white/65">Cancel</button>
               </div>
             </form>
+            </div>
           )}
 
           {loading ? <p className="py-8 text-sm text-white/50">Loading projects…</p> : projects.length ? (
