@@ -252,7 +252,7 @@ export default function ExperienceController({ children }: ExperienceControllerP
 
       <div
         ref={projectsRef}
-        className="relative z-[8] w-full overflow-visible md:fixed md:inset-0 md:z-[6] md:overflow-hidden md:pointer-events-auto"
+        className="relative z-[8] w-full overflow-visible md:fixed md:inset-0 md:z-[8] md:overflow-hidden"
         style={{
           display: pathname === "/project" ? "block" : "none",
           visibility: pathname === "/project" ? "visible" : "hidden",

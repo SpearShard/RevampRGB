@@ -79,6 +79,20 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
         // fallback list before the CMS request resolves. Rebind every shard
         // by its stable index when live project data arrives so hover previews
         // never display the neighbouring project's cover.
+        if (chunksRef.current.length > 0 && projects.length > 0 && chunksRef.current.length !== projects.length && sceneRef.current && rendererRef.current) {
+            const oldGroup = fractalGroupRef.current;
+            if (oldGroup) {
+                sceneRef.current.remove(oldGroup);
+                oldGroup.traverse((obj) => {
+                    if (obj.geometry) obj.geometry.dispose();
+                    if (obj.material) obj.material.dispose();
+                });
+                fractalGroupRef.current = null;
+            }
+            chunksRef.current = [];
+            chunkMeshesRef.current = [];
+            compile();
+        }
         chunksRef.current.forEach((chunk) => {
             const project = projects[chunk.index] || null;
             chunk.project = project;
@@ -106,19 +120,24 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
             }
 
             const chunk = chunksRef.current.find((item) => item.index === index);
-            if (!chunk?.project) return;
+            const project = chunk?.project || projectsRef.current[index] || null;
+            if (!project) {
+                setHoveredInfo(null);
+                return;
+            }
 
             setHoveredInfo({
-                index: chunk.index,
-                project: chunk.project,
-                accentHex: chunk.accentHex,
+                index,
+                project,
+                accentHex: chunk?.accentHex || RGB_ACCENTS[index % RGB_ACCENTS.length].hex,
             });
         };
 
         const handleIndexSelect = (event) => {
             const index = event.detail?.chunkIndex;
             const chunk = chunksRef.current.find((item) => item.index === index);
-            if (chunk?.project?.href) router.push(chunk.project.href);
+            const project = chunk?.project || projectsRef.current[index];
+            if (project?.href) router.push(project.href);
         };
 
         window.addEventListener('rgb:index-hover', handleIndexHover);
