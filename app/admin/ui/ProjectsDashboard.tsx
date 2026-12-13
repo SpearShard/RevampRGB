@@ -64,7 +64,6 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [toast, setToast] = useState<{ title: string; message: string; type: "success" | "error" } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectForm>(emptyForm);
@@ -97,6 +96,10 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
 
   useEffect(() => {
+    if (error) setToast({ type: "error", title: "Something went wrong", message: error });
+  }, [error]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 4200);
     return () => window.clearTimeout(timer);
@@ -106,7 +109,6 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     setEditingId(null);
     setForm({ ...emptyForm, category_slug: categories[0]?.slug || "", sort_order: String(projects.length) });
     setFormOpen(true);
-    setNotice("");
     setToast(null);
   }
 
