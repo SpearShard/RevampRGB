@@ -26,8 +26,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${ranade.variable} ${ranade.className} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SiteChrome />
-        <ExperienceController>{children}</ExperienceController>
+        <SiteChrome>
+          <ExperienceController>{children}</ExperienceController>
+        </SiteChrome>
       </body>
     </html>
   );
