@@ -221,7 +221,7 @@ export default function DetailMobile({ params }: PageProps) {
           </section>
         )}
 
-        {metadata.length > 0 && (
+        {metadata.length > 0 ? (
           <section className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/90 px-5">
             {metadata.map(([label, value], idx) => (
               <div key={idx} className="py-3">
@@ -232,7 +232,11 @@ export default function DetailMobile({ params }: PageProps) {
               </div>
             ))}
           </section>
-        )}
+        ) : allMediaImages[0] ? (
+          <section className="relative aspect-[4/3] overflow-hidden rounded-[20px] border border-white/10 bg-[#090a0f]">
+            <Image src={allMediaImages[0]} alt={project.title + " visual"} fill sizes="100vw" className="object-cover" />
+          </section>
+        ) : null}
 
         {project.video && (
           <section className="overflow-hidden rounded-[20px] border border-white/12 bg-black">

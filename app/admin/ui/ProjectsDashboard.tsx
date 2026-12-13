@@ -33,6 +33,25 @@ type ProjectForm = {
   published: boolean;
 };
 
+function normalizeVideoUrl(value: string) {
+  const raw = value.trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "youtu.be") return `https://www.youtube-nocookie.com/embed/${url.pathname.split("/").filter(Boolean)[0] || ""}`;
+    if (host.endsWith("youtube.com")) {
+      const id = url.searchParams.get("v") || url.pathname.match(/\/(?:shorts|embed|live)\/([^/?]+)/)?.[1];
+      return id ? `https://www.youtube-nocookie.com/embed/${id}` : raw;
+    }
+    if (host.endsWith("vimeo.com")) {
+      const id = url.pathname.split("/").filter(Boolean).pop();
+      return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : raw;
+    }
+    return raw;
+  } catch { return raw; }
+}
+
 const emptyForm: ProjectForm = {
   category_slug: "", title: "", subtitle: "", dir: "", cover: "",
   images: "", description: "", video: "", sort_order: "0", published: true,
@@ -47,6 +66,8 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [notice, setNotice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProjectForm>(emptyForm);
+  const [staged, setStaged] = useState<Record<string, { payload: Record<string, unknown>; title: string }>>({});
+  const [publishing, setPublishing] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryTitle, setCategoryTitle] = useState("");
@@ -129,6 +150,17 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     }
   }
 
+  function closeEditor() {
+    if (editingId && formOpen) {
+      const first = window.confirm("Discard this editing session?");
+      if (!first) return;
+      const second = window.confirm("Are you absolutely sure? Your current form changes will be lost.");
+      if (!second) return;
+    }
+    setFormOpen(false);
+    setEditingId(null);
+  }
+
   async function saveProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
@@ -140,25 +172,51 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
       sort_order: Number(form.sort_order) || 0,
       images: form.images.split("\n").map((value) => value.trim()).filter(Boolean),
       description: form.description.split(/\n\s*\n/).map((value) => value.trim()).filter(Boolean),
-      video: form.video.trim() || null,
+      video: normalizeVideoUrl(form.video) || null,
     };
     try {
-      const response = await fetch("/api/admin/projects", {
-        method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editingId ? { ...payload, id: editingId } : payload),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save this project.");
-      setFormOpen(false);
-      setEditingId(null);
-      setNotice(editingId ? "Project updated." : "Project created.");
-      await loadWorkspace();
+      if (editingId) {
+        setStaged((current) => ({ ...current, [editingId]: { payload, title: form.title.trim() } }));
+        setFormOpen(false);
+        setEditingId(null);
+        setNotice("Changes staged for “" + form.title.trim() + "”. Publish all staged projects when ready.");
+      } else {
+        const response = await fetch("/api/admin/projects", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not create this project.");
+        setFormOpen(false);
+        setNotice("Project created and saved.");
+        await loadWorkspace();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save this project.");
     } finally {
       setSaving(false);
     }
+  }
+
+  async function publishStaged() {
+    const entries = Object.entries(staged);
+    if (!entries.length || publishing) return;
+    const names = entries.map(([, item]) => item.title).join(", ");
+    if (!window.confirm("Publish changes to " + entries.length + " project(s)?\\n\\n" + names + "\\n\\nThis saves the staged content to the live portfolio.")) return;
+    setPublishing(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/projects", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ updates: entries.map(([id, item]) => ({ id, ...item.payload })) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error((data.error || "Some changes could not be published.") + (data.failed?.length ? " Failed: " + data.failed.map((x: { title?: string; error?: string }) => (x.title || "Project") + " — " + x.error).join("; ") : ""));
+      setStaged({});
+      setNotice("Published " + entries.length + " project(s) successfully.");
+      await loadWorkspace();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not publish staged projects.");
+      await loadWorkspace();
+    } finally { setPublishing(false); }
   }
 
   async function deleteProject(project: Project) {
@@ -217,6 +275,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
         {error && <p role="alert" className="mt-6 rounded-md border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
         {notice && <p role="status" className="mt-6 text-sm text-emerald-300">{notice}</p>}
+        {Object.keys(staged).length > 0 && <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] px-5 py-4"><div><p className="text-sm font-medium text-amber-100">{Object.keys(staged).length} project(s) have unpublished changes</p><p className="mt-1 text-xs text-white/50">{Object.values(staged).map((item) => item.title).join(" · ")}</p></div><button type="button" disabled={publishing} onClick={() => void publishStaged()} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-[#090a0c] disabled:opacity-50">{publishing ? "Publishing…" : "Review & publish all"}</button></div>}
 
         <div className="mt-12">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -239,14 +298,14 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           )}
 
           {formOpen && (
-            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md md:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}>
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md md:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor(); }}>
             <form onSubmit={saveProject} role="dialog" aria-modal="true" aria-labelledby="project-editor-title" className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-white/15 bg-[#111316] p-5 shadow-2xl shadow-black/60 md:max-h-[calc(100dvh-3rem)] md:p-8">
               <div className="mb-6 flex items-center justify-between gap-4">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.18em] text-[#8c8f85]">{editingId ? "Edit entry" : "New entry"}</p>
                   <h3 id="project-editor-title" className="mt-1 text-xl font-medium text-white">{editingId ? "Update project" : "Create project"}</h3>
                 </div>
-                <button type="button" onClick={() => setFormOpen(false)} className="text-xs text-[#9b9e94] hover:text-[#f2f2ef]">Close</button>
+                <button type="button" onClick={closeEditor} className="text-xs text-[#9b9e94] hover:text-[#f2f2ef]">Close</button>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="text-xs text-white/65">Project title
@@ -270,11 +329,14 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                   onCoverChange={(cover) => setForm((current) => ({ ...current, cover }))}
                   onImagesChange={(images) => setForm((current) => ({ ...current, images: images.join("\n") }))}
                 />
+                <label className="text-xs text-white/65 md:col-span-2">Image URLs (one per line; paste direct image links)
+                  <textarea rows={3} value={form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} placeholder="https://…/image.jpg" className="mt-2 w-full rounded-md border border-white/10 bg-[#08090b] px-3 py-3 text-sm leading-6 outline-none focus:border-[#b78a73]" />
+                </label>
                 <label className="text-xs text-white/65 md:col-span-2">Description paragraphs (separate with a blank line)
                   <textarea rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-md border border-white/10 bg-[#08090b] px-3 py-3 text-sm leading-6 outline-none focus:border-[#b78a73]" />
                 </label>
-                <label className="text-xs text-white/65 md:col-span-2">Optional video URL
-                  <input type="url" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
+                <label className="text-xs text-white/65 md:col-span-2">Optional video URL (YouTube watch, Shorts, youtu.be, Vimeo, or direct MP4)
+                  <input type="url" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} placeholder="https://www.youtube.com/watch?v=…" className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
                 </label>
                 <label className="text-xs text-white/65">Sort order
                   <input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-white/10 bg-[#08090b] px-3 text-sm outline-none focus:border-[#b78a73]" />
@@ -286,7 +348,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
               </div>
               <div className="mt-7 flex flex-wrap gap-3">
                 <button disabled={saving || categories.length === 0} className="rounded-md bg-white px-5 py-2.5 text-xs font-semibold text-[#090a0c] transition hover:bg-white/85 disabled:opacity-50">{saving ? "Saving…" : editingId ? "Save changes" : "Create project"}</button>
-                <button type="button" onClick={() => setFormOpen(false)} className="rounded-md border border-white/15 px-5 py-2.5 text-xs text-white/65">Cancel</button>
+                <button type="button" onClick={closeEditor} className="rounded-md border border-white/15 px-5 py-2.5 text-xs text-white/65">Cancel</button>
               </div>
             </form>
             </div>

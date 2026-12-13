@@ -143,6 +143,27 @@ export async function PATCH(request: NextRequest) {
   if ("error" in auth) return auth.error;
   try {
     const body = await request.json() as Record<string, unknown>;
+    if (Array.isArray(body.updates)) {
+      const updates = body.updates as Array<Record<string, unknown>>;
+      if (!updates.length || updates.length > 100) return NextResponse.json({ error: "Provide between 1 and 100 project updates." }, { status: 400 });
+      const updated: unknown[] = []; const failed: Array<{ id: string; title: string; error: string }> = [];
+      for (const item of updates) {
+        const id = typeof item.id === "string" ? item.id : "";
+        const title = typeof item.title === "string" ? item.title : id;
+        if (!id) { failed.push({ id, title, error: "Project id is required." }); continue; }
+        try {
+          const payload = projectPayload(item, true);
+          const result = await supabaseRequest(auth.url, auth.key, auth.accessToken,
+            "projects?id=eq." + encodeURIComponent(id) + "&select=id,category_slug,title,subtitle,dir,cover,images,description,video,sort_order,published",
+            { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
+          const data = await result.json().catch(() => []);
+          if (!result.ok || !data.length) failed.push({ id, title, error: data.message || data.details || "Project not found or access denied." });
+          else updated.push(data[0]);
+        } catch (error) { failed.push({ id, title, error: error instanceof Error ? error.message : "Invalid project data." }); }
+      }
+      const response = NextResponse.json({ updated, failed, ok: failed.length === 0 }, { status: failed.length ? 207 : 200 });
+      return withRefreshedCookies(response, auth.refreshed);
+    }
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) return NextResponse.json({ error: "Project id is required." }, { status: 400 });
     const payload = projectPayload(body, true);

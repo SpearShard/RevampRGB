@@ -368,7 +368,7 @@ export default function DetailDesktop({ params }: PageProps) {
               ))}
             </div>
 
-            {metadata.length > 0 && (
+            {metadata.length > 0 ? (
               <div className="lg:col-span-4 lg:col-start-9">
                 <div className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/90 px-5">
                   {metadata.map(([label, value], idx) => (
@@ -381,7 +381,13 @@ export default function DetailDesktop({ params }: PageProps) {
                   ))}
                 </div>
               </div>
-            )}
+            ) : allMediaImages[0] ? (
+              <div className="lg:col-span-4 lg:col-start-9">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] border border-white/10 bg-[#090a0f] shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
+                  <Image src={allMediaImages[0]} alt={project.title + " visual"} fill sizes="(min-width: 1024px) 32vw, 100vw" className="object-cover" />
+                </div>
+              </div>
+            ) : null}
           </section>
         )}
 
