@@ -110,7 +110,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: categoryTitle.trim(),
-          slug: categorySlug.trim().toLowerCase().replace(/\\s+/g, "_"),
+          slug: categorySlug.trim().toLowerCase().replace(/\s+/g, "_"),
           sort_order: categories.length,
         }),
       });
