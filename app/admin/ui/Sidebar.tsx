@@ -56,14 +56,14 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`hidden md:flex flex-col shrink-0 border-r border-white/[0.07] bg-[#101215] transition-[width] duration-200 ease-out ${
+      className={`hidden md:flex md:sticky md:top-0 md:h-screen flex-col shrink-0 border-r border-white/[0.07] bg-[#101215] transition-[width] duration-200 ease-in ${
         collapsed ? "w-[64px]" : "w-[228px]"
       }`}
     >
       {/* Brand Header */}
-      <div className="flex h-14 items-center justify-between border-b border-white/[0.07] px-3.5">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.07] px-3.5">
         <div
-          className={`flex items-center gap-2.5 overflow-hidden ${
+          className={`flex items-center overflow-hidden ${
             collapsed ? "justify-center w-full" : ""
           }`}
         >
@@ -72,18 +72,6 @@ export default function Sidebar({
             alt="RGB Design Studio"
             className="h-5 w-auto shrink-0 opacity-95"
           />
-          {!collapsed && (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[13px] font-medium tracking-tight text-[#F2F4F7] truncate">
-                Studio
-              </span>
-              <span className="flex items-center gap-1 ml-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#30A46C]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#3E63DD]" />
-              </span>
-            </div>
-          )}
         </div>
         {!collapsed && (
           <button
@@ -91,7 +79,7 @@ export default function Sidebar({
             onClick={onToggleCollapse}
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
-            className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+            className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -99,13 +87,13 @@ export default function Sidebar({
       </div>
 
       {collapsed && (
-        <div className="flex justify-center border-b border-white/[0.07] py-2">
+        <div className="flex shrink-0 justify-center border-b border-white/[0.07] py-2">
           <button
             type="button"
             onClick={onToggleCollapse}
             title="Expand sidebar"
             aria-label="Expand sidebar"
-            className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+            className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
@@ -130,7 +118,7 @@ export default function Sidebar({
                   type="button"
                   title={collapsed ? item.label : undefined}
                   onClick={() => onSelectNav(item.id)}
-                  className={`group flex w-full items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ${
+                  className={`group flex w-full items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ease-in ${
                     collapsed ? "justify-center" : "justify-between"
                   } ${
                     isActive
@@ -140,7 +128,7 @@ export default function Sidebar({
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
-                      className={`h-4 w-4 shrink-0 transition-colors ${
+                      className={`h-4 w-4 shrink-0 transition-colors duration-150 ease-in ${
                         isActive
                           ? "text-[#F2F4F7]"
                           : "text-[#6B7280] group-hover:text-[#9CA3AF]"
@@ -175,7 +163,7 @@ export default function Sidebar({
                   type="button"
                   title={collapsed ? item.label : undefined}
                   onClick={() => onSelectNav(item.id)}
-                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ${
+                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ease-in ${
                     collapsed ? "justify-center" : ""
                   } ${
                     isActive
@@ -184,7 +172,7 @@ export default function Sidebar({
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 shrink-0 ${
+                    className={`h-4 w-4 shrink-0 transition-colors duration-150 ease-in ${
                       isActive
                         ? "text-[#F2F4F7]"
                         : "text-[#6B7280] group-hover:text-[#9CA3AF]"
@@ -199,7 +187,7 @@ export default function Sidebar({
       </div>
 
       {/* Account Footer */}
-      <div className="border-t border-white/[0.07] p-2.5 space-y-1">
+      <div className="shrink-0 border-t border-white/[0.07] p-2.5 space-y-1">
         {!collapsed && (
           <div className="px-2.5 py-1.5">
             <p className="truncate text-[13px] font-medium text-[#E5E7EB]">
@@ -214,7 +202,7 @@ export default function Sidebar({
           type="button"
           onClick={onSignOut}
           title={collapsed ? "Sign out" : undefined}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[#9CA3AF] transition-colors hover:bg-white/[0.04] hover:text-[#F2F4F7] ${
+          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.04] hover:text-[#F2F4F7] ${
             collapsed ? "justify-center" : ""
           }`}
         >

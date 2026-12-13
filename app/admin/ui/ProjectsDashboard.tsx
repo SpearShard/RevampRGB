@@ -174,16 +174,15 @@ export default function ProjectsDashboard({ email, role }: Props) {
   const isEditing = editingProject !== undefined;
 
   const sectionCrumbs: Record<WorkspaceNav, string[]> = {
-    overview: ["Studio", "Overview"],
-    projects: ["Studio", "Projects"],
-    categories: ["Studio", "Categories"],
-    media: ["Studio", "Media"],
-    storage: ["Studio", "Storage"],
+    overview: ["Overview"],
+    projects: ["Projects"],
+    categories: ["Categories"],
+    media: ["Media"],
+    storage: ["Storage"],
   };
 
   const currentBreadcrumbs = isEditing
     ? [
-        "Studio",
         "Projects",
         editingProject ? editingProject.title : "New Project",
       ]
@@ -207,24 +206,19 @@ export default function ProjectsDashboard({ email, role }: Props) {
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-50 bg-black/70 md:hidden"
+          className="fixed inset-0 z-50 bg-black/70 md:hidden cms-page-enter"
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="flex h-full w-64 flex-col border-r border-white/[0.07] bg-[#101215] p-4"
           >
             <div className="flex items-center justify-between pb-4 border-b border-white/[0.07]">
-              <div className="flex items-center gap-2.5">
-                <img src="/logo.svg" alt="RGB" className="h-5 w-auto" />
-                <span className="text-[13px] font-medium text-[#F2F4F7]">
-                  Studio
-                </span>
-              </div>
+              <img src="/logo.svg" alt="RGB Design Studio" className="h-5 w-auto" />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-md p-1.5 text-[#9CA3AF] hover:text-[#F2F4F7]"
+                className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:text-[#F2F4F7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -245,7 +239,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectNav(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] ${
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] transition-colors duration-150 ease-in ${
                       active
                         ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
                         : "text-[#9CA3AF] hover:text-[#F2F4F7]"
@@ -262,7 +256,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-[#9CA3AF] hover:text-[#F2F4F7]"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-[#9CA3AF] transition-colors duration-150 ease-in hover:text-[#F2F4F7]"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sign out</span>
@@ -289,59 +283,64 @@ export default function ProjectsDashboard({ email, role }: Props) {
               <button
                 type="button"
                 onClick={() => void fetchData()}
-                className="rounded-md bg-red-500/20 px-3 py-1 text-xs font-medium hover:bg-red-500/30"
+                className="rounded-md bg-red-500/20 px-3 py-1 text-xs font-medium transition-colors duration-150 ease-in hover:bg-red-500/30"
               >
                 Retry
               </button>
             </div>
           )}
 
-          {isEditing ? (
-            <ProjectEditor
-              key={editorSessionKey}
-              project={editingProject}
-              categories={categories}
-              role={role}
-              onSaved={handleProjectSaved}
-              onCancel={() => setEditingProject(undefined)}
-              onRequestDelete={
-                editingProject ? (p) => setDeleteTarget(p) : undefined
-              }
-            />
-          ) : activeNav === "overview" ? (
-            <OverviewView
-              projects={projects}
-              categories={categories}
-              loading={loading}
-              onCreateProject={handleCreateProject}
-              onEditProject={handleEditProject}
-              onNavigate={handleSelectNav}
-            />
-          ) : activeNav === "projects" ? (
-            <ProjectsView
-              projects={projects}
-              categories={categories}
-              loading={loading}
-              onCreateProject={handleCreateProject}
-              onEditProject={handleEditProject}
-              onRequestDelete={(p) => setDeleteTarget(p)}
-            />
-          ) : activeNav === "categories" ? (
-            <CategoriesView
-              categories={categories}
-              projects={projects}
-              onCategoryCreated={handleCategoryCreated}
-              onEditProject={handleEditProject}
-            />
-          ) : activeNav === "media" ? (
-            <MediaLibraryView
-              projects={projects}
-              categories={categories}
-              onEditProject={handleEditProject}
-            />
-          ) : (
-            <DriveStoragePanel />
-          )}
+          <div
+            key={isEditing ? `editor-${editorSessionKey}` : `nav-${activeNav}`}
+            className="cms-page-enter"
+          >
+            {isEditing ? (
+              <ProjectEditor
+                key={editorSessionKey}
+                project={editingProject}
+                categories={categories}
+                role={role}
+                onSaved={handleProjectSaved}
+                onCancel={() => setEditingProject(undefined)}
+                onRequestDelete={
+                  editingProject ? (p) => setDeleteTarget(p) : undefined
+                }
+              />
+            ) : activeNav === "overview" ? (
+              <OverviewView
+                projects={projects}
+                categories={categories}
+                loading={loading}
+                onCreateProject={handleCreateProject}
+                onEditProject={handleEditProject}
+                onNavigate={handleSelectNav}
+              />
+            ) : activeNav === "projects" ? (
+              <ProjectsView
+                projects={projects}
+                categories={categories}
+                loading={loading}
+                onCreateProject={handleCreateProject}
+                onEditProject={handleEditProject}
+                onRequestDelete={(p) => setDeleteTarget(p)}
+              />
+            ) : activeNav === "categories" ? (
+              <CategoriesView
+                categories={categories}
+                projects={projects}
+                onCategoryCreated={handleCategoryCreated}
+                onEditProject={handleEditProject}
+              />
+            ) : activeNav === "media" ? (
+              <MediaLibraryView
+                projects={projects}
+                categories={categories}
+                onEditProject={handleEditProject}
+              />
+            ) : (
+              <DriveStoragePanel />
+            )}
+          </div>
         </main>
       </div>
 
