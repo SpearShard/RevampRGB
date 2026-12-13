@@ -1,12 +1,14 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
   ExternalLink,
-  Eye,
   Pencil,
   Plus,
   Search,
@@ -34,6 +36,7 @@ type Project = {
 
 type Category = { slug: string; title: string };
 type SpecRow = { label: string; value: string };
+type FocusZone = "basics" | "cover" | "gallery" | "overview" | "specs" | "video";
 
 type ProjectForm = {
   category_slug: string;
@@ -74,18 +77,18 @@ const GUIDE_STEPS = [
   },
   {
     step: "02",
-    title: "Add title, URL key & cover",
-    body: "New projects auto-generate a clean URL directory key from the title. Upload or choose a cover image below.",
+    title: "Set title, URL key & cover",
+    body: "New projects auto-generate a URL directory key from the title. Upload a cover file or paste an image URL.",
   },
   {
     step: "03",
     title: "Curate gallery & video",
-    body: "Upload multiple shots, drag cards to reorder the sequence, set any frame as the cover, or attach a video URL.",
+    body: "Upload multiple images or paste URLs, drag cards to reorder the sequence, and attach an optional video.",
   },
   {
     step: "04",
     title: "Edit right-card story & specs",
-    body: "Write overview paragraphs and add structured Label / Value rows (Location, Credits, Year) for the project detail card.",
+    body: "Write overview paragraphs and structured Label / Value rows. Watch the live preview update on the right.",
   },
 ] as const;
 
@@ -161,7 +164,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>("");
   const [dirEditedManually, setDirEditedManually] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [activeZone, setActiveZone] = useState<FocusZone>("basics");
 
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [categoryTitle, setCategoryTitle] = useState("");
@@ -228,6 +231,15 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    if (!formOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [formOpen]);
+
   const isFormDirty = useMemo(() => {
     if (!formOpen) return false;
     return JSON.stringify(form) !== initialFormSnapshot;
@@ -268,6 +280,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   function startNewProject() {
     setEditingId(null);
     setDirEditedManually(false);
+    setActiveZone("basics");
     const defaultCategory = categories[0]?.slug || "";
     const nextOrder =
       projects
@@ -287,6 +300,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   function startEditing(project: Project) {
     setEditingId(project.id);
     setDirEditedManually(true);
+    setActiveZone("basics");
     const { overview, specs } = splitDescription(project.description);
     const nextForm: ProjectForm = {
       category_slug: project.category_slug,
@@ -434,6 +448,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   }
 
   function addSpecRow(label = "", value = "") {
+    setActiveZone("specs");
     setForm((current) => ({
       ...current,
       specs: [...current.specs, { label, value }],
@@ -476,18 +491,18 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
   const validSpecs = form.specs.filter((r) => r.label.trim() && r.value.trim());
 
   return (
-    <main className="min-h-screen bg-transparent text-[#f2f2f5]">
+    <main className="min-h-screen bg-transparent text-[#f4f4f5]">
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[130] w-[min(390px,calc(100vw-2rem))]" role={toast.type === "error" ? "alert" : "status"}>
-          <div className="apple-liquid-glass flex items-start gap-3 rounded-2xl border border-white/12 bg-[#0a0b10]/90 p-4 backdrop-blur-2xl">
-            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>
+        <div className="fixed bottom-6 right-6 z-[130] w-[min(390px,calc(100vw-2rem))] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" role={toast.type === "error" ? "alert" : "status"}>
+          <div className="flex items-start gap-3 rounded-2xl border border-white/12 bg-[#141418]/95 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
+            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toast.type === "success" ? "bg-white/10 text-zinc-100" : "bg-rose-500/10 text-rose-300"}`}>
               {toast.type === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-white">{toast.title}</p>
-              <p className="mt-1 text-xs leading-5 text-white/55">{toast.message}</p>
+              <p className="text-sm font-medium text-zinc-100">{toast.title}</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-400">{toast.message}</p>
             </div>
-            <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-white/35 transition hover:bg-white/10 hover:text-white">
+            <button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)} className="rounded-lg p-1 text-zinc-500 transition-colors hover:bg-white/10 hover:text-zinc-100">
               <X size={15} />
             </button>
           </div>
@@ -496,24 +511,24 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
       {confirmDialog && (
         <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xl"
+          className="fixed inset-0 z-[140] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xl transition-opacity duration-200 ease-out"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !confirmBusy) setConfirmDialog(null);
           }}
         >
-          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="apple-liquid-glass w-full max-w-md rounded-3xl border border-white/15 bg-[#090a0e]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl md:p-7">
-            <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-white/45">Confirm action</p>
-            <h3 id="confirm-dialog-title" className="mt-2 font-[family-name:var(--font-chillax)] text-lg font-semibold tracking-[-0.02em] text-white">
+          <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md rounded-3xl border border-white/12 bg-[#141418]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_32px_90px_rgba(0,0,0,0.75)] backdrop-blur-2xl md:p-7">
+            <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-zinc-500">Confirm action</p>
+            <h3 id="confirm-dialog-title" className="mt-2 font-[family-name:var(--font-chillax)] text-lg font-semibold tracking-[-0.02em] text-zinc-100">
               {confirmDialog.title}
             </h3>
-            <p className="mt-2.5 text-xs leading-5 text-white/60">{confirmDialog.message}</p>
+            <p className="mt-2.5 text-xs leading-5 text-zinc-400">{confirmDialog.message}</p>
             <div className="mt-6 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 disabled={confirmBusy}
                 onClick={() => setConfirmDialog(null)}
-                className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-white/80 transition hover:border-white/35 hover:text-white disabled:opacity-50"
+                className="rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-xs text-zinc-300 transition-colors duration-200 hover:border-white/25 hover:text-white disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -528,10 +543,10 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                     setConfirmBusy(false);
                   }
                 }}
-                className={`rounded-full px-5 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                className={`rounded-full px-5 py-2 text-xs font-semibold transition-all duration-200 disabled:opacity-50 ${
                   confirmDialog.tone === "danger"
-                    ? "bg-[#ff2e55] text-white hover:bg-[#ff476a]"
-                    : "bg-white text-[#050507] hover:bg-white/90"
+                    ? "bg-rose-500/90 text-white hover:bg-rose-500"
+                    : "bg-zinc-100 text-[#09090b] hover:bg-white"
                 }`}
               >
                 {confirmBusy ? "Working…" : confirmDialog.confirmLabel}
@@ -541,116 +556,116 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         </div>
       )}
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06070a]/75 backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-5 py-4 md:px-8">
-          <a href="/project" className="inline-flex items-baseline gap-3">
-            <span className="font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.03em]">
-              <span className="text-[#ff2e55]">R</span>
-              <span className="text-[#26f270]">G</span>
-              <span className="text-[#2f7bff]">B</span>
-            </span>
-            <span className="border-l border-white/15 pl-3 text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
+      {/* Minimal Top Bar: exact website logo on top left, no extra navbar tabs */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/80 backdrop-blur-2xl">
+        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-6 py-4 md:px-12 lg:px-16">
+          <Link href="/" className="inline-flex items-center gap-3.5">
+            <Image src="/logo.svg" alt="RGB Design Studio" width={92} height={26} priority className="h-6 w-auto object-contain object-left" />
+            <span className="border-l border-white/15 pl-3.5 text-[10px] font-medium uppercase tracking-[0.22em] text-zinc-500">
               Studio CMS
             </span>
-          </a>
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
+          </Link>
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => toggleGuide()}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] transition-all duration-200 ${
                 guideOpen
-                  ? "border-white/35 bg-white/10 text-white"
-                  : "border-white/15 bg-white/[0.04] text-white/75 hover:border-white/35 hover:text-white"
+                  ? "border-white/30 bg-white/10 text-white"
+                  : "border-white/12 bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:text-zinc-100"
               }`}
             >
               <BookOpen size={13} />
-              <span>Quick guide</span>
+              <span>Guide</span>
             </button>
             <a
               href="/project"
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-[11px] text-white/80 transition hover:border-white/35 hover:bg-white/[0.08] hover:text-white"
+              className="rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-[11px] text-zinc-300 transition-all duration-200 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
             >
-              View live projects ↗
+              Live site ↗
             </a>
-            <span className="hidden text-xs text-white/40 md:inline">{email}</span>
-            <button onClick={logout} className="text-xs text-white/55 transition hover:text-white">
+            <span className="hidden text-xs text-zinc-500 lg:inline">{email}</span>
+            <button onClick={logout} className="text-xs text-zinc-500 transition-colors duration-200 hover:text-zinc-100">
               Sign out
             </button>
           </div>
         </div>
       </header>
 
-      <section className="mx-auto max-w-[1320px] px-5 py-10 md:px-8 md:py-14">
+      <section className="mx-auto w-full max-w-[1600px] px-6 py-10 md:px-12 md:py-14 lg:px-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">
-              RGB Design Studio / {role}
+            <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-zinc-500">
+              RGB Design Studio · {role}
             </p>
-            <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-white sm:text-5xl">
+            <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-zinc-100 sm:text-5xl">
               Projects, in progress.
             </h1>
-            <p className="mt-3 text-sm text-white/55">
+            <p className="mt-2.5 text-sm text-zinc-400">
               Your portfolio workspace. Curate, refine and publish selected work.
             </p>
           </div>
-          <span className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/70 backdrop-blur-md">
+          <span className="rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-400">
             {role === "admin" ? "Administrator" : "Editor"}
           </span>
         </div>
 
-        {guideOpen && (
-          <section className="apple-liquid-glass mt-8 rounded-2xl border border-white/12 bg-[#08090d]/70 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-              <div>
-                <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-white/45">Step-by-step guide</p>
-                <h2 className="mt-1 font-[family-name:var(--font-chillax)] text-base font-semibold tracking-[-0.02em] text-white">
-                  How to publish a project
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => toggleGuide(false)}
-                className="rounded-full border border-white/15 px-3.5 py-1.5 text-[11px] text-white/65 transition hover:border-white/35 hover:text-white"
-              >
-                Hide guide
-              </button>
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {GUIDE_STEPS.map((item) => (
-                <div key={item.step} className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                  <span className="font-[family-name:var(--font-chillax)] text-xs font-semibold text-white/35">{item.step}</span>
-                  <h3 className="mt-2 text-xs font-semibold text-white">{item.title}</h3>
-                  <p className="mt-1.5 text-[11px] leading-5 text-white/55">{item.body}</p>
+        {/* Collapsible 4-Step Guide with smooth grid-row transition */}
+        <div className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${guideOpen ? "mt-8 grid-rows-[1fr] opacity-100" : "mt-0 grid-rows-[0fr] opacity-0 pointer-events-none"}`}>
+          <div className="overflow-hidden">
+            <section className="rounded-2xl border border-white/[0.09] bg-[#111114]/85 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-zinc-500">Step-by-step guide</p>
+                  <h2 className="mt-1 font-[family-name:var(--font-chillax)] text-base font-semibold tracking-[-0.02em] text-zinc-100">
+                    How to publish a project
+                  </h2>
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
+                <button
+                  type="button"
+                  onClick={() => toggleGuide(false)}
+                  className="rounded-full border border-white/12 px-3.5 py-1.5 text-[11px] text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-100"
+                >
+                  Hide guide
+                </button>
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {GUIDE_STEPS.map((item) => (
+                  <div key={item.step} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
+                    <span className="font-[family-name:var(--font-chillax)] text-xs font-semibold text-zinc-500">{item.step}</span>
+                    <h3 className="mt-2 text-xs font-semibold text-zinc-100">{item.title}</h3>
+                    <p className="mt-1.5 text-[11px] leading-5 text-zinc-400">{item.body}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
 
-        <div className="apple-liquid-glass mt-8 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-[#08090d]/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl">
-          <div className="p-4 md:p-6">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">01</span> · All projects
+        <div className="mt-8 grid grid-cols-3 divide-x divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111114]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
+          <div className="p-5 md:p-7">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-zinc-400">01</span> · All projects
             </p>
-            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-zinc-100 md:text-4xl">
               {loading ? "—" : projects.length}
             </p>
           </div>
-          <div className="p-4 md:p-6">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">02</span> · Published
+          <div className="p-5 md:p-7">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-zinc-400">02</span> · Published
             </p>
-            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-zinc-100 md:text-4xl">
               {loading ? "—" : published}
             </p>
           </div>
-          <div className="p-4 md:p-6">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-white/45">
-              <span className="font-[family-name:var(--font-chillax)] font-semibold text-white/35">03</span> · Drafts
+          <div className="p-5 md:p-7">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+              <span className="font-[family-name:var(--font-chillax)] font-semibold text-zinc-400">03</span> · Drafts
             </p>
-            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
+            <p className="mt-2 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-zinc-100 md:text-4xl">
               {loading ? "—" : drafts}
             </p>
           </div>
@@ -659,12 +674,12 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         <DriveStoragePanel />
 
         <div className="mt-12">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
             <div>
-              <h2 className="font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-white">
+              <h2 className="font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-zinc-100">
                 Projects
               </h2>
-              <p className="mt-1 text-xs text-white/45">
+              <p className="mt-1 text-xs text-zinc-500">
                 {loading
                   ? "Loading…"
                   : `${filteredProjects.length} of ${projects.length} entries across ${categories.length} categories`}
@@ -675,7 +690,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                 <button
                   type="button"
                   onClick={() => setCategoryOpen((open) => !open)}
-                  className="rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs text-white/75 transition hover:border-white/35 hover:bg-white/[0.08] hover:text-white"
+                  className="rounded-full border border-white/12 bg-white/[0.03] px-4 py-2 text-xs text-zinc-300 transition-all duration-200 hover:border-white/25 hover:bg-white/[0.07] hover:text-white"
                 >
                   Add category
                 </button>
@@ -683,7 +698,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
               <button
                 type="button"
                 onClick={startNewProject}
-                className="rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050507] transition hover:bg-white/90"
+                className="rounded-full bg-zinc-100 px-5 py-2 text-xs font-semibold text-[#09090b] transition-all duration-200 hover:bg-white"
               >
                 Add project +
               </button>
@@ -691,7 +706,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           </div>
 
           {categoryOpen && role === "admin" && (
-            <form onSubmit={createCategory} className="mt-5 grid gap-3 rounded-2xl border border-white/10 bg-[#08090d]/70 p-5 backdrop-blur-2xl md:grid-cols-[1fr_1fr_auto]">
+            <form onSubmit={createCategory} className="mt-5 grid gap-3 rounded-2xl border border-white/[0.09] bg-[#111114]/90 p-5 backdrop-blur-xl md:grid-cols-[1fr_1fr_auto]">
               <input
                 required
                 value={categoryTitle}
@@ -703,16 +718,16 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                   }
                 }}
                 placeholder="Category title (e.g. Spatial Design)"
-                className="h-11 rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+                className="h-11 rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
               />
               <input
                 required
                 value={categorySlug}
                 onChange={(e) => setCategorySlug(e.target.value)}
                 placeholder="category_slug"
-                className="h-11 rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+                className="h-11 rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
               />
-              <button disabled={saving} className="rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050507] transition hover:bg-white/90 disabled:opacity-50">
+              <button disabled={saving} className="rounded-full bg-zinc-100 px-5 py-2.5 text-xs font-semibold text-[#09090b] transition-all duration-200 hover:bg-white disabled:opacity-50">
                 {saving ? "Saving…" : "Create category"}
               </button>
             </form>
@@ -720,42 +735,42 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
           {/* Search & filter bar */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35" />
+            <div className="relative min-w-[240px] flex-1 max-w-md">
+              <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search projects, subtitles, or slugs…"
-                className="h-10 w-full rounded-full border border-white/12 bg-[#08090d]/70 pl-9 pr-4 text-xs text-white outline-none transition placeholder:text-white/30 focus:border-white/40"
+                className="h-10 w-full rounded-full border border-white/10 bg-[#111114]/80 pl-9 pr-4 text-xs text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/30"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <select
                 aria-label="Filter by category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="h-10 rounded-full border border-white/12 bg-[#08090d]/80 px-4 text-xs text-white/80 outline-none transition focus:border-white/40"
+                className="h-10 rounded-full border border-white/10 bg-[#111114]/90 px-4 text-xs text-zinc-300 outline-none transition-colors duration-200 focus:border-white/30"
               >
-                <option value="all" className="bg-[#090a0e]">All categories</option>
+                <option value="all" className="bg-[#111114]">All categories</option>
                 {categories.map((category) => (
-                  <option key={category.slug} value={category.slug} className="bg-[#090a0e]">
+                  <option key={category.slug} value={category.slug} className="bg-[#111114]">
                     {category.title}
                   </option>
                 ))}
               </select>
 
-              <div className="inline-flex rounded-full border border-white/12 bg-[#08090d]/70 p-1">
+              <div className="inline-flex rounded-full border border-white/10 bg-[#111114]/80 p-1">
                 {(["all", "published", "draft"] as const).map((status) => (
                   <button
                     key={status}
                     type="button"
                     onClick={() => setStatusFilter(status)}
-                    className={`rounded-full px-3 py-1 text-[11px] capitalize transition ${
+                    className={`rounded-full px-3.5 py-1 text-[11px] capitalize transition-all duration-200 ${
                       statusFilter === status
-                        ? "bg-white text-[#050507] font-medium"
-                        : "text-white/60 hover:text-white"
+                        ? "bg-zinc-100 text-[#09090b] font-medium"
+                        : "text-zinc-400 hover:text-zinc-100"
                     }`}
                   >
                     {status === "all" ? "All" : status === "published" ? "Published" : "Drafts"}
@@ -765,270 +780,309 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
             </div>
           </div>
 
-          {formOpen && (
-            <div
-              className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 p-3 backdrop-blur-xl md:p-6"
-              role="presentation"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) closeEditor();
-              }}
-            >
-              <form
-                onSubmit={saveProject}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="project-editor-title"
-                className="apple-liquid-glass relative max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-3xl border border-white/15 bg-[#090a0e]/92 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl md:max-h-[calc(100dvh-3rem)] md:p-8"
-              >
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-[0.26em] text-white/45">
-                      {editingId ? "Edit entry" : "New entry"}
-                    </p>
-                    <h3 id="project-editor-title" className="mt-1 font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.02em] text-white">
-                      {editingId ? "Update project" : "Create project"}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewOpen((v) => !v)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition ${
-                        previewOpen
-                          ? "border-white/35 bg-white/10 text-white"
-                          : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"
-                      }`}
-                    >
-                      <Eye size={13} />
-                      <span>{previewOpen ? "Hide live map" : "Where this appears"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={closeEditor}
-                      className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs text-white/70 transition hover:border-white/35 hover:text-white"
-                    >
-                      Close
-                    </button>
-                  </div>
-                </div>
-
-                {/* Live Placement Map: shows exactly where each field reflects on the website */}
-                {previewOpen && (
-                  <div className="mb-6 rounded-2xl border border-white/10 bg-black/45 p-4 md:p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                      <div>
-                        <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-white/45">Live placement map</p>
-                        <p className="mt-0.5 text-xs text-white/65">
-                          See where your cover, gallery, and right-card details appear on the live portfolio.
+          {loading ? (
+            <p className="py-10 text-sm text-zinc-500">Loading projects…</p>
+          ) : filteredProjects.length ? (
+            <div className="mt-4 divide-y divide-white/[0.07] rounded-2xl border border-white/[0.08] bg-[#111114]/80 px-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl md:px-8">
+              {filteredProjects.map((project) => {
+                const liveHref = `/project/${project.category_slug}/${projectSlug(project.dir)}`;
+                return (
+                  <article key={project.id} className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors duration-200 hover:bg-white/[0.02]">
+                    <div className="flex min-w-0 items-center gap-5">
+                      <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#09090b]">
+                        {project.cover ? (
+                          <img src={project.cover} alt="" className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105" />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-[family-name:var(--font-chillax)] text-sm font-medium text-zinc-100">{project.title}</h3>
+                        <p className="mt-1 truncate text-xs text-zinc-500">
+                          {project.categories?.title || project.category_slug}
+                          {project.subtitle ? " · " + project.subtitle : ""}
                         </p>
                       </div>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className={`shrink-0 rounded-full border px-3 py-1 text-[10px] ${
+                          project.published
+                            ? "border-white/20 bg-white/10 text-zinc-100"
+                            : "border-white/10 bg-white/[0.03] text-zinc-400"
+                        }`}
+                      >
+                        {project.published ? "Published" : "Draft"}
+                      </span>
+                      {project.published && (
+                        <a
+                          href={liveHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Open live project page"
+                          className="inline-flex items-center gap-1 rounded-full border border-white/10 px-3 py-1.5 text-xs text-zinc-400 transition-colors duration-200 hover:border-white/25 hover:text-zinc-100"
+                        >
+                          <ExternalLink size={12} />
+                          <span className="hidden sm:inline">Live</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startEditing(project)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-1.5 text-xs text-zinc-200 transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.05] hover:text-white"
+                      >
+                        <Pencil size={12} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => requestDeleteProject(project)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3.5 py-1.5 text-xs text-zinc-400 transition-colors duration-200 hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-200"
+                      >
+                        <Trash2 size={12} />
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-white/[0.08] bg-[#111114]/80 p-10 text-center backdrop-blur-xl">
+              <p className="text-sm text-zinc-400">
+                {projects.length === 0 ? "No projects found in the connected database." : "No projects match your current search or filters."}
+              </p>
+              {projects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCategoryFilter("all");
+                    setStatusFilter("all");
+                  }}
+                  className="mt-4 rounded-full border border-white/12 px-4 py-1.5 text-xs text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
-                    <div className="grid gap-4 lg:grid-cols-[0.9fr_1.4fr]">
-                      {/* 1. Projects Directory Hover Card */}
-                      <div className="rounded-xl border border-white/10 bg-[#07080b] p-3.5">
-                        <div className="mb-2.5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/40">
-                          <span>1 · /project Hover Card</span>
-                          <span className="text-white/55">Cover + Title</span>
-                        </div>
-                        <div className="flex items-center gap-3 rounded-xl border border-white/12 bg-white/[0.03] p-2.5">
-                          <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/60">
-                            {form.cover ? (
-                              <img src={form.cover} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[9px] text-white/30">Cover</div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[9px] uppercase tracking-[0.18em] text-[#26f270]">{activeCategoryTitle}</p>
-                            <p className="mt-0.5 truncate font-[family-name:var(--font-chillax)] text-xs font-semibold text-white">
-                              {form.title.trim() || "Project title"}
-                            </p>
-                            <p className="mt-0.5 truncate text-[10px] text-white/45">
-                              {form.subtitle.trim() || "Subtitle appears here"}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+        <p className="mt-12 border-t border-white/[0.08] pt-5 text-xs leading-6 text-zinc-500">
+          Project edits are saved directly to the connected portfolio database. Keep each directory key stable when updating existing portfolio URLs.
+        </p>
+      </section>
 
-                      {/* 2. Project Detail Page Split Layout */}
-                      <div className="rounded-xl border border-white/10 bg-[#07080b] p-3.5">
-                        <div className="mb-2.5 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/40">
-                          <span>2 · Project Detail Page</span>
-                          <span className="text-white/55">Gallery (left) · Sticky Info Card (right)</span>
-                        </div>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1.15fr_1fr]">
-                          {/* Left: Gallery & Video */}
-                          <div className="flex flex-col justify-between rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-3">
-                            <div>
-                              <p className="text-[9px] uppercase tracking-[0.18em] text-white/45">Left · Media Stack</p>
-                              <div className="mt-2 grid grid-cols-3 gap-1.5">
-                                {(parsedGallery.length ? parsedGallery.slice(0, 3) : [form.cover]).filter(Boolean).map((img, i) => (
-                                  <div key={i} className="aspect-[4/3] overflow-hidden rounded-md border border-white/10 bg-black/50">
-                                    <img src={img} alt="" className="h-full w-full object-cover" />
-                                  </div>
-                                ))}
-                                {!form.cover && parsedGallery.length === 0 && (
-                                  <div className="col-span-3 flex h-10 items-center justify-center rounded-md border border-white/10 text-[10px] text-white/30">
-                                    Gallery images + optional video
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                            <p className="mt-2 text-[10px] text-white/45">
-                              {parsedGallery.length} gallery {parsedGallery.length === 1 ? "image" : "images"}
-                              {form.video.trim() ? " · Video attached" : ""}
-                            </p>
-                          </div>
+      {/* FULL-VIEWPORT PROJECT EDITOR */}
+      {formOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex flex-col bg-[#09090b] text-[#f4f4f5] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-editor-title"
+        >
+          {/* Full-viewport sticky header */}
+          <form onSubmit={saveProject} className="flex h-full flex-col overflow-hidden">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] bg-[#0e0e11]/95 px-6 py-4 backdrop-blur-2xl md:px-10">
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={closeEditor}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.03] px-3.5 py-2 text-xs text-zinc-300 transition-colors duration-200 hover:border-white/25 hover:text-white"
+                >
+                  <ArrowLeft size={14} />
+                  <span>Projects</span>
+                </button>
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-zinc-500">
+                    {editingId ? "Editing project" : "New project"}
+                  </p>
+                  <h3 id="project-editor-title" className="truncate font-[family-name:var(--font-chillax)] text-base font-semibold tracking-[-0.02em] text-zinc-100 md:text-lg">
+                    {form.title.trim() || "Untitled project"}
+                  </h3>
+                </div>
+              </div>
 
-                          {/* Right: Sticky Info Card */}
-                          <div className="rounded-xl border border-white/15 bg-[#0c0e13]/90 p-3">
-                            <p className="text-[9px] uppercase tracking-[0.18em] text-white/45">Right · Sticky Card</p>
-                            <p className="mt-1.5 line-clamp-2 text-[10px] leading-4 text-white/80">
-                              {firstOverviewLine || "Overview paragraphs render here in clean editorial copy."}
-                            </p>
-                            <div className="mt-2.5 space-y-1.5 border-t border-white/10 pt-2">
-                              {validSpecs.length > 0 ? (
-                                validSpecs.slice(0, 3).map((spec, idx) => (
-                                  <div key={idx}>
-                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/40">{spec.label}</p>
-                                    <p className="truncate text-[10px] text-white/85">{spec.value}</p>
-                                  </div>
-                                ))
-                              ) : (
-                                <>
-                                  <div>
-                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/35">Location</p>
-                                    <p className="text-[10px] text-white/45">Bangalore, India</p>
-                                  </div>
-                                  <div>
-                                    <p className="text-[8px] uppercase tracking-[0.18em] text-white/35">Credits</p>
-                                    <p className="text-[10px] text-white/45">Structured spec rows</p>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs text-zinc-300 transition-colors hover:border-white/25">
+                  <input
+                    type="checkbox"
+                    checked={form.published}
+                    onChange={(e) => setForm({ ...form, published: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-zinc-100"
+                  />
+                  <span>{form.published ? "Published" : "Draft"}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={closeEditor}
+                  className="rounded-full border border-white/12 px-4 py-2 text-xs text-zinc-400 transition-colors duration-200 hover:border-white/25 hover:text-zinc-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={saving || categories.length === 0}
+                  className="rounded-full bg-zinc-100 px-6 py-2 text-xs font-semibold text-[#09090b] transition-all duration-200 hover:bg-white disabled:opacity-50"
+                >
+                  {saving ? "Saving…" : editingId ? "Save changes" : "Create project"}
+                </button>
+              </div>
+            </div>
+
+            {/* Split Full-Viewport Workspace: Left Form + Right Live Website Preview */}
+            <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1.25fr_0.95fr]">
+              {/* Left Scrollable Form */}
+              <div className="overflow-y-auto overscroll-contain px-6 py-8 md:px-10 lg:border-r lg:border-white/[0.08]">
+                <div className="mx-auto max-w-4xl space-y-8">
+                  {/* Section 1: Basics */}
+                  <div
+                    onFocus={() => setActiveZone("basics")}
+                    className="rounded-2xl border border-white/[0.08] bg-[#111114]/70 p-5 md:p-6"
+                  >
+                    <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-zinc-500">01 · Identity &amp; routing</p>
+                    <div className="mt-4 grid gap-4 md:grid-cols-2">
+                      <label className="text-xs text-zinc-400">
+                        Project title
+                        <input
+                          required
+                          value={form.title}
+                          onChange={(e) => {
+                            const title = e.target.value;
+                            setForm((current) => ({
+                              ...current,
+                              title,
+                              dir: !editingId && !dirEditedManually ? slugifyDir(title) : current.dir,
+                            }));
+                          }}
+                          placeholder="e.g. Terra Bites Restocafe"
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
+                        />
+                      </label>
+
+                      <label className="text-xs text-zinc-400">
+                        Category
+                        <select
+                          required
+                          value={form.category_slug}
+                          onChange={(e) => setForm({ ...form, category_slug: e.target.value })}
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 focus:border-white/35"
+                        >
+                          {categories.map((category) => (
+                            <option key={category.slug} value={category.slug} className="bg-[#111114]">
+                              {category.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="text-xs text-zinc-400">
+                        Subtitle
+                        <input
+                          value={form.subtitle}
+                          onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+                          placeholder="Short discipline or project tagline"
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
+                        />
+                      </label>
+
+                      <label className="text-xs text-zinc-400">
+                        <span>URL directory key</span>
+                        <span className="ml-2 text-[10px] text-zinc-600">
+                          {editingId ? "(keep stable to preserve URL)" : "(auto-filled from title)"}
+                        </span>
+                        <input
+                          required
+                          value={form.dir}
+                          onChange={(e) => {
+                            setDirEditedManually(true);
+                            setForm({ ...form, dir: e.target.value });
+                          }}
+                          placeholder="terra_bites_restocafe"
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
+                        />
+                      </label>
                     </div>
                   </div>
-                )}
 
-                <div className="grid gap-5 md:grid-cols-2">
-                  <label className="text-xs text-white/65">
-                    Project title
-                    <input
-                      required
-                      value={form.title}
-                      onChange={(e) => {
-                        const title = e.target.value;
-                        setForm((current) => ({
-                          ...current,
-                          title,
-                          dir: !editingId && !dirEditedManually ? slugifyDir(title) : current.dir,
-                        }));
-                      }}
-                      placeholder="e.g. Terra Bites Restocafe"
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
-                    />
-                  </label>
-
-                  <label className="text-xs text-white/65">
-                    Category
-                    <select
-                      required
-                      value={form.category_slug}
-                      onChange={(e) => setForm({ ...form, category_slug: e.target.value })}
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40"
-                    >
-                      {categories.map((category) => (
-                        <option key={category.slug} value={category.slug} className="bg-[#090a0e]">
-                          {category.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="text-xs text-white/65">
-                    Subtitle
-                    <input
-                      value={form.subtitle}
-                      onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
-                      placeholder="Short discipline or project tagline"
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
-                    />
-                  </label>
-
-                  <label className="text-xs text-white/65">
-                    <span>URL directory key</span>
-                    <span className="ml-2 text-[10px] text-white/35">
-                      {editingId ? "(keep stable to preserve URL)" : "(auto-filled from title)"}
-                    </span>
-                    <input
-                      required
-                      value={form.dir}
-                      onChange={(e) => {
-                        setDirEditedManually(true);
-                        setForm({ ...form, dir: e.target.value });
-                      }}
-                      placeholder="terra_bites_restocafe"
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
-                    />
-                  </label>
-
+                  {/* Section 2: Cover & Gallery (File Upload OR Image URL) */}
                   <ProjectMediaEditor
                     project={form.dir || form.title || "untitled-project"}
                     cover={form.cover}
                     images={parsedGallery}
                     onCoverChange={(cover) => setForm((current) => ({ ...current, cover }))}
                     onImagesChange={(images) => setForm((current) => ({ ...current, images: images.join("\n") }))}
+                    onFocusZone={(zone) => setActiveZone(zone)}
                   />
 
-                  <label className="text-xs text-white/65 md:col-span-2">
-                    Image URLs <span className="text-[10px] text-white/35">(one per line; optional manual links)</span>
-                    <textarea
-                      rows={3}
-                      value={form.images}
-                      onChange={(e) => setForm({ ...form, images: e.target.value })}
-                      placeholder="https://…/image.jpg"
-                      className="mt-2 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
-                    />
-                  </label>
+                  {/* Bulk URLs + Video + Order */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#111114]/70 p-5 md:p-6 space-y-5">
+                    <label className="block text-xs text-zinc-400" onFocus={() => setActiveZone("gallery")}>
+                      Bulk image URLs <span className="text-[10px] text-zinc-600">(one per line; synced with gallery above)</span>
+                      <textarea
+                        rows={3}
+                        value={form.images}
+                        onChange={(e) => setForm({ ...form, images: e.target.value })}
+                        placeholder="https://…/image.jpg"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-3 text-xs leading-6 text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
+                      />
+                    </label>
 
-                  {/* Right-card narrative & structured specs */}
-                  <div className="md:col-span-2 space-y-5 rounded-2xl border border-white/10 bg-white/[0.02] p-4 md:p-5">
+                    <div className="grid gap-4 md:grid-cols-[1fr_160px]">
+                      <label className="text-xs text-zinc-400" onFocus={() => setActiveZone("video")}>
+                        Optional video URL <span className="text-[10px] text-zinc-600">(YouTube, Vimeo, or MP4)</span>
+                        <input
+                          type="url"
+                          value={form.video}
+                          onChange={(e) => setForm({ ...form, video: e.target.value })}
+                          placeholder="https://www.youtube.com/watch?v=…"
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
+                        />
+                      </label>
+
+                      <label className="text-xs text-zinc-400" onFocus={() => setActiveZone("basics")}>
+                        Sort order
+                        <input
+                          type="number"
+                          value={form.sort_order}
+                          onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
+                          className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm text-zinc-100 outline-none transition-colors duration-200 focus:border-white/35"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Section 3: Right-side project card */}
+                  <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-[#111114]/70 p-5 md:p-6">
                     <div>
-                      <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-white/45">Right-side project card</p>
-                      <h4 className="mt-1 font-[family-name:var(--font-chillax)] text-sm font-semibold text-white">Overview &amp; details</h4>
-                      <p className="mt-1 text-[11px] text-white/50">
-                        Everything here appears in the sticky info panel on the right side of the project page.
+                      <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-zinc-500">03 · Right-side project card</p>
+                      <h4 className="mt-1 font-[family-name:var(--font-chillax)] text-sm font-semibold text-zinc-100">Overview &amp; details</h4>
+                      <p className="mt-1 text-[11px] text-zinc-400">
+                        Everything here renders inside the sticky card on the right side of the project page.
                       </p>
                     </div>
 
-                    <label className="block text-xs text-white/65">
-                      Project overview <span className="text-[10px] text-white/35">(separate paragraphs with a blank line)</span>
+                    <label className="block text-xs text-zinc-400" onFocus={() => setActiveZone("overview")}>
+                      Project overview <span className="text-[10px] text-zinc-600">(separate paragraphs with a blank line)</span>
                       <textarea
                         rows={5}
                         value={form.overview}
                         onChange={(e) => setForm({ ...form, overview: e.target.value })}
                         placeholder="Describe the concept, material strategy, and spatial experience…"
-                        className="mt-2 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 py-3 text-sm leading-6 text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
                       />
                     </label>
 
-                    <div>
+                    <div onFocus={() => setActiveZone("specs")}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs text-white/75">Structured specs &amp; credits</p>
-                          <p className="mt-0.5 text-[10px] text-white/45">
+                          <p className="text-xs text-zinc-200">Structured specs &amp; credits</p>
+                          <p className="mt-0.5 text-[10px] text-zinc-500">
                             Add labeled rows like Location, Photography &amp; Videography, Client, or Year.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => addSpecRow()}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3.5 py-1.5 text-[11px] text-white/85 transition hover:border-white/35 hover:bg-white/[0.1]"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[11px] text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/[0.08]"
                         >
                           <Plus size={13} />
                           <span>Add detail</span>
@@ -1041,7 +1095,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                             key={preset}
                             type="button"
                             onClick={() => addSpecRow(preset, "")}
-                            className="rounded-full border border-white/10 bg-black/40 px-2.5 py-1 text-[10px] text-white/55 transition hover:border-white/30 hover:text-white"
+                            className="rounded-full border border-white/10 bg-[#09090b] px-2.5 py-1 text-[10px] text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-100"
                           >
                             + {preset}
                           </button>
@@ -1057,20 +1111,20 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                                 value={row.label}
                                 onChange={(e) => updateSpecRow(idx, { label: e.target.value })}
                                 placeholder="Label (e.g. Location)"
-                                className="h-10 rounded-xl border border-white/12 bg-black/50 px-3 text-xs text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+                                className="h-10 rounded-xl border border-white/10 bg-[#09090b] px-3 text-xs text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-white/35"
                               />
                               <input
                                 type="text"
                                 value={row.value}
                                 onChange={(e) => updateSpecRow(idx, { value: e.target.value })}
                                 placeholder="Value (e.g. Bangalore, India)"
-                                className="h-10 rounded-xl border border-white/12 bg-black/50 px-3 text-xs text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+                                className="h-10 rounded-xl border border-white/10 bg-[#09090b] px-3 text-xs text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-white/35"
                               />
                               <button
                                 type="button"
                                 aria-label="Remove detail row"
                                 onClick={() => removeSpecRow(idx)}
-                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-black/40 text-white/45 transition hover:border-[#ff2e55]/50 hover:text-[#ff6b81]"
+                                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#09090b] text-zinc-500 transition-colors hover:border-white/25 hover:text-zinc-100"
                               >
                                 <X size={14} />
                               </button>
@@ -1080,149 +1134,144 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                       )}
                     </div>
                   </div>
-
-                  <label className="text-xs text-white/65 md:col-span-2">
-                    Optional video URL <span className="text-[10px] text-white/35">(YouTube watch, Shorts, youtu.be, Vimeo, or direct MP4)</span>
-                    <input
-                      type="url"
-                      value={form.video}
-                      onChange={(e) => setForm({ ...form, video: e.target.value })}
-                      placeholder="https://www.youtube.com/watch?v=…"
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
-                    />
-                  </label>
-
-                  <label className="text-xs text-white/65">
-                    Sort order
-                    <input
-                      type="number"
-                      value={form.sort_order}
-                      onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-                      className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm text-white outline-none transition focus:border-white/40"
-                    />
-                  </label>
-
-                  <label className="flex items-center gap-3 self-end pb-3 text-xs text-white/75">
-                    <input
-                      type="checkbox"
-                      checked={form.published}
-                      onChange={(e) => setForm({ ...form, published: e.target.checked })}
-                      className="h-4 w-4 accent-white"
-                    />
-                    Published on live portfolio
-                  </label>
                 </div>
+              </div>
 
-                <div className="mt-7 flex flex-wrap gap-3 border-t border-white/10 pt-5">
-                  <button
-                    disabled={saving || categories.length === 0}
-                    className="rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050507] transition hover:bg-white/90 disabled:opacity-50"
-                  >
-                    {saving ? "Saving…" : editingId ? "Save changes" : "Create project"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeEditor}
-                    className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-xs text-white/75 transition hover:border-white/35 hover:text-white"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
+              {/* Right Sticky Column: Live Website Placement Preview */}
+              <aside className="hidden overflow-y-auto bg-[#0c0c0f] p-8 lg:block">
+                <div className="sticky top-0 space-y-6">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-zinc-500">
+                      Where changes reflect
+                    </p>
+                    <h4 className="mt-1.5 font-[family-name:var(--font-chillax)] text-base font-semibold text-zinc-100">
+                      Live website preview
+                    </h4>
+                    <p className="mt-1 text-xs leading-5 text-zinc-400">
+                      The highlighted frame shows where your current field appears on the live portfolio.
+                    </p>
+                  </div>
 
-          {loading ? (
-            <p className="py-10 text-sm text-white/50">Loading projects…</p>
-          ) : filteredProjects.length ? (
-            <div className="apple-liquid-glass mt-4 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#08090d]/70 px-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl md:px-7">
-              {filteredProjects.map((project) => {
-                const liveHref = `/project/${project.category_slug}/${projectSlug(project.dir)}`;
-                return (
-                  <article key={project.id} className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors hover:bg-white/[0.025]">
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
-                        {project.cover ? (
-                          <img src={project.cover} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                        ) : null}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="truncate font-[family-name:var(--font-chillax)] text-sm font-medium text-white/95">{project.title}</h3>
-                        <p className="mt-1 truncate text-xs text-white/50">
-                          {project.categories?.title || project.category_slug}
-                          {project.subtitle ? " · " + project.subtitle : ""}
-                        </p>
+                  {/* 1. Projects Directory Hover Card */}
+                  <div
+                    className={`rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      activeZone === "basics" || activeZone === "cover"
+                        ? "border-white/35 bg-[#141418] shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
+                        : "border-white/[0.08] bg-[#111114]/70 opacity-80"
+                    }`}
+                  >
+                    <div className="mb-3 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                      <span>1 · Projects Page Hover Card</span>
+                      <span className="text-zinc-400">/project</span>
+                    </div>
+
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#09090b] p-3">
+                      <div className="flex items-center gap-3.5">
+                        <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-900">
+                          {form.cover ? (
+                            <img src={form.cover} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-600">Cover</div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[9px] uppercase tracking-[0.2em] text-zinc-400">{activeCategoryTitle}</p>
+                          <p className="mt-1 truncate font-[family-name:var(--font-chillax)] text-sm font-semibold text-zinc-100">
+                            {form.title.trim() || "Project title"}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+                            {form.subtitle.trim() || "Subtitle appears here"}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span
-                        className={`shrink-0 rounded-full border px-3 py-1 text-[10px] ${
-                          project.published
-                            ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
-                            : "border-amber-300/25 bg-amber-300/10 text-amber-200"
+                  </div>
+
+                  {/* 2. Project Detail Page Split Layout */}
+                  <div
+                    className={`rounded-2xl border p-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      activeZone === "gallery" || activeZone === "video" || activeZone === "overview" || activeZone === "specs"
+                        ? "border-white/35 bg-[#141418] shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
+                        : "border-white/[0.08] bg-[#111114]/70 opacity-85"
+                    }`}
+                  >
+                    <div className="mb-3 flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                      <span>2 · Project Detail Page</span>
+                      <span className="text-zinc-400">/project/{form.category_slug || "category"}/{projectSlug(form.dir || "slug")}</span>
+                    </div>
+
+                    <div className="grid grid-cols-[1.15fr_1fr] gap-3 rounded-xl border border-white/10 bg-[#09090b] p-3">
+                      {/* Left Media Stack */}
+                      <div
+                        className={`flex flex-col justify-between rounded-xl border p-3 transition-all duration-300 ${
+                          activeZone === "gallery" || activeZone === "video"
+                            ? "border-white/35 bg-white/[0.03]"
+                            : "border-white/[0.07] bg-white/[0.015]"
                         }`}
                       >
-                        {project.published ? "Published" : "Draft"}
-                      </span>
-                      {project.published && (
-                        <a
-                          href={liveHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Open live project page"
-                          className="inline-flex items-center gap-1 rounded-full border border-white/12 px-3 py-1.5 text-xs text-white/70 transition hover:border-white/35 hover:text-white"
-                        >
-                          <ExternalLink size={12} />
-                          <span className="hidden sm:inline">Live</span>
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => startEditing(project)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-1.5 text-xs text-white/80 transition hover:border-white/35 hover:text-white"
-                      >
-                        <Pencil size={12} />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => requestDeleteProject(project)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#ff2e55]/25 px-3.5 py-1.5 text-xs text-[#ff6b81] transition hover:border-[#ff2e55]/60 hover:bg-[#ff2e55]/10"
-                      >
-                        <Trash2 size={12} />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#08090d]/70 p-10 text-center backdrop-blur-2xl">
-              <p className="text-sm text-white/65">
-                {projects.length === 0 ? "No projects found in the connected database." : "No projects match your current search or filters."}
-              </p>
-              {projects.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setCategoryFilter("all");
-                    setStatusFilter("all");
-                  }}
-                  className="mt-4 rounded-full border border-white/15 px-4 py-1.5 text-xs text-white/75 transition hover:border-white/35 hover:text-white"
-                >
-                  Reset filters
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+                        <div>
+                          <p className="text-[9px] uppercase tracking-[0.18em] text-zinc-500">Left · Gallery &amp; Video</p>
+                          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                            {(parsedGallery.length ? parsedGallery.slice(0, 4) : [form.cover]).filter(Boolean).map((img, i) => (
+                              <div key={i} className="aspect-[4/3] overflow-hidden rounded-md border border-white/10 bg-zinc-900">
+                                <img src={img} alt="" className="h-full w-full object-cover" />
+                              </div>
+                            ))}
+                            {!form.cover && parsedGallery.length === 0 && (
+                              <div className="col-span-2 flex h-16 items-center justify-center rounded-md border border-dashed border-white/10 text-[10px] text-zinc-600">
+                                Gallery images
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-2.5 text-[10px] text-zinc-500">
+                          {parsedGallery.length} {parsedGallery.length === 1 ? "image" : "images"}
+                          {form.video.trim() ? " · Video embedded" : ""}
+                        </p>
+                      </div>
 
-        <p className="mt-12 border-t border-white/10 pt-5 text-xs leading-6 text-white/40">
-          Project edits are saved directly to the connected portfolio database. Keep each directory key stable when updating existing portfolio URLs.
-        </p>
-      </section>
+                      {/* Right Sticky Card */}
+                      <div
+                        className={`rounded-xl border p-3 transition-all duration-300 ${
+                          activeZone === "overview" || activeZone === "specs"
+                            ? "border-white/35 bg-[#16161b]"
+                            : "border-white/[0.08] bg-[#121216]"
+                        }`}
+                      >
+                        <p className="text-[9px] uppercase tracking-[0.18em] text-zinc-500">Right · Sticky Card</p>
+                        <p className="mt-2 line-clamp-4 text-[10px] leading-4 text-zinc-300">
+                          {firstOverviewLine || "Your project overview paragraphs appear here."}
+                        </p>
+                        <div className="mt-3 space-y-2 border-t border-white/[0.08] pt-2.5">
+                          {validSpecs.length > 0 ? (
+                            validSpecs.slice(0, 4).map((spec, idx) => (
+                              <div key={idx}>
+                                <p className="text-[8px] uppercase tracking-[0.18em] text-zinc-500">{spec.label}</p>
+                                <p className="truncate text-[10px] text-zinc-200">{spec.value}</p>
+                              </div>
+                            ))
+                          ) : (
+                            <>
+                              <div>
+                                <p className="text-[8px] uppercase tracking-[0.18em] text-zinc-600">Location</p>
+                                <p className="text-[10px] text-zinc-500">Bangalore, India</p>
+                              </div>
+                              <div>
+                                <p className="text-[8px] uppercase tracking-[0.18em] text-zinc-600">Credits</p>
+                                <p className="text-[10px] text-zinc-500">Structured spec rows</p>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

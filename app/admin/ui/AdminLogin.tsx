@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 
 export default function AdminLogin() {
@@ -29,25 +31,25 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-transparent px-5 py-12 text-[#f2f2f5]">
-      <section className="apple-liquid-glass w-full max-w-[400px] rounded-3xl border border-white/12 bg-[#08090d]/75 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_28px_80px_rgba(0,0,0,0.65)] backdrop-blur-2xl sm:p-10">
-        <a href="/project" className="inline-flex items-baseline gap-2.5 font-[family-name:var(--font-chillax)] text-xl font-semibold tracking-[-0.03em]">
-          <span>
-            <span className="text-[#ff2e55]">R</span>
-            <span className="text-[#26f270]">G</span>
-            <span className="text-[#2f7bff]">B</span>
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-6 py-12 text-[#f4f4f5]">
+      <section className="w-full max-w-[420px] rounded-3xl border border-white/[0.09] bg-[#111114]/90 p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_32px_90px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-10">
+        <Link href="/project" className="inline-flex items-center gap-3">
+          <Image src="/logo.svg" alt="RGB Design Studio" width={88} height={24} priority className="h-6 w-auto object-contain object-left" />
+          <span className="border-l border-white/15 pl-3 text-[10px] font-medium uppercase tracking-[0.22em] text-zinc-400">
+            CMS
           </span>
-          <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/55">CMS</span>
-        </a>
+        </Link>
 
         <div className="mt-10">
-          <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/45">Studio workspace</p>
-          <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-white">Sign in</h1>
-          <p className="mt-2 text-xs leading-5 text-white/55">Sign in with your CMS Supabase account.</p>
+          <p className="text-[10px] font-medium uppercase tracking-[0.26em] text-zinc-500">Studio workspace</p>
+          <h1 className="mt-2.5 font-[family-name:var(--font-chillax)] text-3xl font-semibold tracking-[-0.03em] text-zinc-100">
+            Sign in
+          </h1>
+          <p className="mt-2 text-xs leading-5 text-zinc-400">Sign in with your CMS Supabase account.</p>
         </div>
 
         <form onSubmit={submit} className="mt-8 space-y-5">
-          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-white/60">
+          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400">
             Email
             <input
               type="email"
@@ -55,11 +57,11 @@ export default function AdminLogin() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm normal-case tracking-normal text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+              className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm normal-case tracking-normal text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
               placeholder="you@example.com"
             />
           </label>
-          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-white/60">
+          <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400">
             Password
             <input
               type="password"
@@ -67,22 +69,22 @@ export default function AdminLogin() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 h-11 w-full rounded-xl border border-white/12 bg-black/50 px-3.5 text-sm normal-case tracking-normal text-white outline-none transition placeholder:text-white/25 focus:border-white/40"
+              className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#09090b] px-3.5 text-sm normal-case tracking-normal text-zinc-100 outline-none transition-colors duration-200 placeholder:text-zinc-600 focus:border-white/35"
               placeholder="Your Supabase password"
             />
           </label>
-          {error && <p role="alert" className="text-xs text-[#ff6b81]">{error}</p>}
+          {error && <p role="alert" className="text-xs text-rose-300">{error}</p>}
           <button
             disabled={busy}
-            className="flex h-11 w-full items-center justify-center rounded-full bg-white px-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#050507] transition hover:bg-white/90 disabled:opacity-60"
+            className="flex h-11 w-full items-center justify-center rounded-full bg-zinc-100 px-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#09090b] transition-all duration-200 ease-out hover:bg-white disabled:opacity-60"
           >
             {busy ? "Signing in…" : "Continue"}
           </button>
         </form>
 
-        <a href="/project" className="mt-8 inline-block text-xs text-white/45 transition hover:text-white">
+        <Link href="/project" className="mt-8 inline-block text-xs text-zinc-500 transition-colors duration-200 hover:text-zinc-200">
           ← Back to website
-        </a>
+        </Link>
       </section>
     </main>
   );
