@@ -31,7 +31,7 @@ export default function AdminLogin() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#10110f] px-5 py-12 text-[#eeeee9]">
       <section className="w-full max-w-[360px]">
-        <a href="/" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#c98568]">.</span></a>
+        <a href="/project" className="text-xl font-semibold tracking-[-0.07em]">rgb<span className="text-[#ff777d]">.</span></a>
         <div className="mt-16">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#777a72]">Admin workspace</p>
           <h1 className="mt-3 text-[32px] font-medium tracking-[-0.055em]">Sign in</h1>
@@ -47,7 +47,7 @@ export default function AdminLogin() {
           {error && <p role="alert" className="text-sm text-[#df8a80]">{error}</p>}
           <button disabled={busy} className="flex h-11 w-full items-center justify-center rounded-md bg-[#e8e7df] px-4 text-sm font-medium text-[#20211d] transition hover:bg-white disabled:opacity-60">{busy ? "Signing in…" : "Continue"}</button>
         </form>
-        <a href="/" className="mt-8 inline-block text-xs text-[#777a72] transition hover:text-[#d8d9d1]">← Back to website</a>
+        <a href="/project" className="mt-8 inline-block text-xs text-[#777a72] transition hover:text-[#d8d9d1]">← Back to website</a>
       </section>
     </main>
   );
