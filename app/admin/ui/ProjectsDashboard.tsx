@@ -291,12 +291,17 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
           )}
 
           {loading ? <p className="py-8 text-sm text-white/50">Loading projects…</p> : projects.length ? (
-            <div className="divide-y divide-[#292c27]">
+            <div className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#111316]/55 px-5 md:px-7">
               {projects.map((project) => (
                 <article key={project.id} className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors hover:bg-white/[0.025]">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-medium text-white/90">{project.title}</h3>
-                    <p className="mt-1 truncate text-xs text-white/50">{project.categories?.title || project.category_slug}{project.subtitle ? " · " + project.subtitle : ""}</p>
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="h-16 w-24 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5">
+                      {project.cover ? <img src={project.cover} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : null}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-medium text-white/90">{project.title}</h3>
+                      <p className="mt-1 truncate text-xs text-white/50">{project.categories?.title || project.category_slug}{project.subtitle ? " · " + project.subtitle : ""}</p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${project.published ? "bg-emerald-400/10 text-emerald-300" : "bg-amber-300/10 text-amber-200"}`}>{project.published ? "Published" : "Draft"}</span>
