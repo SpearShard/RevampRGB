@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={`${inter.variable} min-h-screen bg-[#0B0C0E] font-[family-name:var(--font-inter)] text-[#F2F4F7] antialiased selection:bg-white/15 selection:text-white`}
+      className={`cms-shell ${inter.variable} min-h-screen bg-[#0B0C0E] font-[family-name:var(--font-inter)] text-[#F2F4F7] antialiased selection:bg-white/15 selection:text-white`}
     >
       {children}
     </div>

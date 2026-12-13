@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import { Monitor, Smartphone, X } from "lucide-react";
-import type { EditableFieldKey } from "./types";
-import { getPublicProjectUrl } from "./types";
+import React, { useEffect, useState } from "react";
+import { Monitor, Smartphone, X, Maximize2, Eye, MapPin } from "lucide-react";
+import type { EditableFieldKey, SpecRow } from "./types";
+import { getPublicProjectUrl, normalizeVideoUrl } from "./types";
+import Select from "./Select";
 
 type ViewportMode = "desktop" | "mobile";
+type PreviewTab = "live" | "map";
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Point = { x: number; y: number };
@@ -264,25 +266,235 @@ const MAPPING_ORDER: EditableFieldKey[] = [
   "published",
 ];
 
+type PreviewValues = {
+  title: string;
+  subtitle: string;
+  category_slug: string;
+  categoryTitle: string;
+  dir: string;
+  cover: string;
+  images: string[];
+  overview: string;
+  specs: SpecRow[];
+  video: string;
+  published: boolean;
+  sort_order: number;
+};
+
 type Props = {
   activeField: EditableFieldKey;
   onSelectField: (field: EditableFieldKey) => void;
   onClose?: () => void;
-  values: {
-    title: string;
-    subtitle: string;
-    category_slug: string;
-    categoryTitle: string;
-    dir: string;
-    cover: string;
-    imagesCount: number;
-    overviewLength: number;
-    specsCount: number;
-    video: string;
-    published: boolean;
-    sort_order: number;
-  };
+  values: PreviewValues;
 };
+
+function LiveProjectPreview({
+  values,
+  activeField,
+  viewport,
+  expanded,
+}: {
+  values: PreviewValues;
+  activeField: EditableFieldKey;
+  viewport: ViewportMode;
+  expanded: boolean;
+}) {
+  const paragraphs = values.overview
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const validSpecs = values.specs.filter((s) => s.label.trim() && s.value.trim());
+  const normalizedVideo = normalizeVideoUrl(values.video);
+  const heroImage = values.cover || values.images[0] || "";
+  const galleryImages =
+    values.images.length > 0 ? values.images : heroImage ? [heroImage] : [];
+  const publicUrl = getPublicProjectUrl(
+    values.category_slug,
+    values.dir || values.title
+  );
+
+  const ringIf = (fields: EditableFieldKey[]) =>
+    fields.includes(activeField)
+      ? "ring-2 ring-white/40 rounded-lg transition-all duration-150 ease-in"
+      : "";
+
+  return (
+    <div
+      className={`mx-auto overflow-y-auto rounded-lg bg-[#050507] text-[#F2F4F7] ring-1 ring-white/[0.08] ${
+        viewport === "mobile"
+          ? expanded
+            ? "w-[390px] max-h-[72vh]"
+            : "w-[260px] max-h-[460px]"
+          : expanded
+            ? "w-full max-h-[72vh]"
+            : "w-full max-h-[460px]"
+      }`}
+    >
+      {/* Simulated Public Top Bar */}
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.07] bg-[#050507]/90 backdrop-blur-md px-4 py-2.5 text-[11px] text-[#9CA3AF]">
+        <span className="truncate font-medium text-[#E5E7EB]">
+          {values.categoryTitle || "Category"}
+        </span>
+        <span className={`truncate ${ringIf(["dir", "published"])}`}>
+          {publicUrl}
+        </span>
+      </div>
+
+      <div className={viewport === "mobile" ? "p-4 space-y-5" : "p-6 space-y-7"}>
+        {/* Hero Grid */}
+        <div
+          className={
+            viewport === "mobile"
+              ? "space-y-4"
+              : "grid grid-cols-[minmax(0,1fr)_1.15fr] gap-6 items-end"
+          }
+        >
+          <div className="space-y-2">
+            <p
+              className={`text-[11px] uppercase tracking-[0.12em] text-[#6B7280] ${ringIf(
+                ["category_slug", "sort_order"]
+              )}`}
+            >
+              {values.categoryTitle || "Discipline"} · #{values.sort_order}
+            </p>
+            <h3
+              className={`font-medium tracking-tight text-white ${
+                expanded ? "text-2xl sm:text-3xl" : "text-lg"
+              } ${ringIf(["title"])}`}
+            >
+              {values.title.trim() || "Untitled Project"}
+            </h3>
+            {values.subtitle.trim() && (
+              <p
+                className={`text-[#9CA3AF] ${
+                  expanded ? "text-sm" : "text-xs"
+                } ${ringIf(["subtitle"])}`}
+              >
+                {values.subtitle}
+              </p>
+            )}
+          </div>
+
+          <div
+            className={`aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#111216] ${ringIf(
+              ["cover", "images"]
+            )}`}
+          >
+            {heroImage ? (
+              <img
+                src={heroImage}
+                alt={values.title || "Project cover"}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-[#6B7280]">
+                No cover image
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Overview & Specifications */}
+        <div
+          className={
+            viewport === "mobile"
+              ? "space-y-5 border-t border-white/[0.07] pt-5"
+              : "grid grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)] gap-6 border-t border-white/[0.07] pt-6"
+          }
+        >
+          <div className={`space-y-2.5 ${ringIf(["overview"])}`}>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#6B7280]">
+              Overview
+            </p>
+            {paragraphs.length === 0 ? (
+              <p className="text-xs text-[#6B7280]">
+                No overview narrative added yet.
+              </p>
+            ) : (
+              paragraphs.map((p, idx) => (
+                <p
+                  key={idx}
+                  className={`${
+                    expanded ? "text-[13px]" : "text-xs"
+                  } leading-relaxed text-[#D1D5DB]`}
+                >
+                  {p}
+                </p>
+              ))
+            )}
+          </div>
+
+          <div className={`space-y-2 ${ringIf(["specs"])}`}>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#6B7280]">
+              Specifications
+            </p>
+            {validSpecs.length === 0 ? (
+              <p className="text-xs text-[#6B7280]">No specifications added.</p>
+            ) : (
+              <div className="divide-y divide-white/[0.06] rounded-lg bg-[#0D0E12] px-3">
+                {validSpecs.map((row) => (
+                  <div
+                    key={row.id}
+                    className="flex items-baseline justify-between gap-3 py-2 text-xs"
+                  >
+                    <span className="text-[#6B7280] shrink-0">{row.label}</span>
+                    <span className="text-right text-[#E5E7EB] truncate">
+                      {row.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Gallery Sequence */}
+        {galleryImages.length > 0 && (
+          <div className={`space-y-2.5 ${ringIf(["images"])}`}>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#6B7280]">
+              Gallery ({galleryImages.length})
+            </p>
+            <div
+              className={`grid gap-2.5 ${
+                viewport === "mobile" ? "grid-cols-1" : "grid-cols-2"
+              }`}
+            >
+              {galleryImages.map((img, i) => (
+                <div
+                  key={`${img}-${i}`}
+                  className="aspect-[16/10] overflow-hidden rounded-md bg-[#111216]"
+                >
+                  <img
+                    src={img}
+                    alt={`Gallery ${i + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Video Section */}
+        {normalizedVideo && (
+          <div className={`space-y-2 ${ringIf(["video"])}`}>
+            <p className="text-[11px] uppercase tracking-[0.1em] text-[#6B7280]">
+              Video
+            </p>
+            <div className="aspect-video w-full overflow-hidden rounded-lg bg-[#111216]">
+              <iframe
+                src={normalizedVideo}
+                title="Project video"
+                className="h-full w-full"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function WebsiteReferencePanel({
   activeField,
@@ -291,6 +503,9 @@ export default function WebsiteReferencePanel({
   values,
 }: Props) {
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
+  const [tab, setTab] = useState<PreviewTab>("live");
+  const [expandedOpen, setExpandedOpen] = useState(false);
+
   const mapping = FIELD_MAPPINGS[activeField];
   const spec = viewport === "desktop" ? mapping.desktop : mapping.mobile;
   const vbWidth = viewport === "desktop" ? 1440 : 390;
@@ -311,209 +526,342 @@ export default function WebsiteReferencePanel({
     endY = dy > 0 ? spec.target.y : spec.target.y + spec.target.h;
   }
 
-  let liveReadout = "";
-  if (activeField === "title") liveReadout = values.title || "Untitled Project";
-  else if (activeField === "subtitle") liveReadout = values.subtitle || "None";
-  else if (activeField === "category_slug") {
-    liveReadout = values.categoryTitle || values.category_slug || "Unassigned";
-  } else if (activeField === "dir") {
-    liveReadout = getPublicProjectUrl(values.category_slug, values.dir || values.title);
-  } else if (activeField === "cover") {
-    liveReadout = values.cover ? "Cover image set" : "No cover image";
-  } else if (activeField === "images") {
-    liveReadout = `${values.imagesCount} gallery ${
-      values.imagesCount === 1 ? "image" : "images"
-    }`;
-  } else if (activeField === "overview") {
-    liveReadout = `${values.overviewLength} characters`;
-  } else if (activeField === "specs") {
-    liveReadout = `${values.specsCount} specification rows`;
-  } else if (activeField === "video") {
-    liveReadout = values.video ? values.video : "No video linked";
-  } else if (activeField === "published") {
-    liveReadout = values.published ? "Published (live)" : "Draft (hidden)";
-  } else if (activeField === "sort_order") {
-    liveReadout = `Position #${values.sort_order}`;
-  }
+  useEffect(() => {
+    if (!expandedOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expandedOpen]);
+
+  const fieldOptions = MAPPING_ORDER.map((key) => {
+    const item = FIELD_MAPPINGS[key];
+    return {
+      value: key,
+      label: item.title,
+      description: item.surfaceName,
+    };
+  });
+
+  const renderMapView = (expanded: boolean) => (
+    <div className="bg-[#0B0C0E] p-3">
+      <div
+        className={`relative mx-auto overflow-hidden rounded-lg ring-1 ring-white/[0.08] ${
+          viewport === "desktop"
+            ? expanded
+              ? "aspect-[16/10] w-full max-w-4xl"
+              : "aspect-[16/10] w-full"
+            : expanded
+              ? "aspect-[390/844] max-w-[300px]"
+              : "aspect-[390/844] max-w-[230px]"
+        }`}
+      >
+        <img
+          src={spec.screenshot}
+          alt={`${mapping.title} on ${viewport} website`}
+          className="h-full w-full object-cover object-top"
+        />
+
+        <svg
+          viewBox={`0 0 ${vbWidth} ${vbHeight}`}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <marker
+              id={`arrow-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"}`}
+              markerWidth="8"
+              markerHeight="8"
+              refX="6"
+              refY="4"
+              orient="auto"
+            >
+              <path d="M0,1 L7,4 L0,7 Z" fill={mapping.accentColor} />
+            </marker>
+            <mask
+              id={`cutout-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"}`}
+            >
+              <rect width={vbWidth} height={vbHeight} fill="white" />
+              <rect
+                x={spec.target.x}
+                y={spec.target.y}
+                width={spec.target.w}
+                height={spec.target.h}
+                rx={viewport === "desktop" ? 10 : 8}
+                fill="black"
+              />
+            </mask>
+          </defs>
+
+          <rect
+            width={vbWidth}
+            height={vbHeight}
+            fill="rgba(0,0,0,0.45)"
+            mask={`url(#cutout-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"})`}
+          />
+
+          <rect
+            x={spec.target.x}
+            y={spec.target.y}
+            width={spec.target.w}
+            height={spec.target.h}
+            rx={viewport === "desktop" ? 10 : 8}
+            fill={`${mapping.accentColor}16`}
+            stroke={mapping.accentColor}
+            strokeWidth={viewport === "desktop" ? 3 : 2.5}
+          />
+
+          <line
+            x1={spec.marker.x}
+            y1={spec.marker.y}
+            x2={endX}
+            y2={endY}
+            stroke={mapping.accentColor}
+            strokeWidth={viewport === "desktop" ? 3 : 2.2}
+            strokeDasharray={viewport === "desktop" ? "6 4" : "4 3"}
+            markerEnd={`url(#arrow-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"})`}
+          />
+
+          <circle
+            cx={spec.marker.x}
+            cy={spec.marker.y}
+            r={viewport === "desktop" ? 10 : 7}
+            fill="#0B0C0E"
+            stroke={mapping.accentColor}
+            strokeWidth={viewport === "desktop" ? 3 : 2}
+          />
+        </svg>
+      </div>
+    </div>
+  );
 
   return (
-    <aside className="rounded-xl bg-[#15171B] overflow-hidden ring-1 ring-white/[0.07]">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#9CA3AF]">
-            Website Reference
-          </p>
-          <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
-            {spec.targetLabel}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
+    <>
+      <aside className="rounded-xl bg-[#15171B] overflow-hidden ring-1 ring-white/[0.07]">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
           <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
             <button
               type="button"
-              onClick={() => setViewport("desktop")}
-              aria-label="Desktop screenshot"
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
-                viewport === "desktop"
-                  ? "bg-[#1C1F24] text-[#F2F4F7]"
+              onClick={() => setTab("live")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
+                tab === "live"
+                  ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
                   : "text-[#6B7280] hover:text-[#D1D5DB]"
               }`}
             >
-              <Monitor className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Desktop</span>
+              <Eye className="h-3.5 w-3.5" />
+              <span>Live Preview</span>
             </button>
             <button
               type="button"
-              onClick={() => setViewport("mobile")}
-              aria-label="Mobile screenshot"
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
-                viewport === "mobile"
-                  ? "bg-[#1C1F24] text-[#F2F4F7]"
+              onClick={() => setTab("map")}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
+                tab === "map"
+                  ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
                   : "text-[#6B7280] hover:text-[#D1D5DB]"
               }`}
             >
-              <Smartphone className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Mobile</span>
+              <MapPin className="h-3.5 w-3.5" />
+              <span>Site Map</span>
             </button>
           </div>
 
-          {onClose && (
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setViewport("desktop")}
+                title="Desktop viewport"
+                aria-label="Desktop viewport"
+                className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
+                  viewport === "desktop"
+                    ? "bg-[#1C1F24] text-[#F2F4F7]"
+                    : "text-[#6B7280] hover:text-[#D1D5DB]"
+                }`}
+              >
+                <Monitor className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("mobile")}
+                title="Mobile viewport"
+                aria-label="Mobile viewport"
+                className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
+                  viewport === "mobile"
+                    ? "bg-[#1C1F24] text-[#F2F4F7]"
+                    : "text-[#6B7280] hover:text-[#D1D5DB]"
+                }`}
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Close reference preview"
-              className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+              onClick={() => setExpandedOpen(true)}
+              title="Expand preview"
+              aria-label="Expand preview"
+              className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
             >
-              <X className="h-4 w-4" />
+              <Maximize2 className="h-4 w-4" />
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* Annotated Screenshot */}
-      <div className="bg-[#0B0C0E] p-3">
-        <div
-          className={`relative mx-auto overflow-hidden rounded-lg ring-1 ring-white/[0.08] ${
-            viewport === "desktop" ? "aspect-[16/10] w-full" : "aspect-[390/844] max-w-[220px]"
-          }`}
-        >
-          <img
-            src={spec.screenshot}
-            alt={`${mapping.title} on ${viewport} website`}
-            className="h-full w-full object-cover object-top"
-          />
-
-          <svg
-            viewBox={`0 0 ${vbWidth} ${vbHeight}`}
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <marker
-                id={`arrow-${mapping.field}-${viewport}`}
-                markerWidth="8"
-                markerHeight="8"
-                refX="6"
-                refY="4"
-                orient="auto"
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close preview"
+                className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
               >
-                <path d="M0,1 L7,4 L0,7 Z" fill={mapping.accentColor} />
-              </marker>
-              <mask id={`cutout-${mapping.field}-${viewport}`}>
-                <rect width={vbWidth} height={vbHeight} fill="white" />
-                <rect
-                  x={spec.target.x}
-                  y={spec.target.y}
-                  width={spec.target.w}
-                  height={spec.target.h}
-                  rx={viewport === "desktop" ? 10 : 8}
-                  fill="black"
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Preview Surface */}
+        {tab === "live" ? (
+          <div className="bg-[#0B0C0E] p-3">
+            <LiveProjectPreview
+              values={values}
+              activeField={activeField}
+              viewport={viewport}
+              expanded={false}
+            />
+          </div>
+        ) : (
+          renderMapView(false)
+        )}
+
+        {/* Context Footer */}
+        <div className="space-y-3 border-t border-white/[0.07] px-4 py-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-[#F2F4F7]">
+              {spec.targetLabel}
+            </span>
+            <span className="text-xs text-[#6B7280]">{mapping.surfaceName}</span>
+          </div>
+          <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
+            {mapping.explanation}
+          </p>
+
+          <div className="pt-1">
+            <label
+              htmlFor="ref-field-select"
+              className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]"
+            >
+              Inspect Field
+            </label>
+            <Select
+              id="ref-field-select"
+              value={activeField}
+              onChange={(v) => onSelectField(v as EditableFieldKey)}
+              options={fieldOptions}
+            />
+          </div>
+        </div>
+      </aside>
+
+      {/* Large Expanded Preview Modal */}
+      {expandedOpen && (
+        <div
+          onClick={() => setExpandedOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 sm:p-6 cms-page-enter"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-3.5">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setTab("live")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors duration-150 ease-in ${
+                      tab === "live"
+                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
+                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    }`}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>Live Preview</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTab("map")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors duration-150 ease-in ${
+                      tab === "map"
+                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
+                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    }`}
+                  >
+                    <MapPin className="h-3.5 w-3.5" />
+                    <span>Site Map</span>
+                  </button>
+                </div>
+
+                <span className="hidden sm:inline text-[13px] text-[#9CA3AF]">
+                  {values.title.trim() || "Untitled Project"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setViewport("desktop")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
+                      viewport === "desktop"
+                        ? "bg-[#1C1F24] text-[#F2F4F7]"
+                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    }`}
+                  >
+                    <Monitor className="h-3.5 w-3.5" />
+                    <span>Desktop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewport("mobile")}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
+                      viewport === "mobile"
+                        ? "bg-[#1C1F24] text-[#F2F4F7]"
+                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    }`}
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    <span>Mobile</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setExpandedOpen(false)}
+                  aria-label="Close expanded preview"
+                  className="rounded-lg p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-[#0B0C0E] p-5">
+              {tab === "live" ? (
+                <LiveProjectPreview
+                  values={values}
+                  activeField={activeField}
+                  viewport={viewport}
+                  expanded={true}
                 />
-              </mask>
-            </defs>
-
-            <rect
-              width={vbWidth}
-              height={vbHeight}
-              fill="rgba(0,0,0,0.45)"
-              mask={`url(#cutout-${mapping.field}-${viewport})`}
-            />
-
-            <rect
-              x={spec.target.x}
-              y={spec.target.y}
-              width={spec.target.w}
-              height={spec.target.h}
-              rx={viewport === "desktop" ? 10 : 8}
-              fill={`${mapping.accentColor}16`}
-              stroke={mapping.accentColor}
-              strokeWidth={viewport === "desktop" ? 3 : 2.5}
-            />
-
-            <line
-              x1={spec.marker.x}
-              y1={spec.marker.y}
-              x2={endX}
-              y2={endY}
-              stroke={mapping.accentColor}
-              strokeWidth={viewport === "desktop" ? 3 : 2.2}
-              strokeDasharray={viewport === "desktop" ? "6 4" : "4 3"}
-              markerEnd={`url(#arrow-${mapping.field}-${viewport})`}
-            />
-
-            <circle
-              cx={spec.marker.x}
-              cy={spec.marker.y}
-              r={viewport === "desktop" ? 10 : 7}
-              fill="#0B0C0E"
-              stroke={mapping.accentColor}
-              strokeWidth={viewport === "desktop" ? 3 : 2}
-            />
-          </svg>
+              ) : (
+                renderMapView(true)
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-
-      {/* Explanation & Live Readout */}
-      <div className="space-y-3 border-t border-white/[0.07] px-4 py-3.5">
-        <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
-          {mapping.explanation}
-        </p>
-
-        <div className="rounded-lg bg-[#101215] px-3 py-2">
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
-            Current Value
-          </p>
-          <p className="mt-0.5 truncate text-[13px] text-[#E5E7EB]">
-            {liveReadout}
-          </p>
-        </div>
-
-        <div className="pt-1">
-          <label
-            htmlFor="ref-field-select"
-            className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]"
-          >
-            Inspect Field
-          </label>
-          <select
-            id="ref-field-select"
-            value={activeField}
-            onChange={(e) => onSelectField(e.target.value as EditableFieldKey)}
-            className="w-full rounded-lg bg-[#101215] px-3 py-2 text-[13px] text-[#E5E7EB] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
-          >
-            {MAPPING_ORDER.map((key) => {
-              const item = FIELD_MAPPINGS[key];
-              return (
-                <option key={key} value={key}>
-                  {item.title} — {item.surfaceName}
-                </option>
-              );
-            })}
-          </select>
-        </div>
-      </div>
-    </aside>
+      )}
+    </>
   );
 }

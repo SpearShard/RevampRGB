@@ -13,6 +13,7 @@ import {
 import type { Category, Project } from "./types";
 import { getPublicProjectUrl } from "./types";
 import { ui } from "./tokens";
+import Select from "./Select";
 
 type SortKey = "order" | "title" | "status" | "category";
 
@@ -74,6 +75,14 @@ export default function ProjectsView({
     });
   }, [projects, search, categoryFilter, statusFilter, sortBy]);
 
+  const categoryOptions = useMemo(
+    () => [
+      { value: "all", label: "All categories" },
+      ...categories.map((c) => ({ value: c.slug, label: c.title })),
+    ],
+    [categories]
+  );
+
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       {/* Page Header */}
@@ -104,45 +113,39 @@ export default function ProjectsView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search projects…"
-              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
 
-          <select
+          <Select
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className={ui.select}
-          >
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.title}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryFilter}
+            options={categoryOptions}
+            className="min-w-[165px]"
+          />
 
-          <select
+          <Select
             value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as "all" | "published" | "draft")
-            }
-            className={ui.select}
-          >
-            <option value="all">All statuses</option>
-            <option value="published">Published</option>
-            <option value="draft">Drafts</option>
-          </select>
+            onChange={(v) => setStatusFilter(v as "all" | "published" | "draft")}
+            options={[
+              { value: "all", label: "All statuses" },
+              { value: "published", label: "Published" },
+              { value: "draft", label: "Drafts" },
+            ]}
+            className="min-w-[135px]"
+          />
 
-          <select
+          <Select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className={ui.select}
-          >
-            <option value="order">Sort: Display order</option>
-            <option value="title">Sort: Title (A–Z)</option>
-            <option value="category">Sort: Category</option>
-            <option value="status">Sort: Status</option>
-          </select>
+            onChange={(v) => setSortBy(v as SortKey)}
+            options={[
+              { value: "order", label: "Sort: Display order" },
+              { value: "title", label: "Sort: Title (A–Z)" },
+              { value: "category", label: "Sort: Category" },
+              { value: "status", label: "Sort: Status" },
+            ]}
+            className="min-w-[170px]"
+          />
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -156,7 +159,7 @@ export default function ProjectsView({
               onClick={() => setViewMode("list")}
               title="List view"
               aria-label="List view"
-              className={`rounded-md p-1.5 transition-colors ${
+              className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
                 viewMode === "list"
                   ? "bg-[#23272E] text-[#F2F4F7]"
                   : "text-[#6B7280] hover:text-[#D1D5DB]"
@@ -169,7 +172,7 @@ export default function ProjectsView({
               onClick={() => setViewMode("grid")}
               title="Grid view"
               aria-label="Grid view"
-              className={`rounded-md p-1.5 transition-colors ${
+              className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
                 viewMode === "grid"
                   ? "bg-[#23272E] text-[#F2F4F7]"
                   : "text-[#6B7280] hover:text-[#D1D5DB]"
@@ -236,7 +239,7 @@ export default function ProjectsView({
             return (
               <div
                 key={project.id}
-                className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[#1C1F24]"
+                className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 ease-in hover:bg-[#1C1F24]"
               >
                 <button
                   type="button"
@@ -281,7 +284,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onEditProject(project)}
                       title="Edit project"
-                      className="rounded-md p-1.5 text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-[#F2F4F7]"
+                      className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#F2F4F7]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -291,7 +294,7 @@ export default function ProjectsView({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="View live"
-                        className="rounded-md p-1.5 text-[#9CA3AF] transition-colors hover:bg-white/[0.08] hover:text-[#F2F4F7]"
+                        className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#F2F4F7]"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -300,7 +303,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onRequestDelete(project)}
                       title="Delete project"
-                      className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -320,7 +323,7 @@ export default function ProjectsView({
             return (
               <div
                 key={project.id}
-                className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors hover:bg-[#191C21]"
+                className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors duration-150 ease-in hover:bg-[#191C21]"
               >
                 <button
                   type="button"
@@ -331,7 +334,7 @@ export default function ProjectsView({
                     <img
                       src={project.cover}
                       alt={project.title}
-                      className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                      className="h-full w-full object-cover transition-transform duration-300 ease-in group-hover:scale-[1.02]"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-[#6B7280]">
@@ -369,7 +372,7 @@ export default function ProjectsView({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="View live"
-                        className="rounded-md p-1.5 text-[#6B7280] hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                        className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -378,7 +381,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onRequestDelete(project)}
                       title="Delete project"
-                      className="rounded-md p-1.5 text-[#6B7280] hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

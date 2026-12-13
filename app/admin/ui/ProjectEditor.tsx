@@ -29,6 +29,7 @@ import {
   splitDescription,
 } from "./types";
 import { ui } from "./tokens";
+import Select from "./Select";
 import ProjectMediaEditor from "./ProjectMediaEditor";
 import WebsiteReferencePanel from "./WebsiteReferencePanel";
 import ConfirmModal from "./ConfirmModal";
@@ -131,6 +132,11 @@ export default function ProjectEditor({
 
   const selectedCategoryTitle =
     categories.find((c) => c.slug === categorySlug)?.title || categorySlug;
+
+  const categoryOptions = useMemo(
+    () => categories.map((c) => ({ value: c.slug, label: c.title })),
+    [categories]
+  );
 
   const handleSelectSection = (sec: (typeof SECTIONS)[number]) => {
     setActiveSection(sec.id);
@@ -337,8 +343,8 @@ export default function ProjectEditor({
       <div
         className={`grid grid-cols-1 gap-8 items-start ${
           previewOpen
-            ? "lg:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[190px_minmax(0,1fr)_360px]"
-            : "lg:grid-cols-[190px_minmax(0,1fr)]"
+            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_440px]"
+            : "lg:grid-cols-[180px_minmax(0,1fr)]"
         }`}
       >
         {/* 7-Section Navigation */}
@@ -353,7 +359,7 @@ export default function ProjectEditor({
                 key={sec.id}
                 type="button"
                 onClick={() => handleSelectSection(sec)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${
+                className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-in ${
                   active
                     ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
                     : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
@@ -369,7 +375,7 @@ export default function ProjectEditor({
         </nav>
 
         {/* Focused Section Workspace */}
-        <div className="min-w-0 space-y-6">
+        <div key={activeSection} className="min-w-0 space-y-6 cms-page-enter">
           {activeSection === "details" && (
             <section className="space-y-6">
               <div>
@@ -415,19 +421,14 @@ export default function ProjectEditor({
                     <label htmlFor="proj-category" className={ui.label}>
                       Category
                     </label>
-                    <select
+                    <Select
                       id="proj-category"
+                      size="md"
                       value={categorySlug}
                       onFocus={() => setActiveField("category_slug")}
-                      onChange={(e) => setCategorySlug(e.target.value)}
-                      className={`${ui.input} py-2.5`}
-                    >
-                      {categories.map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.title}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setCategorySlug}
+                      options={categoryOptions}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
@@ -541,7 +542,6 @@ export default function ProjectEditor({
                 </button>
               </div>
 
-              {/* Quick preset triggers */}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs text-[#6B7280] mr-1">Presets:</span>
                 {DEFAULT_SPEC_LABELS.map((preset) => (
@@ -549,7 +549,7 @@ export default function ProjectEditor({
                     key={preset}
                     type="button"
                     onClick={() => handleAddSpecRow(preset)}
-                    className="rounded-md bg-[#15171B] px-2.5 py-1 text-xs text-[#9CA3AF] ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-[#1C1F24] hover:text-[#F2F4F7]"
+                    className="rounded-md bg-[#15171B] px-2.5 py-1 text-xs text-[#9CA3AF] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in hover:bg-[#1C1F24] hover:text-[#F2F4F7]"
                   >
                     + {preset}
                   </button>
@@ -591,7 +591,7 @@ export default function ProjectEditor({
                         type="button"
                         onClick={() => handleRemoveSpec(row.id)}
                         aria-label="Remove row"
-                        className="rounded-lg p-2.5 text-[#6B7280] transition-colors hover:bg-red-500/15 hover:text-red-300 justify-self-end"
+                        className="rounded-lg p-2.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300 justify-self-end"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -675,12 +675,12 @@ export default function ProjectEditor({
                       setPublished((p) => !p);
                       setActiveField("published");
                     }}
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ease-in ${
                       published ? "bg-emerald-500" : "bg-[#2C3038]"
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-150 ease-in ${
                         published ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
@@ -716,9 +716,9 @@ export default function ProjectEditor({
           )}
         </div>
 
-        {/* Contextual Website Reference Panel */}
+        {/* Contextual Website Reference & Live Preview Panel */}
         {previewOpen && (
-          <div className="xl:sticky xl:top-20">
+          <div className="xl:sticky xl:top-20 cms-page-enter">
             <WebsiteReferencePanel
               activeField={activeField}
               onSelectField={setActiveField}
@@ -730,9 +730,9 @@ export default function ProjectEditor({
                 categoryTitle: selectedCategoryTitle,
                 dir,
                 cover,
-                imagesCount: images.length,
-                overviewLength: overview.trim().length,
-                specsCount: specs.filter((s) => s.label && s.value).length,
+                images,
+                overview,
+                specs,
                 video,
                 published,
                 sort_order: sortOrder,

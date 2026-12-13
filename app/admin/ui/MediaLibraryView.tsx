@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Search, Copy, Check, Pencil } from "lucide-react";
 import type { Category, Project } from "./types";
 import { ui } from "./tokens";
+import Select from "./Select";
 
 type Props = {
   projects: Project[];
@@ -53,6 +54,14 @@ export default function MediaLibraryView({
     );
   }, [projects, categoryFilter, search]);
 
+  const categoryOptions = useMemo(
+    () => [
+      { value: "all", label: "All categories" },
+      ...categories.map((c) => ({ value: c.slug, label: c.title })),
+    ],
+    [categories]
+  );
+
   const handleCopy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);
@@ -81,22 +90,16 @@ export default function MediaLibraryView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter by project or filename…"
-              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
 
-          <select
+          <Select
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className={ui.select}
-          >
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.title}
-              </option>
-            ))}
-          </select>
+            onChange={setCategoryFilter}
+            options={categoryOptions}
+            className="min-w-[170px]"
+          />
         </div>
 
         <span className="text-[13px] text-[#6B7280] tabular-nums">
@@ -113,14 +116,14 @@ export default function MediaLibraryView({
           {assets.map((asset, idx) => (
             <div
               key={`${asset.project.id}-${asset.url}-${idx}`}
-              className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors hover:bg-[#191C21]"
+              className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors duration-150 ease-in hover:bg-[#191C21]"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-[#0B0C0E]">
                 <img
                   src={asset.url}
                   alt={asset.project.title}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="h-full w-full object-cover transition-transform duration-300 ease-in group-hover:scale-[1.02]"
                 />
                 <span className="absolute left-2.5 top-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E5E7EB]">
                   {asset.role}
@@ -135,7 +138,7 @@ export default function MediaLibraryView({
                   <button
                     type="button"
                     onClick={() => handleCopy(asset.url)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1F24] px-2.5 py-1 text-xs text-[#D1D5DB] transition-colors hover:bg-[#252930] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1F24] px-2.5 py-1 text-xs text-[#D1D5DB] transition-colors duration-150 ease-in hover:bg-[#252930] hover:text-white"
                   >
                     {copiedUrl === asset.url ? (
                       <>
@@ -154,7 +157,7 @@ export default function MediaLibraryView({
                     onClick={() => onEditProject(asset.project)}
                     title="Open project"
                     aria-label="Open project"
-                    className="rounded-md p-1.5 text-[#9CA3AF] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                    className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
