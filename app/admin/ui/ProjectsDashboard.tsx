@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import DriveStoragePanel from "./DriveStoragePanel";
 
@@ -260,10 +261,24 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
                   <input required value={form.dir} onChange={(e) => setForm({ ...form, dir: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-[#30332e] bg-[#10110f] px-3 text-sm outline-none focus:border-[#8e705f]" />
                 </label>
                 <label className="text-xs text-[#b8bab2] md:col-span-2">Cover image URL
-                  <input required type="url" value={form.cover} onChange={(e) => setForm({ ...form, cover: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-[#30332e] bg-[#10110f] px-3 text-sm outline-none focus:border-[#8e705f]" placeholder="https://ik.imagekit.io/…" />
+                  <input required type="url" value={form.cover} onChange={(e) => setForm({ ...form, cover: e.target.value })} className="mt-2 h-11 w-full rounded-md border border-[#30332e] bg-[#10110f] px-3 text-sm outline-none focus:border-[#8e705f]" placeholder="https://res.cloudinary.com/…" />
+                  {form.cover.trim() && <div className="mt-3 overflow-hidden rounded-lg border border-[#34372f] bg-[#10110f]">
+                    <div className="relative aspect-[16/7] w-full">
+                      <Image src={form.cover.trim()} alt={form.title ? form.title + " cover preview" : "Cover image preview"} fill unoptimized sizes="(max-width: 768px) 100vw, 900px" className="object-contain" />
+                    </div>
+                    <p className="truncate border-t border-[#34372f] px-3 py-2 text-[10px] text-[#777a72]">{form.cover}</p>
+                  </div>}
                 </label>
                 <label className="text-xs text-[#b8bab2] md:col-span-2">Gallery image URLs (one per line)
                   <textarea rows={5} value={form.images} onChange={(e) => setForm({ ...form, images: e.target.value })} className="mt-2 w-full rounded-md border border-[#30332e] bg-[#10110f] px-3 py-3 text-sm outline-none focus:border-[#8e705f]" />
+                  {form.images.split("\n").map((url) => url.trim()).filter(Boolean).length > 0 && <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    {form.images.split("\n").map((url) => url.trim()).filter(Boolean).map((url, index) => <div key={url + index} className="overflow-hidden rounded-lg border border-[#34372f] bg-[#10110f]">
+                      <div className="relative aspect-[4/3]">
+                        <Image src={url} alt={`Gallery image ${index + 1} preview`} fill unoptimized sizes="(max-width: 768px) 50vw, 240px" className="object-cover" />
+                      </div>
+                      <p className="truncate px-2 py-1.5 text-[10px] text-[#777a72]">Image {index + 1}</p>
+                    </div>)}
+                  </div>}
                 </label>
                 <label className="text-xs text-[#b8bab2] md:col-span-2">Description paragraphs (separate with a blank line)
                   <textarea rows={5} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="mt-2 w-full rounded-md border border-[#30332e] bg-[#10110f] px-3 py-3 text-sm leading-6 outline-none focus:border-[#8e705f]" />
