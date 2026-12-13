@@ -209,7 +209,7 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
         body: JSON.stringify({ updates: entries.map(([id, item]) => ({ id, ...item.payload })) }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error((data.error || "Some changes could not be published.") + (data.failed?.length ? " Failed: " + data.failed.map((x: { title?: string; error?: string }) => (x.title || "Project") + " — " + x.error).join("; ") : ""));
+      if (!response.ok || data.failed?.length) throw new Error((data.error || "Some changes could not be published.") + (data.failed?.length ? " Failed: " + data.failed.map((x: { title?: string; error?: string }) => (x.title || "Project") + " — " + x.error).join("; ") : ""));
       setStaged({});
       setNotice("Published " + entries.length + " project(s) successfully.");
       await loadWorkspace();
