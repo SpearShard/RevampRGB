@@ -107,7 +107,9 @@ export default function ProjectsDashboard({ email, role }: { email: string; role
 
   function startNewProject() {
     setEditingId(null);
-    setForm({ ...emptyForm, category_slug: categories[0]?.slug || "", sort_order: String(projects.length) });
+    const defaultCategory = categories[0]?.slug || "";
+    const nextOrder = projects.filter((project) => project.category_slug === defaultCategory).reduce((max, project) => Math.max(max, Number(project.sort_order) || 0), -1) + 1;
+    setForm({ ...emptyForm, category_slug: defaultCategory, sort_order: String(nextOrder) });
     setFormOpen(true);
     setToast(null);
   }
