@@ -75,6 +75,24 @@ export default function SDFAnimation({ mode = 'home', centered = false, projects
 
     useEffect(() => {
         projectsRef.current = projects;
+        // The fractal geometry can finish compiling against the bundled
+        // fallback list before the CMS request resolves. Rebind every shard
+        // by its stable index when live project data arrives so hover previews
+        // never display the neighbouring project's cover.
+        chunksRef.current.forEach((chunk) => {
+            const project = projects[chunk.index] || null;
+            chunk.project = project;
+            chunk.mesh.userData.project = project;
+        });
+        const activeIndex = hoveredIdxRef.current ?? indexHoveredIdxRef.current;
+        if (activeIndex !== null && activeIndex !== undefined) {
+            const activeChunk = chunksRef.current.find((chunk) => chunk.index === activeIndex);
+            setHoveredInfo(activeChunk?.project ? {
+                index: activeChunk.index,
+                project: activeChunk.project,
+                accentHex: activeChunk.accentHex,
+            } : null);
+        }
     }, [projects]);
 
     useEffect(() => {
