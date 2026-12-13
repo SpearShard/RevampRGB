@@ -35,8 +35,9 @@ export type WorkspaceNav =
   | "storage";
 
 export type EditorSectionId =
-  | "identity"
-  | "media"
+  | "details"
+  | "cover"
+  | "gallery"
   | "overview"
   | "specs"
   | "video"

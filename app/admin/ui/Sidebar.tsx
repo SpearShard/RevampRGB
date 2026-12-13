@@ -22,6 +22,7 @@ type Props = {
   role: AdminRole;
   projectCount: number;
   categoryCount: number;
+  onSignOut: () => void;
 };
 
 export default function Sidebar({
@@ -33,30 +34,21 @@ export default function Sidebar({
   role,
   projectCount,
   categoryCount,
+  onSignOut,
 }: Props) {
   const workspaceItems: Array<{
     id: WorkspaceNav;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    badge?: number;
+    count?: number;
   }> = [
     { id: "overview", label: "Overview", icon: LayoutGrid },
-    {
-      id: "projects",
-      label: "Projects",
-      icon: FolderKanban,
-      badge: projectCount,
-    },
-    {
-      id: "categories",
-      label: "Categories",
-      icon: Tags,
-      badge: categoryCount,
-    },
-    { id: "media", label: "Media Library", icon: Images },
+    { id: "projects", label: "Projects", icon: FolderKanban, count: projectCount },
+    { id: "categories", label: "Categories", icon: Tags, count: categoryCount },
+    { id: "media", label: "Media", icon: Images },
   ];
 
-  const adminItems: Array<{
+  const systemItems: Array<{
     id: WorkspaceNav;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -64,35 +56,32 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`hidden md:flex flex-col border-r border-white/[0.07] bg-[#09090b] transition-all duration-300 ease-out shrink-0 ${
-        collapsed ? "w-[72px]" : "w-[248px]"
+      className={`hidden md:flex flex-col shrink-0 border-r border-white/[0.07] bg-[#101215] transition-[width] duration-200 ease-out ${
+        collapsed ? "w-[64px]" : "w-[228px]"
       }`}
     >
       {/* Brand Header */}
-      <div className="flex h-16 items-center justify-between border-b border-white/[0.06] px-4">
+      <div className="flex h-14 items-center justify-between border-b border-white/[0.07] px-3.5">
         <div
-          className={`flex items-center gap-3 overflow-hidden ${
+          className={`flex items-center gap-2.5 overflow-hidden ${
             collapsed ? "justify-center w-full" : ""
           }`}
         >
           <img
             src="/logo.svg"
             alt="RGB Design Studio"
-            className="h-6 w-auto shrink-0 opacity-95"
+            className="h-5 w-auto shrink-0 opacity-95"
           />
           {!collapsed && (
-            <div className="min-w-0">
-              <p className="font-chillax text-sm font-medium tracking-tight text-white truncate">
-                Studio CMS
-              </p>
-              <div className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#ff2433]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1ff261]" />
-                <span className="h-1.5 w-1.5 rounded-full bg-[#0056e6]" />
-                <span className="ml-1 text-[10px] uppercase tracking-[0.14em] text-zinc-500">
-                  {role}
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[13px] font-medium tracking-tight text-[#F2F4F7] truncate">
+                Studio
+              </span>
+              <span className="flex items-center gap-1 ml-1" aria-hidden="true">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#30A46C]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3E63DD]" />
+              </span>
             </div>
           )}
         </div>
@@ -101,7 +90,8 @@ export default function Sidebar({
             type="button"
             onClick={onToggleCollapse}
             title="Collapse sidebar"
-            className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-200"
+            aria-label="Collapse sidebar"
+            className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -109,12 +99,13 @@ export default function Sidebar({
       </div>
 
       {collapsed && (
-        <div className="flex justify-center border-b border-white/[0.06] py-2.5">
+        <div className="flex justify-center border-b border-white/[0.07] py-2">
           <button
             type="button"
             onClick={onToggleCollapse}
             title="Expand sidebar"
-            className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-200"
+            aria-label="Expand sidebar"
+            className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
@@ -122,14 +113,14 @@ export default function Sidebar({
       )}
 
       {/* Navigation */}
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-6">
         <div>
           {!collapsed && (
-            <p className="mb-2 px-2.5 text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-500">
+            <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
               Workspace
             </p>
           )}
-          <nav className="space-y-1">
+          <nav className="space-y-0.5" aria-label="Workspace navigation">
             {workspaceItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeNav === item.id;
@@ -139,25 +130,27 @@ export default function Sidebar({
                   type="button"
                   title={collapsed ? item.label : undefined}
                   onClick={() => onSelectNav(item.id)}
-                  className={`group relative flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-all duration-150 ${
+                  className={`group flex w-full items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ${
                     collapsed ? "justify-center" : "justify-between"
                   } ${
                     isActive
-                      ? "bg-white/[0.08] text-white font-medium"
-                      : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                      ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
+                      : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`h-4 w-4 shrink-0 transition-colors ${
-                        isActive ? "text-white" : "text-zinc-500 group-hover:text-zinc-300"
+                        isActive
+                          ? "text-[#F2F4F7]"
+                          : "text-[#6B7280] group-hover:text-[#9CA3AF]"
                       }`}
                     />
                     {!collapsed && <span className="truncate">{item.label}</span>}
-                  </div>
-                  {!collapsed && typeof item.badge === "number" && (
-                    <span className="rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[11px] tabular-nums text-zinc-400">
-                      {item.badge}
+                  </span>
+                  {!collapsed && typeof item.count === "number" && (
+                    <span className="text-xs tabular-nums text-[#6B7280]">
+                      {item.count}
                     </span>
                   )}
                 </button>
@@ -168,12 +161,12 @@ export default function Sidebar({
 
         <div>
           {!collapsed && (
-            <p className="mb-2 px-2.5 text-[10px] font-medium uppercase tracking-[0.16em] text-zinc-500">
-              Administration
+            <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+              System
             </p>
           )}
-          <nav className="space-y-1">
-            {adminItems.map((item) => {
+          <nav className="space-y-0.5" aria-label="System navigation">
+            {systemItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeNav === item.id;
               return (
@@ -182,17 +175,19 @@ export default function Sidebar({
                   type="button"
                   title={collapsed ? item.label : undefined}
                   onClick={() => onSelectNav(item.id)}
-                  className={`group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-all duration-150 ${
+                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ${
                     collapsed ? "justify-center" : ""
                   } ${
                     isActive
-                      ? "bg-white/[0.08] text-white font-medium"
-                      : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200"
+                      ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
+                      : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
                   }`}
                 >
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      isActive ? "text-white" : "text-zinc-500 group-hover:text-zinc-300"
+                      isActive
+                        ? "text-[#F2F4F7]"
+                        : "text-[#6B7280] group-hover:text-[#9CA3AF]"
                     }`}
                   />
                   {!collapsed && <span className="truncate">{item.label}</span>}
@@ -204,29 +199,28 @@ export default function Sidebar({
       </div>
 
       {/* Account Footer */}
-      <div className="border-t border-white/[0.06] p-3">
+      <div className="border-t border-white/[0.07] p-2.5 space-y-1">
         {!collapsed && (
-          <div className="mb-2.5 rounded-lg border border-white/[0.06] bg-[#101014] px-3 py-2">
-            <p className="truncate text-xs font-medium text-zinc-200">
+          <div className="px-2.5 py-1.5">
+            <p className="truncate text-[13px] font-medium text-[#E5E7EB]">
               {email || "Studio Member"}
             </p>
-            <p className="text-[11px] capitalize text-zinc-500">
+            <p className="text-[11px] capitalize text-[#6B7280]">
               {role} access
             </p>
           </div>
         )}
-        <form action="/api/admin/logout" method="POST">
-          <button
-            type="submit"
-            title={collapsed ? "Sign out" : undefined}
-            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-white ${
-              collapsed ? "justify-center" : ""
-            }`}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Sign out</span>}
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={onSignOut}
+          title={collapsed ? "Sign out" : undefined}
+          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[#9CA3AF] transition-colors hover:bg-white/[0.04] hover:text-[#F2F4F7] ${
+            collapsed ? "justify-center" : ""
+          }`}
+        >
+          <LogOut className="h-4 w-4 shrink-0 text-[#6B7280]" />
+          {!collapsed && <span>Sign out</span>}
+        </button>
       </div>
     </aside>
   );

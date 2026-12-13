@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { X, LayoutGrid, FolderKanban, Tags, Images, HardDrive, LogOut } from "lucide-react";
 import type { AdminRole, Category, Project, WorkspaceNav } from "./types";
 import Sidebar from "./Sidebar";
@@ -34,10 +34,20 @@ export default function ProjectsDashboard({ email, role }: Props) {
   const [editingProject, setEditingProject] = useState<Project | null | undefined>(
     undefined
   );
+  const [editorSessionKey, setEditorSessionKey] = useState(0);
 
   // Delete confirmation modal
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    window.location.replace("/admin");
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -49,7 +59,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
       ]);
 
       if (projRes.status === 401 || catRes.status === 401) {
-        window.location.href = "/admin";
+        await handleSignOut();
         return;
       }
 
@@ -74,13 +84,12 @@ export default function ProjectsDashboard({ email, role }: Props) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [handleSignOut]);
 
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
 
-  // Cmd/Ctrl + K command launcher shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -101,11 +110,13 @@ export default function ProjectsDashboard({ email, role }: Props) {
   const handleCreateProject = () => {
     setActiveNav("projects");
     setEditingProject(null);
+    setEditorSessionKey((k) => k + 1);
   };
 
   const handleEditProject = (project: Project) => {
     setActiveNav("projects");
     setEditingProject(project);
+    setEditorSessionKey((k) => k + 1);
   };
 
   const handleProjectSaved = (saved: Project) => {
@@ -162,31 +173,24 @@ export default function ProjectsDashboard({ email, role }: Props) {
 
   const isEditing = editingProject !== undefined;
 
-  const sectionMeta: Record<WorkspaceNav, { title: string; crumbs: string[] }> = {
-    overview: { title: "Overview", crumbs: ["Studio CMS", "Overview"] },
-    projects: { title: "Projects", crumbs: ["Studio CMS", "Projects"] },
-    categories: { title: "Categories", crumbs: ["Studio CMS", "Categories"] },
-    media: { title: "Media Library", crumbs: ["Studio CMS", "Media Library"] },
-    storage: { title: "Storage", crumbs: ["Studio CMS", "Administration", "Storage"] },
+  const sectionCrumbs: Record<WorkspaceNav, string[]> = {
+    overview: ["Studio", "Overview"],
+    projects: ["Studio", "Projects"],
+    categories: ["Studio", "Categories"],
+    media: ["Studio", "Media"],
+    storage: ["Studio", "Storage"],
   };
-
-  const currentTitle = isEditing
-    ? editingProject
-      ? editingProject.title
-      : "New Project"
-    : sectionMeta[activeNav].title;
 
   const currentBreadcrumbs = isEditing
     ? [
-        "Studio CMS",
+        "Studio",
         "Projects",
         editingProject ? editingProject.title : "New Project",
       ]
-    : sectionMeta[activeNav].crumbs;
+    : sectionCrumbs[activeNav];
 
   return (
-    <div className="min-h-screen bg-[#070709] text-zinc-100 flex">
-      {/* Persistent Collapsible Sidebar (Desktop) */}
+    <div className="min-h-screen bg-[#0B0C0E] text-[#F2F4F7] flex">
       <Sidebar
         activeNav={activeNav}
         onSelectNav={handleSelectNav}
@@ -196,29 +200,31 @@ export default function ProjectsDashboard({ email, role }: Props) {
         role={role}
         projectCount={projects.length}
         categoryCount={categories.length}
+        onSignOut={() => void handleSignOut()}
       />
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-50 bg-black/70 md:hidden"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-64 flex-col border-r border-white/[0.08] bg-[#09090b] p-4"
+            className="flex h-full w-64 flex-col border-r border-white/[0.07] bg-[#101215] p-4"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
+            <div className="flex items-center justify-between pb-4 border-b border-white/[0.07]">
               <div className="flex items-center gap-2.5">
                 <img src="/logo.svg" alt="RGB" className="h-5 w-auto" />
-                <span className="font-chillax text-sm font-medium text-white">
-                  Studio CMS
+                <span className="text-[13px] font-medium text-[#F2F4F7]">
+                  Studio
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-white"
+                aria-label="Close navigation"
+                className="rounded-md p-1.5 text-[#9CA3AF] hover:text-[#F2F4F7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -229,7 +235,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 { id: "overview" as const, label: "Overview", icon: LayoutGrid },
                 { id: "projects" as const, label: "Projects", icon: FolderKanban },
                 { id: "categories" as const, label: "Categories", icon: Tags },
-                { id: "media" as const, label: "Media Library", icon: Images },
+                { id: "media" as const, label: "Media", icon: Images },
                 { id: "storage" as const, label: "Storage", icon: HardDrive },
               ].map((item) => {
                 const Icon = item.icon;
@@ -239,10 +245,10 @@ export default function ProjectsDashboard({ email, role }: Props) {
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectNav(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm ${
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] ${
                       active
-                        ? "bg-white/[0.08] text-white font-medium"
-                        : "text-zinc-400 hover:text-white"
+                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
+                        : "text-[#9CA3AF] hover:text-[#F2F4F7]"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -252,19 +258,16 @@ export default function ProjectsDashboard({ email, role }: Props) {
               })}
             </nav>
 
-            <form
-              action="/api/admin/logout"
-              method="POST"
-              className="border-t border-white/[0.06] pt-3"
-            >
+            <div className="border-t border-white/[0.07] pt-3">
               <button
-                type="submit"
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-zinc-400 hover:text-white"
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-[#9CA3AF] hover:text-[#F2F4F7]"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sign out</span>
               </button>
-            </form>
+            </div>
           </div>
         </div>
       )}
@@ -273,24 +276,20 @@ export default function ProjectsDashboard({ email, role }: Props) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
           breadcrumbs={currentBreadcrumbs}
-          title={currentTitle}
-          email={email}
-          role={role}
           isEditing={isEditing}
           onOpenCommandPalette={() => setCommandOpen(true)}
           onCreateProject={handleCreateProject}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onSelectNav={handleSelectNav}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+        <main className="flex-1 px-4 py-8 sm:px-8 lg:px-12">
           {loadError && (
-            <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+            <div className="mx-auto max-w-6xl mb-6 flex items-center justify-between gap-4 rounded-xl bg-red-500/10 px-4 py-3 text-[13px] text-red-300 ring-1 ring-inset ring-red-500/20">
               <span>{loadError}</span>
               <button
                 type="button"
                 onClick={() => void fetchData()}
-                className="rounded border border-red-400/30 px-2.5 py-1 text-[11px] hover:bg-red-500/20"
+                className="rounded-md bg-red-500/20 px-3 py-1 text-xs font-medium hover:bg-red-500/30"
               >
                 Retry
               </button>
@@ -299,7 +298,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
 
           {isEditing ? (
             <ProjectEditor
-              key={editingProject ? editingProject.id : "new-project"}
+              key={editorSessionKey}
               project={editingProject}
               categories={categories}
               role={role}
@@ -341,14 +340,11 @@ export default function ProjectsDashboard({ email, role }: Props) {
               onEditProject={handleEditProject}
             />
           ) : (
-            <div className="max-w-4xl">
-              <DriveStoragePanel />
-            </div>
+            <DriveStoragePanel />
           )}
         </main>
       </div>
 
-      {/* Command Palette */}
       <CommandPalette
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
@@ -358,7 +354,6 @@ export default function ProjectsDashboard({ email, role }: Props) {
         onEditProject={handleEditProject}
       />
 
-      {/* Custom Delete Confirmation Modal */}
       <ConfirmModal
         open={Boolean(deleteTarget)}
         title={`Delete "${deleteTarget?.title || "project"}"?`}

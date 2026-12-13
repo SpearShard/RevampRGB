@@ -6,8 +6,12 @@ import { getAdminSessionRole, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-sessi
 export const dynamic = "force-dynamic";
 
 export default async function AdminProjectsPage() {
-  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
   const role = getAdminSessionRole(token);
-  if (!role) redirect("/admin");
+  const hasSupabaseSession = Boolean(
+    jar.get("rgb-cms-access")?.value || jar.get("rgb-cms-refresh")?.value
+  );
+  if (!role || !hasSupabaseSession) redirect("/admin");
   return <ProjectsDashboard email={process.env.ADMIN_LOGIN_ID || "CMS user"} role={role} />;
 }

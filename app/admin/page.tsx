@@ -6,7 +6,13 @@ import { isAdminSessionValid, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-sessi
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
-  if (isAdminSessionValid(token)) redirect("/admin/projects");
+  const jar = await cookies();
+  const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
+  const hasSupabaseSession = Boolean(
+    jar.get("rgb-cms-access")?.value || jar.get("rgb-cms-refresh")?.value
+  );
+  if (isAdminSessionValid(token) && hasSupabaseSession) {
+    redirect("/admin/projects");
+  }
   return <AdminLogin />;
 }

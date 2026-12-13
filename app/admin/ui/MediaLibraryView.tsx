@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Search, Copy, Check, Pencil } from "lucide-react";
 import type { Category, Project } from "./types";
+import { ui } from "./tokens";
 
 type Props = {
   projects: Project[];
@@ -63,24 +64,31 @@ export default function MediaLibraryView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div>
+        <h1 className={ui.pageTitle}>Media Library</h1>
+        <p className="mt-1 text-sm text-[#9CA3AF]">
+          Browse all project cover and gallery assets across the studio catalog.
+        </p>
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+          <div className="relative flex-1 min-w-[220px] max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter by project or filename..."
-              className="w-full rounded-lg border border-white/[0.08] bg-[#111115] pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-white/[0.25] focus:outline-none"
+              placeholder="Filter by project or filename…"
+              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
 
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-white/[0.08] bg-[#111115] px-3 py-2 text-xs text-zinc-200 focus:border-white/[0.25] focus:outline-none"
+            className={ui.select}
           >
             <option value="all">All categories</option>
             {categories.map((c) => (
@@ -91,52 +99,52 @@ export default function MediaLibraryView({
           </select>
         </div>
 
-        <span className="text-xs text-zinc-500 tabular-nums">
+        <span className="text-[13px] text-[#6B7280] tabular-nums">
           {assets.length} {assets.length === 1 ? "asset" : "assets"}
         </span>
       </div>
 
       {assets.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/[0.1] bg-[#0c0c10] p-12 text-center text-xs text-zinc-500">
+        <div className="rounded-xl bg-[#15171B] p-12 text-center text-[13px] text-[#6B7280]">
           No media assets match your filter.
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {assets.map((asset, idx) => (
             <div
               key={`${asset.project.id}-${asset.url}-${idx}`}
-              className="group overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0e12] transition-colors hover:border-white/[0.18]"
+              className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors hover:bg-[#191C21]"
             >
-              <div className="relative aspect-[4/3] overflow-hidden bg-zinc-950">
+              <div className="relative aspect-[4/3] overflow-hidden bg-[#0B0C0E]">
                 <img
                   src={asset.url}
                   alt={asset.project.title}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-                <span className="absolute left-2 top-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] text-zinc-200 backdrop-blur-sm">
+                <span className="absolute left-2.5 top-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E5E7EB]">
                   {asset.role}
                 </span>
               </div>
 
-              <div className="p-3 space-y-2">
-                <p className="truncate text-xs font-medium text-zinc-200">
+              <div className="p-3.5 space-y-2.5">
+                <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
                   {asset.project.title}
                 </p>
-                <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => handleCopy(asset.url)}
-                    className="inline-flex items-center gap-1 rounded border border-white/[0.08] px-2 py-1 text-[11px] text-zinc-300 hover:border-white/[0.2] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1F24] px-2.5 py-1 text-xs text-[#D1D5DB] transition-colors hover:bg-[#252930] hover:text-white"
                   >
                     {copiedUrl === asset.url ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-400" />
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
                         <span>Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3.5 w-3.5" />
                         <span>Copy URL</span>
                       </>
                     )}
@@ -145,7 +153,8 @@ export default function MediaLibraryView({
                     type="button"
                     onClick={() => onEditProject(asset.project)}
                     title="Open project"
-                    className="rounded p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                    aria-label="Open project"
+                    className="rounded-md p-1.5 text-[#9CA3AF] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>

@@ -64,54 +64,54 @@ export default function CommandPalette({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 backdrop-blur-sm pt-[12vh] p-4"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 pt-[12vh] p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-white/[0.12] bg-[#111115] shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-white/[0.08] px-4 py-3">
-          <Search className="h-4 w-4 text-zinc-500 shrink-0" />
+        <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
+          <Search className="h-4 w-4 text-[#6B7280] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search projects, categories, or jump to workspace..."
-            className="w-full bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none"
+            placeholder="Search projects or jump to a workspace..."
+            className="w-full bg-transparent text-sm text-[#F2F4F7] placeholder:text-[#6B7280] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"
+            aria-label="Close search"
+            className="rounded-md p-1 text-[#6B7280] hover:bg-white/[0.06] hover:text-[#F2F4F7]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2 space-y-4">
-          {/* Quick Actions */}
+        <div className="max-h-[58vh] overflow-y-auto p-2 space-y-4">
           <div>
-            <p className="px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-zinc-500">
-              Actions & Navigation
+            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+              Navigation
             </p>
-            <div className="mt-1 space-y-0.5">
+            <div className="mt-0.5 space-y-0.5">
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onCreateProject();
                 }}
-                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 hover:bg-white/[0.06]"
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[#F2F4F7] hover:bg-white/[0.06]"
               >
-                <Plus className="h-4 w-4 text-zinc-400" />
+                <Plus className="h-4 w-4 text-[#9CA3AF]" />
                 <span>Create new project</span>
               </button>
               {[
                 { id: "overview" as const, label: "Overview", icon: LayoutGrid },
                 { id: "projects" as const, label: "Projects", icon: FolderKanban },
                 { id: "categories" as const, label: "Categories", icon: Tags },
-                { id: "media" as const, label: "Media Library", icon: Images },
+                { id: "media" as const, label: "Media", icon: Images },
                 { id: "storage" as const, label: "Storage", icon: HardDrive },
               ].map((item) => {
                 const Icon = item.icon;
@@ -123,10 +123,10 @@ export default function CommandPalette({
                       onClose();
                       onSelectNav(item.id);
                     }}
-                    className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-300 hover:bg-white/[0.06]"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-[#D1D5DB] hover:bg-white/[0.06]"
                   >
-                    <Icon className="h-4 w-4 text-zinc-500" />
-                    <span>Go to {item.label}</span>
+                    <Icon className="h-4 w-4 text-[#6B7280]" />
+                    <span>{item.label}</span>
                   </button>
                 );
               })}
@@ -135,26 +135,25 @@ export default function CommandPalette({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onClose}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-sm text-zinc-300 hover:bg-white/[0.06]"
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[13px] text-[#D1D5DB] hover:bg-white/[0.06]"
               >
-                <span className="flex items-center gap-3">
-                  <ExternalLink className="h-4 w-4 text-zinc-500" />
-                  <span>Open Live Website</span>
+                <span className="flex items-center gap-2.5">
+                  <ExternalLink className="h-4 w-4 text-[#6B7280]" />
+                  <span>Open live website</span>
                 </span>
-                <span className="text-xs text-zinc-500">New tab</span>
+                <span className="text-xs text-[#6B7280]">New tab</span>
               </a>
             </div>
           </div>
 
-          {/* Matching Projects */}
           <div>
-            <p className="px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] text-zinc-500">
-              Projects ({filteredProjects.length})
+            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+              Projects
             </p>
-            <div className="mt-1 space-y-0.5">
+            <div className="mt-0.5 space-y-0.5">
               {filteredProjects.length === 0 ? (
-                <p className="px-2.5 py-3 text-xs text-zinc-500">
-                  No matching projects found.
+                <p className="px-2.5 py-3 text-[13px] text-[#6B7280]">
+                  No matching projects.
                 </p>
               ) : (
                 filteredProjects.map((proj) => (
@@ -168,7 +167,7 @@ export default function CommandPalette({
                     className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.06]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="h-8 w-11 shrink-0 overflow-hidden rounded border border-white/[0.08] bg-zinc-900">
+                      <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">
                         {proj.cover ? (
                           <img
                             src={proj.cover}
@@ -178,17 +177,17 @@ export default function CommandPalette({
                         ) : null}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm text-zinc-100">
+                        <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
                           {proj.title}
                         </p>
-                        <p className="truncate text-xs text-zinc-500">
+                        <p className="truncate text-xs text-[#6B7280]">
                           {proj.categories?.title || proj.category_slug}
                         </p>
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 text-[11px] ${
-                        proj.published ? "text-emerald-400" : "text-zinc-500"
+                      className={`shrink-0 text-xs ${
+                        proj.published ? "text-emerald-400" : "text-[#6B7280]"
                       }`}
                     >
                       {proj.published ? "Published" : "Draft"}

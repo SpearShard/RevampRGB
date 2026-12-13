@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Plus, ChevronDown, ChevronRight, Pencil, AlertCircle, Check } from "lucide-react";
 import type { Category, Project } from "./types";
 import { slugifyCategory } from "./types";
+import { ui } from "./tokens";
 
 type Props = {
   categories: Category[];
@@ -86,23 +87,19 @@ export default function CategoriesView({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
-      {/* Category Directory List */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="font-chillax text-lg font-medium text-white">
-              Discipline Categories ({categories.length})
-            </h2>
-            <p className="text-xs text-zinc-500">
-              Categories group projects in the public Projects directory.
-            </p>
-          </div>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div>
+        <h1 className={ui.pageTitle}>Categories</h1>
+        <p className="mt-1 text-sm text-[#9CA3AF]">
+          Organize portfolio projects into discipline groups for the public directory.
+        </p>
+      </div>
 
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-[#0e0e12]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        {/* Category List */}
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
           {categories.length === 0 ? (
-            <div className="p-8 text-center text-xs text-zinc-500">
+            <div className="p-10 text-center text-[13px] text-[#6B7280]">
               No categories found.
             </div>
           ) : (
@@ -118,55 +115,55 @@ export default function CategoriesView({
                     onClick={() =>
                       setExpandedSlug(isExpanded ? null : cat.slug)
                     }
-                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-white/[0.02]"
+                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[#1C1F24]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-zinc-500 shrink-0" />
+                        <ChevronDown className="h-4 w-4 text-[#6B7280] shrink-0" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-zinc-500 shrink-0" />
+                        <ChevronRight className="h-4 w-4 text-[#6B7280] shrink-0" />
                       )}
-                      <span className="font-mono text-xs text-zinc-500 shrink-0">
+                      <span className="text-xs tabular-nums text-[#6B7280] shrink-0 w-5">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">
+                        <p className="truncate text-sm font-medium text-[#F2F4F7]">
                           {cat.title}
                         </p>
-                        <p className="truncate text-xs font-mono text-zinc-500">
+                        <p className="truncate text-xs text-[#6B7280]">
                           {cat.slug}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0 text-xs text-zinc-400">
+                    <div className="flex items-center gap-4 shrink-0 text-xs text-[#9CA3AF]">
                       <span className="tabular-nums">
                         {catProjects.length}{" "}
                         {catProjects.length === 1 ? "project" : "projects"}
                       </span>
-                      <span className="rounded border border-white/[0.08] bg-[#141418] px-2 py-0.5 text-[11px] tabular-nums text-zinc-400">
-                        Order #{cat.sort_order}
+                      <span className="tabular-nums text-[#6B7280]">
+                        #{cat.sort_order}
                       </span>
                     </div>
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-white/[0.05] bg-[#09090b] px-4 py-3">
+                    <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3">
                       {catProjects.length === 0 ? (
-                        <p className="text-xs text-zinc-500 py-1">
+                        <p className="py-1 text-[13px] text-[#6B7280]">
                           No projects assigned to this category yet.
                         </p>
                       ) : (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="divide-y divide-white/[0.05]">
                           {catProjects.map((proj) => (
                             <button
                               key={proj.id}
                               type="button"
                               onClick={() => onEditProject(proj)}
-                              className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-[#111115] p-2.5 text-left transition-colors hover:border-white/[0.18]"
+                              className="flex w-full items-center justify-between gap-3 py-2.5 px-2 rounded-lg text-left transition-colors hover:bg-[#15171B]"
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-zinc-900">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="h-8 w-12 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">
                                   {proj.cover ? (
                                     <img
                                       src={proj.cover}
@@ -176,16 +173,15 @@ export default function CategoriesView({
                                   ) : null}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="truncate text-xs font-medium text-zinc-100">
+                                  <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
                                     {proj.title}
                                   </p>
-                                  <p className="text-[11px] text-zinc-500">
-                                    {proj.published ? "Published" : "Draft"} · #
-                                    {proj.sort_order}
+                                  <p className="text-xs text-[#6B7280]">
+                                    {proj.published ? "Published" : "Draft"} · #{proj.sort_order}
                                   </p>
                                 </div>
                               </div>
-                              <Pencil className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
+                              <Pencil className="h-3.5 w-3.5 text-[#6B7280] shrink-0" />
                             </button>
                           ))}
                         </div>
@@ -197,91 +193,90 @@ export default function CategoriesView({
             })
           )}
         </div>
-      </div>
 
-      {/* Create Category Panel */}
-      <form
-        onSubmit={handleCreate}
-        className="rounded-xl border border-white/[0.08] bg-[#0e0e12] p-5 space-y-4"
-      >
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">
-            New Discipline
-          </p>
-          <h3 className="mt-1 font-chillax text-lg font-medium text-white">
-            Create Category
-          </h3>
-        </div>
-
-        {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs text-red-300">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {success && (
-          <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-300">
-            <Check className="h-4 w-4 shrink-0" />
-            <span>{success}</span>
-          </div>
-        )}
-
-        <div className="space-y-3.5">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              Category Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => handleTitleChange(e.target.value)}
-              placeholder="e.g. Architecture Design"
-              className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-2 text-sm text-white placeholder-zinc-600 focus:border-white/[0.25] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              Slug (snake_case)
-            </label>
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) => {
-                setSlugEdited(true);
-                setSlug(e.target.value);
-              }}
-              placeholder="architecture_design"
-              className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-2 text-sm font-mono text-zinc-100 placeholder-zinc-600 focus:border-white/[0.25] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              Sort Order
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={sortOrder}
-              onChange={(e) =>
-                setSortOrder(Math.max(0, Number(e.target.value) || 0))
-              }
-              className="w-full rounded-lg border border-white/[0.08] bg-[#09090b] px-3 py-2 text-sm tabular-nums text-white focus:border-white/[0.25] focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-4 py-2.5 text-xs font-medium text-black transition-colors hover:bg-zinc-200 disabled:opacity-50"
+        {/* Create Category Form */}
+        <form
+          onSubmit={handleCreate}
+          className="rounded-xl bg-[#15171B] p-6 space-y-5"
         >
-          <Plus className="h-3.5 w-3.5" />
-          <span>{submitting ? "Creating..." : "Create Category"}</span>
-        </button>
-      </form>
+          <div>
+            <h2 className={ui.sectionTitle}>Add category</h2>
+            <p className="mt-1 text-[13px] text-[#9CA3AF]">
+              Create a new discipline group for projects.
+            </p>
+          </div>
+
+          {error && (
+            <div className="flex items-start gap-2 rounded-lg bg-red-500/10 px-3 py-2.5 text-[13px] text-red-300 ring-1 ring-inset ring-red-500/20">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2.5 text-[13px] text-emerald-300 ring-1 ring-inset ring-emerald-500/20">
+              <Check className="h-4 w-4 shrink-0" />
+              <span>{success}</span>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="cat-title" className={ui.label}>
+                Title
+              </label>
+              <input
+                id="cat-title"
+                type="text"
+                value={title}
+                onChange={(e) => handleTitleChange(e.target.value)}
+                placeholder="e.g. Spatial Design"
+                className={ui.input}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="cat-slug" className={ui.label}>
+                Slug
+              </label>
+              <input
+                id="cat-slug"
+                type="text"
+                value={slug}
+                onChange={(e) => {
+                  setSlugEdited(true);
+                  setSlug(e.target.value);
+                }}
+                placeholder="spatial_design"
+                className={ui.input}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="cat-order" className={ui.label}>
+                Sort Order
+              </label>
+              <input
+                id="cat-order"
+                type="number"
+                min={0}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
+                className={ui.input}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className={`${ui.btnPrimary} w-full`}
+          >
+            <Plus className="h-4 w-4" />
+            <span>{submitting ? "Creating…" : "Create category"}</span>
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

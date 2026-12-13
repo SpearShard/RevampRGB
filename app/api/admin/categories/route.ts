@@ -1,63 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { isAdminSessionValid, ADMIN_SESSION_COOKIE } from "@/app/lib/admin-session";
+import { requireCmsAccess, withRefreshedCookies } from "@/app/lib/cms-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type RefreshedSession = { access_token: string; refresh_token: string; expires_in?: number };
-
-async function session() {
-  const jar = await cookies();
-  if (!isAdminSessionValid(jar.get(ADMIN_SESSION_COOKIE)?.value)) {
-    return { error: NextResponse.json({ error: "Your admin session has expired." }, { status: 401 }) };
-  }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  let accessToken = jar.get("rgb-cms-access")?.value;
-  const refreshToken = jar.get("rgb-cms-refresh")?.value;
-  if (!url || !key || !accessToken) {
-    return { error: NextResponse.json({ error: "Supabase session is missing. Please sign in again." }, { status: 401 }) };
-  }
-
-  let check = await fetch(url + "/auth/v1/user", {
-    headers: { apikey: key, Authorization: "Bearer " + accessToken }, cache: "no-store",
-  });
-  let refreshed: RefreshedSession | null = null;
-  if (!check.ok && refreshToken) {
-    const response = await fetch(url + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: key },
-      body: JSON.stringify({ refresh_token: refreshToken }), cache: "no-store",
-    });
-    if (response.ok) {
-      refreshed = await response.json();
-      accessToken = refreshed?.access_token || accessToken;
-      check = await fetch(url + "/auth/v1/user", {
-        headers: { apikey: key, Authorization: "Bearer " + accessToken }, cache: "no-store",
-      });
-    }
-  }
-  if (!check.ok) {
-    return { error: NextResponse.json({ error: "Your Supabase session is no longer valid. Please sign in again." }, { status: 401 }) };
-  }
-  return { url, key, accessToken, refreshed };
-}
-
-function withRefreshedCookies(response: NextResponse, refreshed: RefreshedSession | null) {
-  if (!refreshed?.access_token || !refreshed.refresh_token) return response;
-  const secure = process.env.NODE_ENV === "production";
-  response.cookies.set("rgb-cms-access", refreshed.access_token, {
-    httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: Math.max(60, Number(refreshed.expires_in) || 3600),
-  });
-  response.cookies.set("rgb-cms-refresh", refreshed.refresh_token, {
-    httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30,
-  });
-  return response;
-}
-
 export async function GET() {
-  const auth = await session();
+  const auth = await requireCmsAccess();
   if ("error" in auth) return auth.error;
   try {
     const response = await fetch(auth.url + "/rest/v1/categories?select=slug,title,sort_order&order=sort_order.asc,title.asc", {
@@ -75,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await session();
+  const auth = await requireCmsAccess();
   if ("error" in auth) return auth.error;
   try {
     const body = await request.json().catch(() => null);

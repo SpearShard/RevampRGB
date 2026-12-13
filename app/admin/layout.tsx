@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import { Inter } from "next/font/google";
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "RGB Studio — CMS",
@@ -9,25 +16,9 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="relative min-h-screen overflow-x-hidden bg-[#09090b] text-[#f4f4f5] antialiased selection:bg-white/20 selection:text-white"
-      style={{ "--font-chillax": "'Chillax', var(--font-ranade), sans-serif" } as CSSProperties}
+      className={`${inter.variable} min-h-screen bg-[#0B0C0E] font-[family-name:var(--font-inter)] text-[#F2F4F7] antialiased selection:bg-white/15 selection:text-white`}
     >
-      <link rel="preconnect" href="https://api.fontshare.com" />
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=chillax@400,500,600,700&display=swap"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          backgroundImage: [
-            "radial-gradient(65% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 70%)",
-            "radial-gradient(50% 50% at 85% 90%, rgba(255, 255, 255, 0.02), transparent 70%)",
-          ].join(", "),
-        }}
-      />
-      <div className="relative z-10">{children}</div>
+      {children}
     </div>
   );
 }

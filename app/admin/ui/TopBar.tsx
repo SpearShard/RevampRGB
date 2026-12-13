@@ -7,76 +7,71 @@ import {
   Plus,
   Menu,
   ChevronRight,
-  LogOut,
 } from "lucide-react";
-import type { AdminRole, WorkspaceNav } from "./types";
+import { ui } from "./tokens";
 
 type Props = {
   breadcrumbs: string[];
-  title: string;
-  email: string;
-  role: AdminRole;
   isEditing: boolean;
   onOpenCommandPalette: () => void;
   onCreateProject: () => void;
   onOpenMobileMenu: () => void;
-  onSelectNav: (nav: WorkspaceNav) => void;
 };
 
 export default function TopBar({
   breadcrumbs,
-  title,
-  email,
-  role,
   isEditing,
   onOpenCommandPalette,
   onCreateProject,
   onOpenMobileMenu,
 }: Props) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-white/[0.07] bg-[#09090b]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-[#0B0C0E]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="rounded-lg border border-white/[0.08] p-2 text-zinc-400 hover:text-white md:hidden"
+          className="rounded-lg p-2 text-[#9CA3AF] hover:bg-white/[0.06] hover:text-[#F2F4F7] md:hidden"
           aria-label="Open navigation"
         >
           <Menu className="h-4 w-4" />
         </button>
 
-        <div className="min-w-0">
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-zinc-500">
-            {breadcrumbs.map((crumb, idx) => (
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-[13px] min-w-0 truncate"
+        >
+          {breadcrumbs.map((crumb, idx) => {
+            const isLast = idx === breadcrumbs.length - 1;
+            return (
               <React.Fragment key={`${crumb}-${idx}`}>
-                {idx > 0 && <ChevronRight className="h-3 w-3 text-zinc-600" />}
+                {idx > 0 && (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#4B5563]" />
+                )}
                 <span
                   className={
-                    idx === breadcrumbs.length - 1
-                      ? "text-zinc-300"
-                      : "text-zinc-500"
+                    isLast
+                      ? "truncate font-medium text-[#F2F4F7]"
+                      : "hidden sm:inline truncate text-[#6B7280]"
                   }
                 >
                   {crumb}
                 </span>
               </React.Fragment>
-            ))}
-          </div>
-          <h1 className="font-chillax truncate text-base sm:text-lg font-medium tracking-tight text-white">
-            {title}
-          </h1>
-        </div>
+            );
+          })}
+        </nav>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#121216] px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-white/[0.16] hover:text-zinc-200"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#15171B] px-3 py-1.5 text-[13px] text-[#9CA3AF] ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-[#1C1F24] hover:text-[#F2F4F7]"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden md:inline-flex items-center rounded border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
+          <kbd className="hidden md:inline-flex items-center rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-[#9CA3AF]">
             ⌘K
           </kbd>
         </button>
@@ -85,42 +80,22 @@ export default function TopBar({
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#121216] px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-white/[0.18] hover:text-white"
+          className={`hidden sm:inline-flex ${ui.btnGhost}`}
         >
-          <span>Live Website</span>
-          <ExternalLink className="h-3 w-3 text-zinc-400" />
+          <span>Live site</span>
+          <ExternalLink className="h-3.5 w-3.5" />
         </a>
 
         {!isEditing && (
           <button
             type="button"
             onClick={onCreateProject}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 text-xs font-medium text-black transition-colors hover:bg-zinc-200"
+            className={ui.btnPrimary}
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New Project</span>
+            <span>New project</span>
           </button>
         )}
-
-        <div className="hidden xl:flex items-center gap-2 border-l border-white/[0.08] pl-2.5">
-          <div className="text-right">
-            <p className="text-xs text-zinc-300 leading-tight max-w-[140px] truncate">
-              {email || "Studio"}
-            </p>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-              {role}
-            </p>
-          </div>
-          <form action="/api/admin/logout" method="POST">
-            <button
-              type="submit"
-              title="Sign out"
-              className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-white"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </form>
-        </div>
       </div>
     </header>
   );
