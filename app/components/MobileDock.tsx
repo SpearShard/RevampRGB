@@ -6,8 +6,8 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ArrowUpRight, Check, Copy, Mail } from "lucide-react";
-import projectsData from "../data/projects.json";
 import { projectSlug } from "../utils/projectSlugs";
+import { useProjectsData } from "../hooks/useProjectsData";
 import { LiquidGlassGL, type LiquidGlassShape } from "../utils/liquid-glass";
 
 type ProjectItem = { title: string; dir: string; cover: string };
@@ -40,6 +40,7 @@ function resolveDockMode(path: string): DockMode {
 export default function MobileDock() {
   const pathname = usePathname();
   const router = useRouter();
+  const { projectsData } = useProjectsData();
   const [overrideMode, setOverrideMode] = useState<DockMode | null>(null);
   const dockShellRef = useRef<HTMLDivElement>(null);
   const glassCapsuleRef = useRef<HTMLDivElement>(null);
@@ -111,7 +112,7 @@ export default function MobileDock() {
       Object.entries(projectsData as unknown as Record<string, Category>).filter(([, value]) =>
         Array.isArray(value.projects)
       ),
-    []
+    [projectsData]
   );
 
   const entries = useMemo(

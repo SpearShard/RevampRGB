@@ -9,8 +9,8 @@ import localFont from "next/font/local";
 const panchangHeading = localFont({ src: "../../../fonts/Panchang-Bold.woff2", display: "swap" });
 import gsap from "gsap";
 import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
-import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
+import { useProjectsData } from "@/app/hooks/useProjectsData";
 
 type Project = {
   title: string;
@@ -39,6 +39,7 @@ const RGB_SIGNATURES = [
 
 export default function DetailDesktop({ params }: PageProps) {
   const router = useRouter();
+  const { projectsData, isLoaded } = useProjectsData();
   const { category: categorySlug, project: selectedProjectSlug } = use(params);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
@@ -267,6 +268,7 @@ export default function DetailDesktop({ params }: PageProps) {
     };
   }, [lightboxIndex, showNext, showPrev, closeLightbox]);
 
+  if (!isLoaded && (!category || !project)) return null;
   if (!category || !("projects" in category) || !project) return notFound();
 
   const chapterNumber = String(currentProjectIndex + 1).padStart(2, "0");

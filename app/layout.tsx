@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import Footer from "./components/Footer";
-import HomeLoader from "./components/HomeLoader";
-import Navbar from "./components/Navbar";
-import PersistentFractal from "./components/PersistentFractal";
+import SiteChrome from "./components/SiteChrome";
 import ExperienceController from "./components/ExperienceController";
 
 const ranade = localFont({
@@ -29,11 +26,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${ranade.variable} ${ranade.className} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Navbar />
-        <HomeLoader />
-        <PersistentFractal />
-        <ExperienceController>{children}</ExperienceController>
-        <Footer />
+        <SiteChrome>
+          <ExperienceController>{children}</ExperienceController>
+        </SiteChrome>
       </body>
     </html>
   );

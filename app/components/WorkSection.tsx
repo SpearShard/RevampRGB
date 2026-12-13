@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -8,8 +8,8 @@ import localFont from "next/font/local";
 
 const panchangHeading = localFont({ src: "../fonts/Panchang-Bold.woff2", display: "swap" });
 import { useRouter } from "next/navigation";
-import projectsData from "@/app/data/projects.json";
 import { projectSlug } from "@/app/utils/projectSlugs";
+import { useProjectsData } from "@/app/hooks/useProjectsData";
 
 type WorkCategory = {
   id: string;
@@ -31,33 +31,26 @@ const getDisplayImage = (url: string, size = "w1600") => {
     : url;
 };
 
-// One representative sub-project cover per category. The carousel itself
-// stays category-based; it does not expand into individual sub-project cards.
-const projects = Object.entries(projectsData)
-  .map(([slug, rawCategory], index) => {
-    const category = rawCategory as {
-      title: string;
-      projects?: { cover?: string }[];
-    };
-    const representativeProject = category.projects?.find((project) => project.cover);
-
-    if (!category.title || !representativeProject?.cover) return null;
-
-    return {
-      id: String(index + 1).padStart(2, "0"),
-      slug,
-      title: category.title,
-      image: getDisplayImage(representativeProject.cover, "w1600"),
-      mobileImage: getDisplayImage(representativeProject.cover, "w900"),
-      thumbImage: getDisplayImage(representativeProject.cover, "w600"),
-      projectCount: category.projects?.length ?? 0,
-      href: "/project",
-    };
-  })
-  .filter((category): category is WorkCategory => category !== null);
-
 export default function WorksPage() {
   const router = useRouter();
+  const { projectsData } = useProjectsData();
+  const projects = useMemo(() => Object.entries(projectsData)
+    .map(([slug, rawCategory], index) => {
+      const category = rawCategory as { title: string; projects?: { cover?: string }[] };
+      const representativeProject = category.projects?.find((project) => project.cover);
+      if (!category.title || !representativeProject?.cover) return null;
+      return {
+        id: String(index + 1).padStart(2, "0"),
+        slug,
+        title: category.title,
+        image: getDisplayImage(representativeProject.cover, "w1600"),
+        mobileImage: getDisplayImage(representativeProject.cover, "w900"),
+        thumbImage: getDisplayImage(representativeProject.cover, "w600"),
+        projectCount: category.projects?.length ?? 0,
+        href: "/project",
+      };
+    })
+    .filter((category): category is WorkCategory => category !== null), [projectsData]);
   const [active, setActive] = useState(0);
   const [mobileActive, setMobileActive] = useState(0);
   const [showWorksHint, setShowWorksHint] = useState(true);
