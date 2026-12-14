@@ -10,10 +10,10 @@ function cloudinaryPublicId(value: string): string | null {
     const index = url.pathname.indexOf(marker);
     if (index < 0) return null;
     const parts = url.pathname.slice(index + marker.length).split("/").filter(Boolean);
-    const versionIndex = parts.findIndex((part) => /^v\\d+$/.test(part));
+    const versionIndex = parts.findIndex((part) => /^v\d+$/.test(part));
     if (versionIndex < 0 || versionIndex === parts.length - 1) return null;
     const assetPath = parts.slice(versionIndex + 1).join("/");
-    return decodeURIComponent(assetPath.replace(/\\.[^.]+$/, ""));
+    return decodeURIComponent(assetPath.replace(/\.[^.]+$/, ""));
   } catch {
     return null;
   }
