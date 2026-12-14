@@ -356,7 +356,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
       <ConfirmModal
         open={Boolean(deleteTarget)}
         title={`Delete "${deleteTarget?.title || "project"}"?`}
-        description="This permanently removes the project from the CMS database and the live portfolio. Media files hosted externally will not be deleted."
+        description="This permanently removes the project from the CMS. Cloudinary images no longer used by another project will also be deleted. Shared images are kept."
         confirmLabel="Delete project"
         cancelLabel="Cancel"
         destructive
