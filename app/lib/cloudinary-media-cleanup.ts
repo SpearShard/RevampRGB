@@ -58,7 +58,12 @@ export async function cleanupUnreferencedCloudinaryImages(
 ) {
   const candidates = [...new Set(urls.filter((url) => typeof url === "string" && cloudinaryPublicId(url)))];
   if (!candidates.length) return { deleted: 0, skipped: 0, errors: [] as string[] };
-  const projects = await loadProjects();
+  let projects: ProjectMediaRow[];
+  try {
+    projects = await loadProjects();
+  } catch (error) {
+    return { deleted: 0, skipped: candidates.length, errors: [error instanceof Error ? error.message : "Could not verify remaining image references; media was kept for safety."] };
+  }
   const referenced = new Set<string>();
   for (const project of projects) {
     for (const url of [project.cover, ...(Array.isArray(project.images) ? project.images : [])]) {
