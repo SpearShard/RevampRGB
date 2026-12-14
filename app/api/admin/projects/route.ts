@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireCmsAccess, withRefreshedCookies } from "@/app/lib/cms-auth";
+import { cleanupUnreferencedCloudinaryImages } from "@/app/lib/cloudinary-media-cleanup";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -107,6 +108,11 @@ export async function PATCH(request: NextRequest) {
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) return NextResponse.json({ error: "Project id is required." }, { status: 400 });
     const payload = projectPayload(body, true);
+    const beforeResponse = await supabaseRequest(auth.url, auth.key, auth.accessToken,
+      "projects?id=eq." + encodeURIComponent(id) + "&select=id,cover,images");
+    const beforeRows = await beforeResponse.json().catch(() => []);
+    if (!beforeResponse.ok || !beforeRows.length) return NextResponse.json({ error: "Project not found or access denied." }, { status: beforeResponse.ok ? 404 : beforeResponse.status });
+    const previous = beforeRows[0] as { cover?: string; images?: string[] };
     const result = await supabaseRequest(auth.url, auth.key, auth.accessToken,
       "projects?id=eq." + encodeURIComponent(id) + "&select=id,category_slug,title,subtitle,dir,cover,images,description,video,sort_order,published",
       { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
@@ -116,7 +122,19 @@ export async function PATCH(request: NextRequest) {
       return withRefreshedCookies(response, auth.refreshed);
     }
     if (!data.length) return NextResponse.json({ error: "Project not found or access denied." }, { status: 404 });
-    return withRefreshedCookies(NextResponse.json({ project: data[0] }), auth.refreshed);
+    const saved = data[0] as { cover?: string; images?: string[] };
+    const nextUrls = new Set([saved.cover, ...(Array.isArray(saved.images) ? saved.images : [])].filter((url): url is string => typeof url === "string"));
+    const removedUrls = [previous.cover, ...(Array.isArray(previous.images) ? previous.images : [])].filter((url): url is string => typeof url === "string" && !nextUrls.has(url));
+    let mediaCleanup = { deleted: 0, skipped: 0, errors: [] as string[] };
+    if (removedUrls.length) {
+      mediaCleanup = await cleanupUnreferencedCloudinaryImages(removedUrls, async () => {
+        const all = await supabaseRequest(auth.url, auth.key, auth.accessToken, "projects?select=id,cover,images");
+        if (!all.ok) throw new Error("Could not verify remaining project references; media was kept for safety.");
+        return await all.json();
+      });
+    }
+    const response = NextResponse.json({ project: data[0], mediaCleanup, warning: mediaCleanup.errors.length ? "Project saved, but one or more Cloudinary assets could not be deleted. Retry cleanup before assuming storage was reclaimed." : undefined });
+    return withRefreshedCookies(response, auth.refreshed);
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid project data." }, { status: 400 });
   }
@@ -127,6 +145,11 @@ export async function DELETE(request: NextRequest) {
   if ("error" in auth) return auth.error;
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Project id is required." }, { status: 400 });
+  const existingResponse = await supabaseRequest(auth.url, auth.key, auth.accessToken,
+    "projects?id=eq." + encodeURIComponent(id) + "&select=id,cover,images");
+  const existingRows = await existingResponse.json().catch(() => []);
+  if (!existingResponse.ok || !existingRows.length) return NextResponse.json({ error: "Project not found or access denied." }, { status: existingResponse.ok ? 404 : existingResponse.status });
+  const existing = existingRows[0] as { cover?: string; images?: string[] };
   const result = await supabaseRequest(auth.url, auth.key, auth.accessToken,
     "projects?id=eq." + encodeURIComponent(id),
     { method: "DELETE", headers: { Prefer: "return=minimal" } });
@@ -135,5 +158,15 @@ export async function DELETE(request: NextRequest) {
     const response = NextResponse.json({ error: data.message || data.details || "Could not delete project." }, { status: result.status });
     return withRefreshedCookies(response, auth.refreshed);
   }
-  return withRefreshedCookies(NextResponse.json({ ok: true }), auth.refreshed);
+  const mediaUrls = [existing.cover, ...(Array.isArray(existing.images) ? existing.images : [])].filter((url): url is string => typeof url === "string");
+  let mediaCleanup = { deleted: 0, skipped: 0, errors: [] as string[] };
+  if (mediaUrls.length) {
+    mediaCleanup = await cleanupUnreferencedCloudinaryImages(mediaUrls, async () => {
+      const all = await supabaseRequest(auth.url, auth.key, auth.accessToken, "projects?select=id,cover,images");
+      if (!all.ok) throw new Error("Could not verify remaining project references; media was kept for safety.");
+      return await all.json();
+    });
+  }
+  const response = NextResponse.json({ ok: true, mediaCleanup, warning: mediaCleanup.errors.length ? "Project deleted, but one or more Cloudinary assets could not be deleted. Run orphan cleanup." : undefined });
+  return withRefreshedCookies(response, auth.refreshed);
 }
