@@ -245,7 +245,9 @@ export default function ProjectEditor({
         throw new Error(data.error || "Failed to save project.");
       }
 
-      setSaveNotice("Changes saved.");
+      setSaveNotice(data.warning || (data.mediaCleanup?.deleted
+        ? `Changes saved. ${data.mediaCleanup.deleted} unused Cloudinary image(s) permanently deleted.`
+        : "Changes saved."));
       onSaved(data.project);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save project.");
