@@ -3,7 +3,6 @@
 import React, { useRef, useState } from "react";
 import {
   Upload,
-  Link2,
   Star,
   GripVertical,
   Trash2,
@@ -50,8 +49,6 @@ export default function ProjectMediaEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
-  const [urlInput, setUrlInput] = useState("");
-  const [coverUrlInput, setCoverUrlInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{
     done: number;
@@ -66,16 +63,12 @@ export default function ProjectMediaEditor({
     target: "gallery" | "cover"
   ) => {
     if (!canUploadLocal) {
-      setError(
-        "Only Admin accounts can upload files directly. Paste an image URL instead."
-      );
+      setError("Only Admin accounts can upload files directly.");
       return;
     }
 
-    const files = Array.from(fileList).filter((f) =>
-      f.type.startsWith("image/")
-    );
-    if (files.length === 0) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (!files.length) {
       setError("Please select valid image files.");
       return;
     }
@@ -91,35 +84,54 @@ export default function ProjectMediaEditor({
     setUploading(true);
     setUploadProgress({ done: 0, total: files.length });
 
+    const uploadedUrls: string[] = [];
     try {
-      const uploadedUrls: string[] = [];
-      const batchSize = 20;
+      let nextIndex = 0;
+      let completed = 0;
+      const worker = async () => {
+        while (nextIndex < files.length) {
+          const index = nextIndex++;
+          const file = files[index];
+          const signRes = await fetch("/api/admin/cloudinary/sign-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              project: projectDir.trim() || "studio-project",
+              filename: file.name,
+            }),
+          });
+          const signData = await signRes.json().catch(() => ({}));
+          if (!signRes.ok) {
+            throw new Error(signData.error || `Could not prepare upload for ${file.name}.`);
+          }
 
-      for (let i = 0; i < files.length; i += batchSize) {
-        const batch = files.slice(i, i + batchSize);
-        const formData = new FormData();
-        formData.append("project", projectDir.trim() || "studio-project");
-        for (const f of batch) {
-          formData.append("files", f);
-        }
+          const cloudinaryForm = new FormData();
+          cloudinaryForm.append("file", file);
+          cloudinaryForm.append("api_key", signData.apiKey);
+          cloudinaryForm.append("timestamp", signData.timestamp);
+          cloudinaryForm.append("folder", signData.folder);
+          cloudinaryForm.append("public_id", signData.publicId);
+          cloudinaryForm.append("overwrite", "false");
+          cloudinaryForm.append("signature", signData.signature);
 
-        const res = await fetch("/api/admin/cloudinary/upload", {
-          method: "POST",
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Upload failed");
+          const uploadRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`,
+            { method: "POST", body: cloudinaryForm }
+          );
+          const uploadData = await uploadRes.json().catch(() => ({}));
+          if (!uploadRes.ok || typeof uploadData.secure_url !== "string") {
+            throw new Error(
+              uploadData.error?.message || `Cloudinary upload failed for ${file.name}.`
+            );
+          }
+          uploadedUrls[index] = uploadData.secure_url;
+          completed++;
+          setUploadProgress({ done: completed, total: files.length });
         }
-        const batchUrls = (data.uploaded || []).map(
-          (u: { url: string }) => u.url
-        );
-        uploadedUrls.push(...batchUrls);
-        setUploadProgress({
-          done: Math.min(files.length, i + batch.length),
-          total: files.length,
-        });
-      }
+      };
+
+      // Keep a small concurrency cap to avoid flooding the browser/network.
+      await Promise.all(Array.from({ length: Math.min(3, files.length) }, () => worker()));
 
       if (target === "cover" && uploadedUrls[0]) {
         onChangeCover(uploadedUrls[0]);
@@ -127,12 +139,21 @@ export default function ProjectMediaEditor({
       } else if (uploadedUrls.length > 0) {
         const nextImages = [...images, ...uploadedUrls];
         onChangeImages(nextImages);
-        if (!cover) {
-          onChangeCover(uploadedUrls[0]);
-        }
+        if (!cover) onChangeCover(uploadedUrls[0]);
         onFocusField("images");
       }
     } catch (err) {
+      // Clean up any assets that succeeded before another file in the batch failed.
+      const completedUrls = uploadedUrls.filter(Boolean);
+      await Promise.allSettled(
+        completedUrls.map((url) =>
+          fetch("/api/admin/cloudinary/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          })
+        )
+      );
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
@@ -140,35 +161,36 @@ export default function ProjectMediaEditor({
     }
   };
 
-  const handleAddGalleryUrl = () => {
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    setError(null);
-    onChangeImages([...images, trimmed]);
-    if (!cover) {
-      onChangeCover(trimmed);
-    }
-    setUrlInput("");
-    onFocusField("images");
-  };
-
-  const handleSetCoverUrl = () => {
-    const trimmed = coverUrlInput.trim();
-    if (!trimmed) return;
-    setError(null);
-    onChangeCover(trimmed);
-    setCoverUrlInput("");
-    onFocusField("cover");
-  };
-
-  const handleRemoveImage = (index: number) => {
+  const handleRemoveImage = async (index: number) => {
     const removed = images[index];
+    if (!removed) return;
+    const confirmed = window.confirm(
+      "Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
+    );
+    if (!confirmed) return;
+
     const next = images.filter((_, idx) => idx !== index);
+    // Update local editor state first so a deleted asset is not retained as the cover.
     onChangeImages(next);
-    if (cover === removed && next.length > 0) {
-      onChangeCover(next[0]);
-    }
+    if (cover === removed) onChangeCover(next[0] || "");
     onFocusField("images");
+
+    if (!removed.includes("res.cloudinary.com")) return;
+    try {
+      const res = await fetch("/api/admin/cloudinary/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: removed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Image was removed from the editor, but Cloudinary deletion failed.");
+      } else {
+        setError(null);
+      }
+    } catch {
+      setError("Image was removed from the editor, but Cloudinary deletion could not be confirmed.");
+    }
   };
 
   const handleDropReorder = (targetIndex: number) => {
@@ -251,52 +273,6 @@ export default function ProjectMediaEditor({
             )}
           </div>
 
-          <div className="space-y-4 max-w-xl">
-            <div className="space-y-1.5">
-              <label htmlFor="cover-url-input" className={ui.label}>
-                Cover Image URL
-              </label>
-              <input
-                id="cover-url-input"
-                type="url"
-                value={cover}
-                onFocus={() => onFocusField("cover")}
-                onChange={(e) => onChangeCover(e.target.value)}
-                placeholder="https://res.cloudinary.com/..."
-                className={ui.input}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="cover-replace-url" className={ui.label}>
-                Replace via URL
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="cover-replace-url"
-                  type="url"
-                  value={coverUrlInput}
-                  onFocus={() => onFocusField("cover")}
-                  onChange={(e) => setCoverUrlInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleSetCoverUrl();
-                    }
-                  }}
-                  placeholder="Paste new cover URL…"
-                  className={ui.input}
-                />
-                <button
-                  type="button"
-                  onClick={handleSetCoverUrl}
-                  className={ui.btnTonal}
-                >
-                  Apply
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       ) : (
         <div
@@ -366,34 +342,6 @@ export default function ProjectMediaEditor({
               )}
             </div>
           )}
-
-          {/* Add by URL */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-              <input
-                type="url"
-                value={urlInput}
-                onFocus={() => onFocusField("images")}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddGalleryUrl();
-                  }
-                }}
-                placeholder="Add gallery image by URL…"
-                className="w-full rounded-lg bg-[#15171B] pl-10 pr-3.5 py-2.5 text-sm text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAddGalleryUrl}
-              className={ui.btnTonal}
-            >
-              Add URL
-            </button>
-          </div>
 
           {/* Gallery Grid */}
           {images.length === 0 ? (
