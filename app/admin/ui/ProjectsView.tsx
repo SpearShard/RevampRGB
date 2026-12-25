@@ -208,14 +208,7 @@ export default function ProjectsView({
                 Reset filters
               </button>
             )}
-            <button
-              type="button"
-              onClick={onCreateProject}
-              className={ui.btnPrimary}
-            >
-              <Plus className="h-4 w-4" />
-              <span>New project</span>
-            </button>
+
           </div>
         </div>
       ) : viewMode === "list" ? (
