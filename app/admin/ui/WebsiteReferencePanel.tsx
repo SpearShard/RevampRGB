@@ -123,7 +123,7 @@ function ScaledPreviewCanvas({
   return (
     <div
       className={`overflow-hidden rounded-lg bg-[#050507] ring-1 ring-white/[0.08] ${
-        expanded ? "max-h-[82vh]" : "max-h-[680px]"
+        expanded ? "h-full max-h-none min-h-0" : "max-h-[680px]"
       } flex flex-col`}
     >
       {/* Simulated Browser / Status Bar */}
@@ -348,7 +348,7 @@ export default function WebsiteReferencePanel({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto bg-[#0B0C0E] p-3 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-hidden bg-[#0B0C0E] p-3 sm:p-5">
               <ScaledPreviewCanvas
                 values={values}
                 activeField={activeField}
