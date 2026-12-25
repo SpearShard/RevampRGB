@@ -146,6 +146,17 @@ export default function ProjectMediaEditor({
         onFocusField("images");
       }
     } catch (err) {
+      // Clean up any assets that succeeded before another file in the batch failed.
+      const completedUrls = uploadedUrls.filter(Boolean);
+      await Promise.allSettled(
+        completedUrls.map((url) =>
+          fetch("/api/admin/cloudinary/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          })
+        )
+      );
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
