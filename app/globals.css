@@ -121,3 +121,24 @@ body {
 .cms-shell *::-webkit-scrollbar-thumb:hover {
   background-color: rgba(255, 255, 255, 0.26);
 }
+
+
+/* RGB Studio SaaS refresh — theme compatibility layer for existing CMS views */
+.cms-shell { background: #f8fafc !important; color: #0f172a !important; }
+.cms-shell [class*="bg-[#0B0C0E]"] { background-color: #f8fafc !important; }
+.cms-shell [class*="bg-[#101215]"] { background-color: #ffffff !important; }
+.cms-shell [class*="bg-[#15171B]"] { background-color: #ffffff !important; }
+.cms-shell [class*="bg-[#1C1F24]"] { background-color: #f1f5f9 !important; }
+.cms-shell [class*="bg-[#252930]"] { background-color: #e2e8f0 !important; }
+.cms-shell [class*="text-[#F2F4F7]"], .cms-shell [class*="text-[#E5E7EB]"] { color: #0f172a !important; }
+.cms-shell [class*="text-[#D1D5DB]"] { color: #334155 !important; }
+.cms-shell [class*="text-[#9CA3AF]"] { color: #64748b !important; }
+.cms-shell [class*="text-[#6B7280]"] { color: #94a3b8 !important; }
+.cms-shell [class*="text-white"] { color: #0f172a !important; }
+.cms-shell [class*="border-white/[0.07]"], .cms-shell [class*="border-white/[0.08]"] { border-color: #e2e8f0 !important; }
+.cms-shell [class*="ring-white/[0.08]"] { --tw-ring-color: #e2e8f0 !important; }
+.cms-shell input, .cms-shell textarea, .cms-shell select { color: #0f172a; }
+.cms-shell input::placeholder, .cms-shell textarea::placeholder { color: #94a3b8; }
+.cms-shell option { background: #ffffff; color: #0f172a; }
+.cms-shell .bg-black\/70, .cms-shell .bg-black\/80 { background-color: rgb(15 23 42 / 0.45) !important; }
+.cms-shell .cms-page-enter { animation-duration: 160ms; }
