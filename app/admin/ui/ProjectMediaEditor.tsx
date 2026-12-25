@@ -87,8 +87,8 @@ export default function ProjectMediaEditor({
     setUploading(true);
     setUploadProgress({ done: 0, total: files.length });
 
+    const uploadedUrls: string[] = [];
     try {
-      const uploadedUrls: string[] = [];
       let nextIndex = 0;
       let completed = 0;
       const worker = async () => {
