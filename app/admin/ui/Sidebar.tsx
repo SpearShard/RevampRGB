@@ -1,215 +1,47 @@
 "use client";
 
 import React from "react";
-import {
-  LayoutGrid,
-  FolderKanban,
-  Tags,
-  Images,
-  HardDrive,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { LayoutGrid, FolderKanban, Tags, Images, HardDrive, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import type { AdminRole, WorkspaceNav } from "./types";
 
 type Props = {
-  activeNav: WorkspaceNav;
-  onSelectNav: (nav: WorkspaceNav) => void;
-  collapsed: boolean;
-  onToggleCollapse: () => void;
-  email: string;
-  role: AdminRole;
-  projectCount: number;
-  categoryCount: number;
-  onSignOut: () => void;
+  activeNav: WorkspaceNav; onSelectNav: (nav: WorkspaceNav) => void;
+  collapsed: boolean; onToggleCollapse: () => void; email: string; role: AdminRole;
+  projectCount: number; categoryCount: number; onSignOut: () => void;
 };
 
-export default function Sidebar({
-  activeNav,
-  onSelectNav,
-  collapsed,
-  onToggleCollapse,
-  email,
-  role,
-  projectCount,
-  categoryCount,
-  onSignOut,
-}: Props) {
-  const workspaceItems: Array<{
-    id: WorkspaceNav;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    count?: number;
-  }> = [
-    { id: "overview", label: "Overview", icon: LayoutGrid },
-    { id: "projects", label: "Projects", icon: FolderKanban, count: projectCount },
-    { id: "categories", label: "Categories", icon: Tags, count: categoryCount },
-    { id: "media", label: "Media", icon: Images },
+export default function Sidebar({ activeNav, onSelectNav, collapsed, onToggleCollapse, email, role, projectCount, categoryCount, onSignOut }: Props) {
+  const workspaceItems = [
+    { id: "overview" as WorkspaceNav, label: "Overview", icon: LayoutGrid },
+    { id: "projects" as WorkspaceNav, label: "Projects", icon: FolderKanban, count: projectCount },
+    { id: "categories" as WorkspaceNav, label: "Categories", icon: Tags, count: categoryCount },
+    { id: "media" as WorkspaceNav, label: "Media library", icon: Images },
   ];
-
-  const systemItems: Array<{
-    id: WorkspaceNav;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }> = [{ id: "storage", label: "Storage", icon: HardDrive }];
-
-  return (
-    <aside
-      className={`hidden md:flex md:sticky md:top-0 md:h-screen flex-col shrink-0 border-r border-white/[0.07] bg-[#101215] transition-[width] duration-200 ease-in ${
-        collapsed ? "w-[64px]" : "w-[228px]"
-      }`}
-    >
-      {/* Brand Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.07] px-3.5">
-        <div
-          className={`flex items-center overflow-hidden ${
-            collapsed ? "justify-center w-full" : ""
-          }`}
-        >
-          <img
-            src="/logo.svg"
-            alt="RGB Design Studio"
-            className="h-5 w-auto shrink-0 opacity-95"
-          />
-        </div>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
-          >
-            <PanelLeftClose className="h-4 w-4" />
-          </button>
-        )}
+  const systemItems = [{ id: "storage" as WorkspaceNav, label: "Storage", icon: HardDrive }];
+  const navItem = (item: typeof workspaceItems[number] | typeof systemItems[number]) => {
+    const Icon = item.icon, active = activeNav === item.id;
+    return <button key={item.id} type="button" title={collapsed ? item.label : undefined} onClick={() => onSelectNav(item.id)}
+      className={`group flex w-full items-center rounded-lg px-3 py-2.5 text-[13px] transition-colors ${collapsed ? "justify-center" : "gap-3"} ${active ? "bg-slate-100 text-slate-900 font-semibold" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}>
+      <Icon className={`h-[17px] w-[17px] shrink-0 ${active ? "text-slate-800" : "text-slate-400 group-hover:text-slate-600"}`} />
+      {!collapsed && <><span className="flex-1 text-left">{item.label}</span>{("count" in item && typeof item.count === "number") && <span className={`text-xs tabular-nums ${active ? "text-slate-600" : "text-slate-400"}`}>{item.count}</span>}</>}
+    </button>;
+  };
+  return <aside className={`hidden md:flex md:sticky md:top-0 md:h-screen flex-col shrink-0 border-r border-slate-200 bg-white transition-[width] duration-200 ${collapsed ? "w-[68px]" : "w-[240px]"}`}>
+    <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-slate-100 px-4">
+      <div className={`flex items-center ${collapsed ? "justify-center w-full" : "gap-2.5"}`}>
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-bold tracking-tight text-white">RGB</span>
+        {!collapsed && <div><p className="text-[14px] font-semibold tracking-tight text-slate-900">RGB Studio</p><p className="text-[10px] font-medium tracking-[0.08em] text-slate-400">CONTENT WORKSPACE</p></div>}
       </div>
-
-      {collapsed && (
-        <div className="flex shrink-0 justify-center border-b border-white/[0.07] py-2">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title="Expand sidebar"
-            aria-label="Expand sidebar"
-            className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Navigation */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-6">
-        <div>
-          {!collapsed && (
-            <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
-              Workspace
-            </p>
-          )}
-          <nav className="space-y-0.5" aria-label="Workspace navigation">
-            {workspaceItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={collapsed ? item.label : undefined}
-                  onClick={() => onSelectNav(item.id)}
-                  className={`group flex w-full items-center rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ease-in ${
-                    collapsed ? "justify-center" : "justify-between"
-                  } ${
-                    isActive
-                      ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                      : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 transition-colors duration-150 ease-in ${
-                        isActive
-                          ? "text-[#F2F4F7]"
-                          : "text-[#6B7280] group-hover:text-[#9CA3AF]"
-                      }`}
-                    />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                  </span>
-                  {!collapsed && typeof item.count === "number" && (
-                    <span className="text-xs tabular-nums text-[#6B7280]">
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div>
-          {!collapsed && (
-            <p className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
-              System
-            </p>
-          )}
-          <nav className="space-y-0.5" aria-label="System navigation">
-            {systemItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={collapsed ? item.label : undefined}
-                  onClick={() => onSelectNav(item.id)}
-                  className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors duration-150 ease-in ${
-                    collapsed ? "justify-center" : ""
-                  } ${
-                    isActive
-                      ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                      : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-colors duration-150 ease-in ${
-                      isActive
-                        ? "text-[#F2F4F7]"
-                        : "text-[#6B7280] group-hover:text-[#9CA3AF]"
-                    }`}
-                  />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </div>
-
-      {/* Account Footer */}
-      <div className="shrink-0 border-t border-white/[0.07] p-2.5 space-y-1">
-        {!collapsed && (
-          <div className="px-2.5 py-1.5">
-            <p className="truncate text-[13px] font-medium text-[#E5E7EB]">
-              {email || "Studio Member"}
-            </p>
-            <p className="text-[11px] capitalize text-[#6B7280]">
-              {role} access
-            </p>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={onSignOut}
-          title={collapsed ? "Sign out" : undefined}
-          className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.04] hover:text-[#F2F4F7] ${
-            collapsed ? "justify-center" : ""
-          }`}
-        >
-          <LogOut className="h-4 w-4 shrink-0 text-[#6B7280]" />
-          {!collapsed && <span>Sign out</span>}
-        </button>
-      </div>
-    </aside>
-  );
+      {!collapsed && <button onClick={onToggleCollapse} title="Collapse sidebar" aria-label="Collapse sidebar" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><PanelLeftClose className="h-4 w-4"/></button>}
+    </div>
+    {collapsed && <div className="flex justify-center border-b border-slate-100 py-2"><button onClick={onToggleCollapse} title="Expand sidebar" aria-label="Expand sidebar" className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"><PanelLeftOpen className="h-4 w-4"/></button></div>}
+    <div className="flex-1 space-y-7 overflow-y-auto px-3 py-5">
+      <section><p className={`mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 ${collapsed ? "sr-only" : ""}`}>Workspace</p><nav className="space-y-1" aria-label="Workspace navigation">{workspaceItems.map(navItem)}</nav></section>
+      <section><p className={`mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 ${collapsed ? "sr-only" : ""}`}>Settings</p><nav className="space-y-1" aria-label="Settings navigation">{systemItems.map(navItem)}</nav></section>
+    </div>
+    <div className="shrink-0 border-t border-slate-100 p-3">
+      {!collapsed && <div className="mb-2 flex items-center gap-2.5 rounded-lg px-2 py-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{(email || "S").slice(0,1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-xs font-medium text-slate-800">{email || "Studio Member"}</p><p className="text-[10px] capitalize text-slate-400">{role} access</p></div></div>}
+      <button type="button" onClick={onSignOut} title={collapsed ? "Sign out" : undefined} className={`flex w-full items-center rounded-lg px-3 py-2 text-[13px] text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${collapsed ? "justify-center" : "gap-3"}`}><LogOut className="h-4 w-4"/>{!collapsed && "Sign out"}</button>
+    </div>
+  </aside>;
 }
