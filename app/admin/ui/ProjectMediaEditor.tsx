@@ -23,6 +23,7 @@ type Props = {
   onChangeCover: (url: string) => void;
   onChangeImages: (urls: string[]) => void;
   onFocusField: (field: EditableFieldKey) => void;
+  onUploadAsset: (url: string) => void;
 };
 
 function getUrlDisplayName(url: string): string {
@@ -45,6 +46,7 @@ export default function ProjectMediaEditor({
   onChangeCover,
   onChangeImages,
   onFocusField,
+  onUploadAsset,
 }: Props) {
   const canUploadLocal = role === "admin";
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +129,7 @@ export default function ProjectMediaEditor({
             );
           }
           uploadedUrls[index] = uploadData.secure_url;
+          onUploadAsset(uploadData.secure_url);
           completed++;
           setUploadProgress({ done: completed, total: files.length });
         }
