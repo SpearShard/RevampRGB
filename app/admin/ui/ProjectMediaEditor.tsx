@@ -66,16 +66,12 @@ export default function ProjectMediaEditor({
     target: "gallery" | "cover"
   ) => {
     if (!canUploadLocal) {
-      setError(
-        "Only Admin accounts can upload files directly. Paste an image URL instead."
-      );
+      setError("Only Admin accounts can upload files directly.");
       return;
     }
 
-    const files = Array.from(fileList).filter((f) =>
-      f.type.startsWith("image/")
-    );
-    if (files.length === 0) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (!files.length) {
       setError("Please select valid image files.");
       return;
     }
@@ -93,33 +89,52 @@ export default function ProjectMediaEditor({
 
     try {
       const uploadedUrls: string[] = [];
-      const batchSize = 20;
+      let nextIndex = 0;
+      let completed = 0;
+      const worker = async () => {
+        while (nextIndex < files.length) {
+          const index = nextIndex++;
+          const file = files[index];
+          const signRes = await fetch("/api/admin/cloudinary/sign-upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              project: projectDir.trim() || "studio-project",
+              filename: file.name,
+            }),
+          });
+          const signData = await signRes.json().catch(() => ({}));
+          if (!signRes.ok) {
+            throw new Error(signData.error || `Could not prepare upload for ${file.name}.`);
+          }
 
-      for (let i = 0; i < files.length; i += batchSize) {
-        const batch = files.slice(i, i + batchSize);
-        const formData = new FormData();
-        formData.append("project", projectDir.trim() || "studio-project");
-        for (const f of batch) {
-          formData.append("files", f);
-        }
+          const cloudinaryForm = new FormData();
+          cloudinaryForm.append("file", file);
+          cloudinaryForm.append("api_key", signData.apiKey);
+          cloudinaryForm.append("timestamp", signData.timestamp);
+          cloudinaryForm.append("folder", signData.folder);
+          cloudinaryForm.append("public_id", signData.publicId);
+          cloudinaryForm.append("overwrite", "false");
+          cloudinaryForm.append("signature", signData.signature);
 
-        const res = await fetch("/api/admin/cloudinary/upload", {
-          method: "POST",
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Upload failed");
+          const uploadRes = await fetch(
+            `https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`,
+            { method: "POST", body: cloudinaryForm }
+          );
+          const uploadData = await uploadRes.json().catch(() => ({}));
+          if (!uploadRes.ok || typeof uploadData.secure_url !== "string") {
+            throw new Error(
+              uploadData.error?.message || `Cloudinary upload failed for ${file.name}.`
+            );
+          }
+          uploadedUrls[index] = uploadData.secure_url;
+          completed++;
+          setUploadProgress({ done: completed, total: files.length });
         }
-        const batchUrls = (data.uploaded || []).map(
-          (u: { url: string }) => u.url
-        );
-        uploadedUrls.push(...batchUrls);
-        setUploadProgress({
-          done: Math.min(files.length, i + batch.length),
-          total: files.length,
-        });
-      }
+      };
+
+      // Keep a small concurrency cap to avoid flooding the browser/network.
+      await Promise.all(Array.from({ length: Math.min(3, files.length) }, () => worker()));
 
       if (target === "cover" && uploadedUrls[0]) {
         onChangeCover(uploadedUrls[0]);
@@ -127,9 +142,7 @@ export default function ProjectMediaEditor({
       } else if (uploadedUrls.length > 0) {
         const nextImages = [...images, ...uploadedUrls];
         onChangeImages(nextImages);
-        if (!cover) {
-          onChangeCover(uploadedUrls[0]);
-        }
+        if (!cover) onChangeCover(uploadedUrls[0]);
         onFocusField("images");
       }
     } catch (err) {
@@ -161,14 +174,36 @@ export default function ProjectMediaEditor({
     onFocusField("cover");
   };
 
-  const handleRemoveImage = (index: number) => {
+  const handleRemoveImage = async (index: number) => {
     const removed = images[index];
+    if (!removed) return;
+    const confirmed = window.confirm(
+      "Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
+    );
+    if (!confirmed) return;
+
     const next = images.filter((_, idx) => idx !== index);
+    // Update local editor state first so a deleted asset is not retained as the cover.
     onChangeImages(next);
-    if (cover === removed && next.length > 0) {
-      onChangeCover(next[0]);
-    }
+    if (cover === removed) onChangeCover(next[0] || "");
     onFocusField("images");
+
+    if (!removed.includes("res.cloudinary.com")) return;
+    try {
+      const res = await fetch("/api/admin/cloudinary/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: removed }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Image was removed from the editor, but Cloudinary deletion failed.");
+      } else {
+        setError(null);
+      }
+    } catch {
+      setError("Image was removed from the editor, but Cloudinary deletion could not be confirmed.");
+    }
   };
 
   const handleDropReorder = (targetIndex: number) => {
