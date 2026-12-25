@@ -284,7 +284,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
     : sectionCrumbs[activeNav];
 
   return (
-    <div className="min-h-screen bg-[#0B0C0E] text-[#F2F4F7] flex">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       <Sidebar
         activeNav={activeNav}
         onSelectNav={handleSelectNav}
