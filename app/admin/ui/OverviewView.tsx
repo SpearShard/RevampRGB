@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  Plus,
   ArrowUpRight,
   FolderKanban,
   Tags,
@@ -17,7 +16,6 @@ type Props = {
   projects: Project[];
   categories: Category[];
   loading: boolean;
-  onCreateProject: () => void;
   onEditProject: (project: Project) => void;
   onNavigate: (nav: WorkspaceNav) => void;
 };
@@ -26,7 +24,6 @@ export default function OverviewView({
   projects,
   categories,
   loading,
-  onCreateProject,
   onEditProject,
   onNavigate,
 }: Props) {
@@ -48,14 +45,6 @@ export default function OverviewView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onCreateProject}
-            className={ui.btnPrimary}
-          >
-            <Plus className="h-4 w-4" />
-            <span>New project</span>
-          </button>
           <a
             href="/"
             target="_blank"
@@ -101,14 +90,6 @@ export default function OverviewView({
               <p className="mt-1 text-[13px] text-[#9CA3AF]">
                 Create your first project to start publishing.
               </p>
-              <button
-                type="button"
-                onClick={onCreateProject}
-                className={`${ui.btnPrimary} mt-5`}
-              >
-                <Plus className="h-4 w-4" />
-                <span>Create project</span>
-              </button>
             </div>
           ) : (
             <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">

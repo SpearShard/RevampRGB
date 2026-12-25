@@ -37,6 +37,7 @@ import ConfirmModal from "./ConfirmModal";
 type Props = {
   project: Project | null;
   categories: Category[];
+  initialCategorySlug?: string;
   role: AdminRole;
   onSaved: (saved: Project) => void;
   onCancel: () => void;
@@ -60,6 +61,7 @@ const SECTIONS: Array<{
 export default function ProjectEditor({
   project,
   categories,
+  initialCategorySlug,
   role,
   onSaved,
   onCancel,
@@ -75,7 +77,7 @@ export default function ProjectEditor({
   const [title, setTitle] = useState(project?.title || "");
   const [subtitle, setSubtitle] = useState(project?.subtitle || "");
   const [categorySlug, setCategorySlug] = useState(
-    project?.category_slug || categories[0]?.slug || ""
+    project?.category_slug || initialCategorySlug || categories[0]?.slug || ""
   );
   const [dir, setDir] = useState(project?.dir || "");
   const [dirManuallyEdited, setDirManuallyEdited] = useState(Boolean(project?.dir));
