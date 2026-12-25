@@ -3,6 +3,7 @@
 import React, { useCallback, useState, useEffect } from "react";
 import { X, LayoutGrid, FolderKanban, Tags, Images, HardDrive, LogOut } from "lucide-react";
 import type { AdminRole, Category, Project, WorkspaceNav } from "./types";
+import { slugifyCategory } from "./types";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import CommandPalette from "./CommandPalette";
@@ -36,6 +37,13 @@ export default function ProjectsDashboard({ email, role }: Props) {
   );
   const [editorSessionKey, setEditorSessionKey] = useState(0);
   const [newProjectCategorySlug, setNewProjectCategorySlug] = useState<string | undefined>(undefined);
+  const [categoryChooserOpen, setCategoryChooserOpen] = useState(false);
+  const [chosenCategorySlug, setChosenCategorySlug] = useState("");
+  const [createCategoryMode, setCreateCategoryMode] = useState(false);
+  const [newCategoryTitle, setNewCategoryTitle] = useState("");
+  const [newCategorySlug, setNewCategorySlug] = useState("");
+  const [categoryChooserError, setCategoryChooserError] = useState<string | null>(null);
+  const [categoryChooserBusy, setCategoryChooserBusy] = useState(false);
 
   // Delete confirmation modal
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
@@ -115,7 +123,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
     setEditorSessionKey((k) => k + 1);
   };
 
-  const handleEditProject = (project: Project) => {
+  const handleOpenGlobalCreate = () => {\n    setChosenCategorySlug(categories[0]?.slug || "");\n    setCreateCategoryMode(false);\n    setNewCategoryTitle("");\n    setNewCategorySlug("");\n    setCategoryChooserError(null);\n    setCategoryChooserOpen(true);\n  };\n\n  const handleContinueGlobalCreate = async () => {\n    setCategoryChooserError(null);\n    setCategoryChooserBusy(true);\n    try {\n      let categorySlug = chosenCategorySlug;\n      if (createCategoryMode) {\n        const title = newCategoryTitle.trim();\n        const slug = newCategorySlug.trim().toLowerCase();\n        if (!title || !/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(slug)) {\n          throw new Error("Enter a category title and a valid lowercase underscore slug.");\n        }\n        const res = await fetch("/api/admin/categories", {\n          method: "POST",\n          headers: { "Content-Type": "application/json" },\n          body: JSON.stringify({ title, slug, sort_order: categories.length + 1 }),\n        });\n        const data = await res.json();\n        if (!res.ok) throw new Error(data.error || "Failed to create category.");\n        handleCategoryCreated(data.category);\n        categorySlug = data.category.slug;\n      } else if (!categorySlug) {\n        throw new Error("Choose a category first.");\n      }\n      setCategoryChooserOpen(false);\n      handleCreateProject(categorySlug);\n    } catch (err) {\n      setCategoryChooserError(err instanceof Error ? err.message : "Could not continue.");\n    } finally {\n      setCategoryChooserBusy(false);\n    }\n  };\n\n  const handleEditProject = (project: Project) => {
     setActiveNav("projects");
     setEditingProject(project);
     setEditorSessionKey((k) => k + 1);
@@ -268,13 +276,13 @@ export default function ProjectsDashboard({ email, role }: Props) {
         </div>
       )}
 
-      {/* Main Content Shell */}
+      {categoryChooserOpen && (\n        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setCategoryChooserOpen(false)}>\n          <section role="dialog" aria-modal="true" aria-labelledby="new-project-category-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#15171B] p-6 shadow-2xl">\n            <div className="mb-5 flex items-start justify-between gap-4">\n              <div><h2 id="new-project-category-title" className="text-lg font-semibold text-[#F2F4F7]">New project</h2><p className="mt-1 text-sm text-[#9CA3AF]">Choose where this project belongs.</p></div>\n              <button type="button" aria-label="Close" onClick={() => setCategoryChooserOpen(false)} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white/[0.06] hover:text-white"><X className="h-4 w-4" /></button>\n            </div>\n            <div className="space-y-4">\n              <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Category\n                <select value={createCategoryMode ? "__create__" : chosenCategorySlug} onChange={(e) => { const v=e.target.value; setCreateCategoryMode(v === "__create__"); if(v !== "__create__") setChosenCategorySlug(v); }} className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30">\n                  {categories.map((cat) => <option key={cat.slug} value={cat.slug}>{cat.title}</option>)}\n                  <option value="__create__">+ Create a new category…</option>\n                </select>\n              </label>\n              {createCategoryMode && (\n                <div className="space-y-3">\n                  <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Category title<input value={newCategoryTitle} onChange={(e) => { setNewCategoryTitle(e.target.value); setNewCategorySlug(slugifyCategory(e.target.value)); }} placeholder="e.g. Spatial Design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30" /></label>\n                  <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Slug<input value={newCategorySlug} onChange={(e) => setNewCategorySlug(e.target.value)} placeholder="spatial_design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30" /></label>\n                </div>\n              )}\n              {categoryChooserError && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{categoryChooserError}</p>}\n              <button type="button" disabled={categoryChooserBusy || (!createCategoryMode && !chosenCategorySlug)} onClick={() => void handleContinueGlobalCreate()} className="w-full rounded-lg bg-[#F2F4F7] px-4 py-3 text-sm font-medium text-[#101215] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">{categoryChooserBusy ? "Creating…" : createCategoryMode ? "Create category & continue" : "Continue to project editor"}</button>\n            </div>\n          </section>\n        </div>\n      )}\n\n      {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
           breadcrumbs={currentBreadcrumbs}
           isEditing={isEditing}
           onOpenCommandPalette={() => setCommandOpen(true)}
-          onCreateProject={handleCreateProject}
+          onCreateProject={handleOpenGlobalCreate}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
