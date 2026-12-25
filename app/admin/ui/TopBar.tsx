@@ -26,12 +26,12 @@ export default function TopBar({
   onOpenMobileMenu,
 }: Props) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-[#0B0C0E]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-white/[0.07] bg-[#09090B]/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="rounded-lg p-2 text-[#9CA3AF] hover:bg-white/[0.06] hover:text-[#F2F4F7] md:hidden"
+          className="rounded-lg p-2 text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#FAFAFA] md:hidden"
           aria-label="Open navigation"
         >
           <Menu className="h-4 w-4" />
@@ -46,13 +46,13 @@ export default function TopBar({
             return (
               <React.Fragment key={`${crumb}-${idx}`}>
                 {idx > 0 && (
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#4B5563]" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#52525B]" />
                 )}
                 <span
                   className={
                     isLast
-                      ? "truncate font-medium text-[#F2F4F7]"
-                      : "hidden sm:inline truncate text-[#6B7280]"
+                      ? "truncate font-medium text-[#FAFAFA]"
+                      : "hidden sm:inline truncate text-[#71717A]"
                   }
                 >
                   {crumb}
@@ -67,11 +67,11 @@ export default function TopBar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#15171B] px-3 py-1.5 text-[13px] text-[#9CA3AF] ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-[#1C1F24] hover:text-[#F2F4F7]"
+          className="inline-flex items-center gap-2 rounded-lg bg-[#121215] px-3 py-1.5 text-[13px] text-[#A1A1AA] ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-[#18181B] hover:text-[#FAFAFA]"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden md:inline-flex items-center rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-[#9CA3AF]">
+          <kbd className="hidden md:inline-flex items-center rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-[#A1A1AA]">
             ⌘K
           </kbd>
         </button>

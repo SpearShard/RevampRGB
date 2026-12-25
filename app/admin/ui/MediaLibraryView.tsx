@@ -130,7 +130,7 @@ export default function MediaLibraryView({
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
         <h1 className={ui.pageTitle}>Media Library</h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
+        <p className="mt-1 text-sm text-[#A1A1AA]">
           Browse all project cover and gallery assets across the studio catalog.
         </p>
       </div>
@@ -138,13 +138,13 @@ export default function MediaLibraryView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[220px] max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter by project or filename…"
-              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="w-full rounded-lg bg-[#121215] pl-9 pr-3 py-2 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
 
@@ -156,13 +156,13 @@ export default function MediaLibraryView({
           />
         </div>
 
-        <span className="text-[13px] text-[#6B7280] tabular-nums">
+        <span className="text-[13px] text-[#71717A] tabular-nums">
           {assets.length} {assets.length === 1 ? "asset" : "assets"}
         </span>
       </div>
 
       {assets.length === 0 ? (
-        <div className="rounded-xl bg-[#15171B] p-12 text-center text-[13px] text-[#6B7280]">
+        <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-12 text-center text-[13px] text-[#71717A]">
           No media assets match your filter.
         </div>
       ) : (
@@ -170,12 +170,12 @@ export default function MediaLibraryView({
           {assets.map((asset, idx) => (
             <div
               key={`${asset.project.id}-${asset.url}-${idx}`}
-              className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors duration-150 ease-in hover:bg-[#191C21]"
+              className="group overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] transition-colors duration-150 ease-in hover:bg-[#16161A]"
             >
               <button
                 type="button"
                 onClick={() => setLightboxIndex(idx)}
-                className="relative block aspect-[4/3] w-full overflow-hidden bg-[#0B0C0E] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="relative block aspect-[4/3] w-full overflow-hidden bg-[#09090B] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
                 aria-label={`Preview ${asset.project.title} ${asset.role.toLowerCase()} image`}
               >
                 <img
@@ -184,23 +184,23 @@ export default function MediaLibraryView({
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-300 ease-in group-hover:scale-[1.03]"
                 />
-                <span className="absolute left-2.5 top-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E5E7EB]">
+                <span className="absolute left-2.5 top-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7]">
                   {asset.role}
                 </span>
-                <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-black/70 text-[#E5E7EB] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <span className="absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-md bg-black/70 text-[#E4E4E7] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                   <Maximize2 className="h-3.5 w-3.5" />
                 </span>
               </button>
 
               <div className="p-3.5 space-y-2.5">
-                <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
+                <p className="truncate text-[13px] font-medium text-[#FAFAFA]">
                   {asset.project.title}
                 </p>
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => handleCopy(asset.url)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1F24] px-2.5 py-1 text-xs text-[#D1D5DB] transition-colors duration-150 ease-in hover:bg-[#252930] hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#18181B] px-2.5 py-1 text-xs text-[#D4D4D8] transition-colors duration-150 ease-in hover:bg-[#222227] hover:text-white"
                   >
                     {copiedUrl === asset.url ? (
                       <>
@@ -219,7 +219,7 @@ export default function MediaLibraryView({
                     onClick={() => onEditProject(asset.project)}
                     title="Open project"
                     aria-label="Open project"
-                    className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                    className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#FAFAFA]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -241,14 +241,14 @@ export default function MediaLibraryView({
             className="flex items-center justify-between gap-4 border-b border-white/[0.08] px-5 py-3.5"
           >
             <div className="min-w-0 flex items-center gap-3">
-              <span className="shrink-0 rounded-md bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#E5E7EB]">
+              <span className="shrink-0 rounded-md bg-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7]">
                 {activeAsset.role}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-[#F2F4F7]">
+                <p className="truncate text-sm font-medium text-[#FAFAFA]">
                   {activeAsset.project.title}
                 </p>
-                <p className="truncate text-xs text-[#9CA3AF]">
+                <p className="truncate text-xs text-[#A1A1AA]">
                   {getUrlDisplayName(activeAsset.url)} · {lightboxIndex + 1} /{" "}
                   {assets.length}
                 </p>
@@ -289,7 +289,7 @@ export default function MediaLibraryView({
                 type="button"
                 onClick={() => setLightboxIndex(null)}
                 aria-label="Close lightbox"
-                className="rounded-lg p-2 text-[#9CA3AF] hover:bg-white/[0.08] hover:text-white"
+                className="rounded-lg p-2 text-[#A1A1AA] hover:bg-white/[0.08] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -305,7 +305,7 @@ export default function MediaLibraryView({
                 type="button"
                 onClick={showPrev}
                 aria-label="Previous image"
-                className="absolute left-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#15171B]/85 text-[#F2F4F7] ring-1 ring-white/[0.12] transition-colors hover:bg-[#23272E]"
+                className="absolute left-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#121215]/85 text-[#FAFAFA] ring-1 ring-white/[0.12] transition-colors hover:bg-[#202024]"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -322,7 +322,7 @@ export default function MediaLibraryView({
                 type="button"
                 onClick={showNext}
                 aria-label="Next image"
-                className="absolute right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#15171B]/85 text-[#F2F4F7] ring-1 ring-white/[0.12] transition-colors hover:bg-[#23272E]"
+                className="absolute right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#121215]/85 text-[#FAFAFA] ring-1 ring-white/[0.12] transition-colors hover:bg-[#202024]"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>

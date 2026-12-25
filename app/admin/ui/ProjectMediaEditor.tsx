@@ -229,7 +229,7 @@ export default function ProjectMediaEditor({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className={ui.sectionTitle}>Cover Image</h3>
-              <p className="mt-1 text-[13px] text-[#9CA3AF]">
+              <p className="mt-1 text-[13px] text-[#A1A1AA]">
                 Primary thumbnail displayed in the Projects directory hover card.
               </p>
             </div>
@@ -264,7 +264,7 @@ export default function ProjectMediaEditor({
             )}
           </div>
 
-          <div className="aspect-[16/10] w-full max-w-md overflow-hidden rounded-xl bg-[#15171B] ring-1 ring-white/[0.08]">
+          <div className="aspect-[16/10] w-full max-w-md overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] ring-1 ring-white/[0.08]">
             {cover ? (
               <img
                 src={cover}
@@ -272,7 +272,7 @@ export default function ProjectMediaEditor({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-[#6B7280]">
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-[#71717A]">
                 <ImagePlus className="h-6 w-6" />
                 <span className="text-[13px]">No cover image set</span>
               </div>
@@ -289,7 +289,7 @@ export default function ProjectMediaEditor({
             <h3 className={ui.sectionTitle}>
               Gallery Images ({images.length})
             </h3>
-            <p className="mt-1 text-[13px] text-[#9CA3AF]">
+            <p className="mt-1 text-[13px] text-[#A1A1AA]">
               Drag images to reorder the editorial sequence, or click the star to set a cover image.
             </p>
           </div>
@@ -311,8 +311,8 @@ export default function ProjectMediaEditor({
               onClick={() => fileInputRef.current?.click()}
               className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 py-8 text-center transition-colors ${
                 dragOver
-                  ? "border-white/40 bg-[#1C1F24]"
-                  : "border-white/[0.12] bg-[#15171B] hover:border-white/[0.24] hover:bg-[#191C21]"
+                  ? "border-white/40 bg-[#18181B]"
+                  : "border-white/[0.12] bg-[#121215] hover:border-white/[0.24] hover:bg-[#16161A]"
               }`}
             >
               <input
@@ -330,18 +330,18 @@ export default function ProjectMediaEditor({
               />
               {uploading && uploadProgress ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin text-[#F2F4F7]" />
-                  <p className="text-[13px] font-medium text-[#F2F4F7]">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#FAFAFA]" />
+                  <p className="text-[13px] font-medium text-[#FAFAFA]">
                     Uploading {uploadProgress.done} of {uploadProgress.total}…
                   </p>
                 </>
               ) : (
                 <>
-                  <Upload className="h-5 w-5 text-[#9CA3AF]" />
-                  <p className="text-[13px] text-[#E5E7EB]">
+                  <Upload className="h-5 w-5 text-[#A1A1AA]" />
+                  <p className="text-[13px] text-[#E4E4E7]">
                     Drop images here or click to upload
                   </p>
-                  <p className="text-xs text-[#6B7280]">
+                  <p className="text-xs text-[#71717A]">
                     Batch upload up to 20 images at once (max 20 MB each)
                   </p>
                 </>
@@ -351,7 +351,7 @@ export default function ProjectMediaEditor({
 
           {/* Gallery Grid */}
           {images.length === 0 ? (
-            <div className="rounded-xl bg-[#15171B] py-10 text-center text-[13px] text-[#6B7280]">
+            <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] py-10 text-center text-[13px] text-[#71717A]">
               No gallery images added yet.
             </div>
           ) : (
@@ -366,7 +366,7 @@ export default function ProjectMediaEditor({
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => handleDropReorder(idx)}
                     onDragEnd={() => setDraggedIdx(null)}
-                    className={`group overflow-hidden rounded-xl bg-[#15171B] transition-all ${
+                    className={`group overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] transition-all ${
                       draggedIdx === idx ? "opacity-40" : ""
                     } ${
                       isCover
@@ -374,19 +374,19 @@ export default function ProjectMediaEditor({
                         : "ring-1 ring-white/[0.07] hover:ring-white/[0.16]"
                     }`}
                   >
-                    <div className="relative aspect-[16/10] bg-[#0B0C0E]">
+                    <div className="relative aspect-[16/10] bg-[#09090B]">
                       <img
                         src={url}
                         alt={`Gallery item ${idx + 1}`}
                         className="h-full w-full object-cover"
                       />
                       <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E5E7EB]">
-                          <GripVertical className="h-3 w-3 text-[#9CA3AF]" />
+                        <span className="inline-flex items-center gap-1 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-[#E4E4E7]">
+                          <GripVertical className="h-3 w-3 text-[#A1A1AA]" />
                           {idx + 1}
                         </span>
                         {isCover && (
-                          <span className="rounded-md bg-[#F2F4F7] px-2 py-0.5 text-[11px] font-medium text-[#0B0C0E]">
+                          <span className="rounded-md bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-[#09090B]">
                             Cover
                           </span>
                         )}
@@ -394,7 +394,7 @@ export default function ProjectMediaEditor({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                      <span className="truncate text-xs text-[#9CA3AF]">
+                      <span className="truncate text-xs text-[#A1A1AA]">
                         {getUrlDisplayName(url)}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
@@ -409,7 +409,7 @@ export default function ProjectMediaEditor({
                           className={`rounded-md p-1.5 transition-colors ${
                             isCover
                               ? "text-amber-300"
-                              : "text-[#6B7280] hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                              : "text-[#71717A] hover:bg-white/[0.06] hover:text-[#FAFAFA]"
                           }`}
                         >
                           <Star
@@ -422,7 +422,7 @@ export default function ProjectMediaEditor({
                           onClick={() => handleRemoveImage(idx)}
                           title="Remove from gallery"
                           aria-label="Remove from gallery"
-                          className="rounded-md p-1.5 text-[#6B7280] transition-colors hover:bg-red-500/15 hover:text-red-300"
+                          className="rounded-md p-1.5 text-[#71717A] transition-colors hover:bg-red-500/15 hover:text-red-300"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

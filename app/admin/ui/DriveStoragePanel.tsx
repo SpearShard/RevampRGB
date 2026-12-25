@@ -81,30 +81,30 @@ export default function DriveStoragePanel() {
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
         <h1 className={ui.pageTitle}>Storage</h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
+        <p className="mt-1 text-sm text-[#A1A1AA]">
           Archive original project files in your private Google Drive folder.
         </p>
       </div>
 
-      <section className="rounded-xl bg-[#15171B] p-6 space-y-6">
+      <section className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-6 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className={ui.sectionTitle}>Google Drive Originals</h2>
-            <p className="mt-1 text-[13px] text-[#9CA3AF]">
+            <p className="mt-1 text-[13px] text-[#A1A1AA]">
               {status?.connected && status.account
                 ? `Connected to ${status.account}`
                 : "Connect your Google account to archive original assets."}
             </p>
           </div>
 
-          <span className="inline-flex items-center gap-2 text-xs text-[#9CA3AF]">
+          <span className="inline-flex items-center gap-2 text-xs text-[#A1A1AA]">
             <span
               className={`h-2 w-2 rounded-full ${
                 checking
                   ? "bg-amber-400"
                   : status?.connected
                     ? "bg-emerald-400"
-                    : "bg-[#6B7280]"
+                    : "bg-[#71717A]"
               }`}
             />
             {checking ? "Checking…" : status?.connected ? "Connected" : "Not connected"}
@@ -146,10 +146,10 @@ export default function DriveStoragePanel() {
         </div>
 
         {uploaded && (
-          <div className="rounded-lg bg-[#101215] p-4 space-y-1.5">
-            <p className="text-[13px] font-medium text-[#F2F4F7]">Upload complete</p>
-            <p className="break-all text-[13px] text-[#D1D5DB]">{uploaded.name}</p>
-            <p className="text-xs text-[#6B7280]">
+          <div className="rounded-lg bg-[#0E0E11] p-4 space-y-1.5">
+            <p className="text-[13px] font-medium text-[#FAFAFA]">Upload complete</p>
+            <p className="break-all text-[13px] text-[#D4D4D8]">{uploaded.name}</p>
+            <p className="text-xs text-[#71717A]">
               {(Number(uploaded.size) / (1024 * 1024)).toFixed(2)} MB · Stored in Google Drive
             </p>
             {uploaded.webViewLink && (
@@ -157,7 +157,7 @@ export default function DriveStoragePanel() {
                 href={uploaded.webViewLink}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 pt-1 text-[13px] text-[#F2F4F7] underline underline-offset-4 hover:text-white"
+                className="inline-flex items-center gap-1 pt-1 text-[13px] text-[#FAFAFA] underline underline-offset-4 hover:text-white"
               >
                 <span>Open in Drive</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -172,7 +172,7 @@ export default function DriveStoragePanel() {
           </p>
         )}
 
-        <p className="border-t border-white/[0.07] pt-4 text-xs text-[#6B7280]">
+        <p className="border-t border-white/[0.07] pt-4 text-xs text-[#71717A]">
           Maximum file size: 4 MB. Files uploaded here are archived privately in Google Drive and are not published to the portfolio.
         </p>
       </section>

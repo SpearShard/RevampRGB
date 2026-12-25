@@ -32,7 +32,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#0B0C0E] px-6 py-12 text-[#F2F4F7]">
+    <main className="flex min-h-screen items-center justify-center bg-[#09090B] px-6 py-12 text-[#FAFAFA]">
       <section className="w-full max-w-[400px] rounded-2xl bg-[#121418] p-8 ring-1 ring-white/[0.08] sm:p-10">
         <Link href="/project" className="inline-flex items-center gap-3">
           <Image
@@ -43,14 +43,14 @@ export default function AdminLogin() {
             priority
             className="h-5 w-auto object-contain object-left"
           />
-          <span className="border-l border-white/[0.12] pl-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#9CA3AF]">
+          <span className="border-l border-white/[0.12] pl-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#A1A1AA]">
             Studio CMS
           </span>
         </Link>
 
         <div className="mt-9">
           <h1 className={ui.pageTitle}>Sign in</h1>
-          <p className="mt-1.5 text-[13px] leading-5 text-[#9CA3AF]">
+          <p className="mt-1.5 text-[13px] leading-5 text-[#A1A1AA]">
             Continue with your studio Supabase account.
           </p>
         </div>
@@ -106,7 +106,7 @@ export default function AdminLogin() {
         <div className="mt-8 border-t border-white/[0.07] pt-5">
           <Link
             href="/project"
-            className="text-[13px] text-[#9CA3AF] transition-colors hover:text-[#F2F4F7]"
+            className="text-[13px] text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
           >
             ← Back to website
           </Link>

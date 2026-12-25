@@ -37,7 +37,7 @@ export default function OverviewView({
       <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className={ui.pageTitle}>Studio Workspace</h1>
-          <p className="mt-1.5 text-sm text-[#9CA3AF]">
+          <p className="mt-1.5 text-sm text-[#A1A1AA]">
             {loading
               ? "Loading studio catalog…"
               : `${projects.length} projects (${publishedCount} published, ${draftCount} drafts) across ${categories.length} disciplines.`}
@@ -52,9 +52,28 @@ export default function OverviewView({
             className={ui.btnTonal}
           >
             <span>Open live website</span>
-            <ArrowUpRight className="h-4 w-4 text-[#9CA3AF]" />
+            <ArrowUpRight className="h-4 w-4 text-[#A1A1AA]" />
           </a>
         </div>
+      </section>
+
+      {/* Studio Metrics Strip */}
+      <section className="grid grid-cols-2 divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        {[
+          { label: "Total Projects", value: loading ? "—" : projects.length, accent: "text-[#FAFAFA]" },
+          { label: "Published", value: loading ? "—" : publishedCount, accent: "text-emerald-400" },
+          { label: "Drafts", value: loading ? "—" : draftCount, accent: "text-[#D4D4D8]" },
+          { label: "Disciplines", value: loading ? "—" : categories.length, accent: "text-[#FAFAFA]" },
+        ].map((stat) => (
+          <div key={stat.label} className="px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[#71717A]">
+              {stat.label}
+            </p>
+            <p className={`mt-1.5 text-2xl font-medium tracking-[-0.03em] tabular-nums ${stat.accent}`}>
+              {stat.value}
+            </p>
+          </div>
+        ))}
       </section>
 
       {/* Main Content: Recent Projects + Disciplines */}
@@ -66,14 +85,14 @@ export default function OverviewView({
             <button
               type="button"
               onClick={() => onNavigate("projects")}
-              className="text-[13px] text-[#9CA3AF] transition-colors hover:text-[#F2F4F7]"
+              className="text-[13px] text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
             >
               All projects →
             </button>
           </div>
 
           {loading ? (
-            <div className="divide-y divide-white/[0.06] rounded-xl bg-[#15171B] overflow-hidden">
+            <div className="divide-y divide-white/[0.06] rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] overflow-hidden">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-4 px-4 py-3.5 animate-pulse">
                   <div className="h-10 w-14 rounded bg-white/[0.05]" />
@@ -85,14 +104,14 @@ export default function OverviewView({
               ))}
             </div>
           ) : recentProjects.length === 0 ? (
-            <div className="rounded-xl bg-[#15171B] p-10 text-center">
-              <p className="text-sm text-[#E5E7EB]">No projects yet</p>
-              <p className="mt-1 text-[13px] text-[#9CA3AF]">
+            <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-10 text-center">
+              <p className="text-sm text-[#E4E4E7]">No projects yet</p>
+              <p className="mt-1 text-[13px] text-[#A1A1AA]">
                 Create your first project to start publishing.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
+            <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07]">
               {recentProjects.map((project) => {
                 const liveUrl = getPublicProjectUrl(
                   project.category_slug,
@@ -101,14 +120,14 @@ export default function OverviewView({
                 return (
                   <div
                     key={project.id}
-                    className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[#1C1F24]"
+                    className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[#18181B]"
                   >
                     <button
                       type="button"
                       onClick={() => onEditProject(project)}
                       className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
                     >
-                      <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md bg-[#0B0C0E]">
+                      <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md bg-[#09090B]">
                         {project.cover ? (
                           <img
                             src={project.cover}
@@ -118,20 +137,20 @@ export default function OverviewView({
                         ) : null}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#F2F4F7]">
+                        <p className="truncate text-sm font-medium text-[#FAFAFA]">
                           {project.title}
                         </p>
-                        <p className="truncate text-[13px] text-[#9CA3AF]">
+                        <p className="truncate text-[13px] text-[#A1A1AA]">
                           {project.categories?.title || project.category_slug}
                         </p>
                       </div>
                     </button>
 
                     <div className="flex items-center gap-4 shrink-0">
-                      <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+                      <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#A1A1AA]">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            project.published ? "bg-emerald-400" : "bg-[#6B7280]"
+                            project.published ? "bg-emerald-400" : "bg-[#71717A]"
                           }`}
                         />
                         {project.published ? "Published" : "Draft"}
@@ -143,7 +162,7 @@ export default function OverviewView({
                           target="_blank"
                           rel="noopener noreferrer"
                           title="Open live page"
-                          className="rounded-md p-1.5 text-[#6B7280] opacity-0 transition-all hover:bg-white/[0.06] hover:text-[#F2F4F7] group-hover:opacity-100 focus:opacity-100"
+                          className="rounded-md p-1.5 text-[#71717A] opacity-0 transition-all hover:bg-white/[0.06] hover:text-[#FAFAFA] group-hover:opacity-100 focus:opacity-100"
                         >
                           <ArrowUpRight className="h-4 w-4" />
                         </a>
@@ -164,15 +183,15 @@ export default function OverviewView({
               <button
                 type="button"
                 onClick={() => onNavigate("categories")}
-                className="text-[13px] text-[#9CA3AF] transition-colors hover:text-[#F2F4F7]"
+                className="text-[13px] text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
               >
                 Manage
               </button>
             </div>
 
-            <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
+            <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07]">
               {categories.length === 0 ? (
-                <p className="px-4 py-4 text-[13px] text-[#6B7280]">
+                <p className="px-4 py-4 text-[13px] text-[#71717A]">
                   No categories defined.
                 </p>
               ) : (
@@ -185,12 +204,12 @@ export default function OverviewView({
                       key={cat.slug}
                       type="button"
                       onClick={() => onNavigate("categories")}
-                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-[#1C1F24]"
+                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-[#18181B]"
                     >
-                      <span className="truncate text-[#E5E7EB]">
+                      <span className="truncate text-[#E4E4E7]">
                         {cat.title}
                       </span>
-                      <span className="text-xs tabular-nums text-[#6B7280]">
+                      <span className="text-xs tabular-nums text-[#71717A]">
                         {count}
                       </span>
                     </button>
@@ -215,9 +234,9 @@ export default function OverviewView({
                     key={item.id}
                     type="button"
                     onClick={() => onNavigate(item.id)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-[#9CA3AF] transition-colors hover:bg-[#15171B] hover:text-[#F2F4F7]"
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-[#A1A1AA] transition-colors hover:bg-[#121215] hover:text-[#FAFAFA]"
                   >
-                    <Icon className="h-4 w-4 text-[#6B7280]" />
+                    <Icon className="h-4 w-4 text-[#71717A]" />
                     <span>{item.label}</span>
                   </button>
                 );

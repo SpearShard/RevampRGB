@@ -92,16 +92,16 @@ export default function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={toggleMenu}
-        className={`flex w-full items-center justify-between gap-2.5 rounded-lg bg-[#15171B] ${paddingClass} text-left text-[#E5E7EB] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in hover:bg-[#191C21] focus:outline-none focus:ring-2 focus:ring-white/30`}
+        className={`flex w-full items-center justify-between gap-2.5 rounded-lg bg-[#121215] ${paddingClass} text-left text-[#E4E4E7] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in hover:bg-[#16161A] focus:outline-none focus:ring-2 focus:ring-white/30`}
       >
         <span
-          className={`truncate ${selected ? "text-[#F2F4F7]" : "text-[#6B7280]"}`}
+          className={`truncate ${selected ? "text-[#FAFAFA]" : "text-[#71717A]"}`}
         >
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#6B7280] transition-transform duration-150 ease-in ${
-            open && !closing ? "rotate-180 text-[#D1D5DB]" : ""
+          className={`h-4 w-4 shrink-0 text-[#71717A] transition-transform duration-150 ease-in ${
+            open && !closing ? "rotate-180 text-[#D4D4D8]" : ""
           }`}
         />
       </button>
@@ -129,20 +129,20 @@ export default function Select({
                 }}
                 className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors duration-150 ease-in ${
                   isSelected
-                    ? "bg-[#23272E] text-[#F2F4F7] font-medium"
-                    : "text-[#D1D5DB] hover:bg-white/[0.06] hover:text-white"
+                    ? "bg-[#202024] text-[#FAFAFA] font-medium"
+                    : "text-[#D4D4D8] hover:bg-white/[0.06] hover:text-white"
                 }`}
               >
                 <div className="min-w-0">
                   <p className="truncate">{opt.label}</p>
                   {opt.description && (
-                    <p className="truncate text-[11px] text-[#6B7280]">
+                    <p className="truncate text-[11px] text-[#71717A]">
                       {opt.description}
                     </p>
                   )}
                 </div>
                 {isSelected && (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-[#F2F4F7]" />
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#FAFAFA]" />
                 )}
               </button>
             );

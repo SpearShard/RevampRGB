@@ -159,19 +159,19 @@ export default function ProjectEditor({
       return !cover.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Cover required" /> : <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />;
     }
     if (id === "gallery") {
-      return images.length > 0 ? <span className="text-[11px] tabular-nums text-[#6B7280]">{images.length}</span> : null;
+      return images.length > 0 ? <span className="text-[11px] tabular-nums text-[#71717A]">{images.length}</span> : null;
     }
     if (id === "overview") {
       return overview.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" /> : null;
     }
     if (id === "specs") {
-      return validSpecsCount > 0 ? <span className="text-[11px] tabular-nums text-[#6B7280]">{validSpecsCount}</span> : null;
+      return validSpecsCount > 0 ? <span className="text-[11px] tabular-nums text-[#71717A]">{validSpecsCount}</span> : null;
     }
     if (id === "video") {
       return video.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" /> : null;
     }
     if (id === "publishing") {
-      return <span className={"h-1.5 w-1.5 rounded-full " + (published ? "bg-emerald-400" : "bg-[#6B7280]")} title={published ? "Published" : "Draft"} />;
+      return <span className={"h-1.5 w-1.5 rounded-full " + (published ? "bg-emerald-400" : "bg-[#71717A]")} title={published ? "Published" : "Draft"} />;
     }
     return null;
   };
@@ -319,7 +319,7 @@ export default function ProjectEditor({
 
           <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <h1 className="truncate text-xl font-medium tracking-[-0.02em] text-[#F2F4F7]">
+              <h1 className="truncate text-xl font-medium tracking-[-0.02em] text-[#FAFAFA]">
                 {title.trim() || (isNew ? "Untitled Project" : project.title)}
               </h1>
               {isDirty && (
@@ -328,7 +328,7 @@ export default function ProjectEditor({
                 </span>
               )}
             </div>
-            <p className="truncate text-xs text-[#6B7280] mt-0.5">{liveUrl}</p>
+            <p className="truncate text-xs text-[#71717A] mt-0.5">{liveUrl}</p>
           </div>
         </div>
 
@@ -339,9 +339,9 @@ export default function ProjectEditor({
             className={ui.btnTonal}
           >
             {previewOpen ? (
-              <EyeOff className="h-4 w-4 text-[#9CA3AF]" />
+              <EyeOff className="h-4 w-4 text-[#A1A1AA]" />
             ) : (
-              <Eye className="h-4 w-4 text-[#9CA3AF]" />
+              <Eye className="h-4 w-4 text-[#A1A1AA]" />
             )}
             <span>{previewOpen ? "Hide preview" : "Preview"}</span>
           </button>
@@ -407,12 +407,12 @@ export default function ProjectEditor({
                 onClick={() => handleSelectSection(sec)}
                 className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-in ${
                   active
-                    ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                    : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
+                    ? "bg-[#18181B] text-[#FAFAFA] font-medium"
+                    : "text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#E4E4E7]"
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-xs tabular-nums text-[#6B7280]">
+                  <span className="text-xs tabular-nums text-[#71717A]">
                     {idx + 1}.
                   </span>
                   <span className="truncate">{sec.label}</span>
@@ -431,7 +431,7 @@ export default function ProjectEditor({
             <section className="space-y-6">
               <div>
                 <h2 className={ui.sectionTitle}>Project Details</h2>
-                <p className="mt-1 text-[13px] text-[#9CA3AF]">
+                <p className="mt-1 text-[13px] text-[#A1A1AA]">
                   Core title, discipline assignment, and routing key.
                 </p>
               </div>
@@ -514,7 +514,7 @@ export default function ProjectEditor({
                     placeholder="pavilion-of-light"
                     className={ui.input}
                   />
-                  <p className="text-xs text-[#6B7280]">
+                  <p className="text-xs text-[#71717A]">
                     Public route: {liveUrl}
                   </p>
                 </div>
@@ -552,7 +552,7 @@ export default function ProjectEditor({
             <section className="space-y-5 max-w-2xl">
               <div>
                 <h2 className={ui.sectionTitle}>Project Overview</h2>
-                <p className="mt-1 text-[13px] text-[#9CA3AF]">
+                <p className="mt-1 text-[13px] text-[#A1A1AA]">
                   Editorial description shown on the project detail page. Separate paragraphs with a blank line.
                 </p>
               </div>
@@ -566,7 +566,7 @@ export default function ProjectEditor({
                   placeholder="Write the project narrative…"
                   className={`${ui.input} min-h-[260px] resize-y leading-relaxed`}
                 />
-                <p className="text-xs text-[#6B7280] tabular-nums">
+                <p className="text-xs text-[#71717A] tabular-nums">
                   {overview.trim().length} characters ·{" "}
                   {overview.split(/\n+/).filter((p) => p.trim()).length} paragraphs
                 </p>
@@ -579,7 +579,7 @@ export default function ProjectEditor({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className={ui.sectionTitle}>Specifications</h2>
-                  <p className="mt-1 text-[13px] text-[#9CA3AF]">
+                  <p className="mt-1 text-[13px] text-[#A1A1AA]">
                     Structured label and value metadata rows.
                   </p>
                 </div>
@@ -594,13 +594,13 @@ export default function ProjectEditor({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-[#6B7280] mr-1">Presets:</span>
+                <span className="text-xs text-[#71717A] mr-1">Presets:</span>
                 {DEFAULT_SPEC_LABELS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => handleAddSpecRow(preset)}
-                    className="rounded-md bg-[#15171B] px-2.5 py-1 text-xs text-[#9CA3AF] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in hover:bg-[#1C1F24] hover:text-[#F2F4F7]"
+                    className="rounded-md bg-[#121215] px-2.5 py-1 text-xs text-[#A1A1AA] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in hover:bg-[#18181B] hover:text-[#FAFAFA]"
                   >
                     + {preset}
                   </button>
@@ -608,7 +608,7 @@ export default function ProjectEditor({
               </div>
 
               {specs.length === 0 ? (
-                <div className="rounded-xl bg-[#15171B] py-10 text-center text-[13px] text-[#6B7280]">
+                <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] py-10 text-center text-[13px] text-[#71717A]">
                   No specifications added yet.
                 </div>
               ) : (
@@ -642,7 +642,7 @@ export default function ProjectEditor({
                         type="button"
                         onClick={() => handleRemoveSpec(row.id)}
                         aria-label="Remove row"
-                        className="rounded-lg p-2.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300 justify-self-end"
+                        className="rounded-lg p-2.5 text-[#71717A] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300 justify-self-end"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -657,7 +657,7 @@ export default function ProjectEditor({
             <section className="space-y-6 max-w-2xl">
               <div>
                 <h2 className={ui.sectionTitle}>Video Embed</h2>
-                <p className="mt-1 text-[13px] text-[#9CA3AF]">
+                <p className="mt-1 text-[13px] text-[#A1A1AA]">
                   Paste a YouTube watch, share, or embed URL. It is automatically normalized for privacy-enhanced playback.
                 </p>
               </div>
@@ -679,10 +679,10 @@ export default function ProjectEditor({
 
               {normalizedVideoPreview && (
                 <div className="space-y-2">
-                  <p className="text-xs text-[#6B7280]">
+                  <p className="text-xs text-[#71717A]">
                     Embed preview: {normalizedVideoPreview}
                   </p>
-                  <div className="aspect-video w-full overflow-hidden rounded-xl bg-[#0B0C0E] ring-1 ring-white/[0.08]">
+                  <div className="aspect-video w-full overflow-hidden rounded-xl bg-[#09090B] ring-1 ring-white/[0.08]">
                     <iframe
                       src={normalizedVideoPreview}
                       title="Project video preview"
@@ -700,18 +700,18 @@ export default function ProjectEditor({
             <section className="space-y-8 max-w-2xl">
               <div>
                 <h2 className={ui.sectionTitle}>Publishing</h2>
-                <p className="mt-1 text-[13px] text-[#9CA3AF]">
+                <p className="mt-1 text-[13px] text-[#A1A1AA]">
                   Control public visibility on the portfolio website.
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[#15171B] p-5 space-y-4">
+              <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-medium text-[#F2F4F7]">
+                    <p className="text-sm font-medium text-[#FAFAFA]">
                       Public visibility
                     </p>
-                    <p className="text-[13px] text-[#9CA3AF]">
+                    <p className="text-[13px] text-[#A1A1AA]">
                       {published
                         ? "This project is visible in the public directory."
                         : "Saved as a draft and hidden from visitors."}
@@ -738,18 +738,18 @@ export default function ProjectEditor({
                   </button>
                 </div>
 
-                <div className="border-t border-white/[0.07] pt-3 text-xs text-[#9CA3AF]">
-                  Public URL: <span className="text-[#E5E7EB]">{liveUrl}</span>
+                <div className="border-t border-white/[0.07] pt-3 text-xs text-[#A1A1AA]">
+                  Public URL: <span className="text-[#E4E4E7]">{liveUrl}</span>
                 </div>
               </div>
 
               {!isNew && onRequestDelete && project && (
-                <div className="rounded-xl bg-[#15171B] p-5 flex items-center justify-between gap-4">
+                <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-5 flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-medium text-[#F2F4F7]">
+                    <p className="text-sm font-medium text-[#FAFAFA]">
                       Delete project
                     </p>
-                    <p className="text-[13px] text-[#9CA3AF]">
+                    <p className="text-[13px] text-[#A1A1AA]">
                       Permanently remove this project from the CMS database.
                     </p>
                   </div>
@@ -794,8 +794,8 @@ export default function ProjectEditor({
       </div>
 
       {isDirty && (
-        <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#15171B]/95 px-4 py-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.12] backdrop-blur-md">
-          <span className="flex items-center gap-2 text-[13px] text-[#E5E7EB]">
+        <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-[10px] bg-[#121215]/95 px-3.5 py-2 shadow-[0_18px_48px_rgba(0,0,0,0.72)] ring-1 ring-white/[0.12] backdrop-blur-md">
+          <span className="flex items-center gap-2 text-[13px] text-[#E4E4E7]">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
             <span>Unsaved changes</span>
           </span>
@@ -803,14 +803,14 @@ export default function ProjectEditor({
           <button
             type="button"
             onClick={handleBack}
-            className="rounded-full px-3 py-1 text-xs font-medium text-[#9CA3AF] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+            className="rounded-[6px] px-2.5 py-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-white/[0.06] hover:text-[#FAFAFA]"
           >
             Discard
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F4F7] px-3.5 py-1 text-xs font-medium text-[#0B0C0E] transition-colors hover:bg-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#FAFAFA] px-3 py-1 text-xs font-medium text-[#09090B] transition-colors hover:bg-white disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             <span>{saving ? "Saving…" : isNew ? "Create" : "Save"}</span>

@@ -284,7 +284,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
     : sectionCrumbs[activeNav];
 
   return (
-    <div className="min-h-screen bg-[#0B0C0E] text-[#F2F4F7] flex">
+    <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] flex">
       <Sidebar
         activeNav={activeNav}
         onSelectNav={handleSelectNav}
@@ -305,7 +305,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-64 flex-col border-r border-white/[0.07] bg-[#101215] p-4"
+            className="flex h-full w-64 flex-col border-r border-white/[0.07] bg-[#0E0E11] p-4"
           >
             <div className="flex items-center justify-between pb-4 border-b border-white/[0.07]">
               <img src="/logo.svg" alt="RGB Design Studio" className="h-5 w-auto" />
@@ -313,7 +313,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation"
-                className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:text-[#F2F4F7]"
+                className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -336,8 +336,8 @@ export default function ProjectsDashboard({ email, role }: Props) {
                     onClick={() => handleSelectNav(item.id)}
                     className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] transition-colors duration-150 ease-in ${
                       active
-                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                        : "text-[#9CA3AF] hover:text-[#F2F4F7]"
+                        ? "bg-[#18181B] text-[#FAFAFA] font-medium"
+                        : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -351,7 +351,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-[#9CA3AF] transition-colors duration-150 ease-in hover:text-[#F2F4F7]"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-[#A1A1AA] transition-colors duration-150 ease-in hover:text-[#FAFAFA]"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Sign out</span>
@@ -363,26 +363,26 @@ export default function ProjectsDashboard({ email, role }: Props) {
 
       {categoryChooserOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setCategoryChooserOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="new-project-category-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#15171B] p-6 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="new-project-category-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#121215] p-6 shadow-2xl">
             <div className="mb-5 flex items-start justify-between gap-4">
-              <div><h2 id="new-project-category-title" className="text-lg font-semibold text-[#F2F4F7]">New project</h2><p className="mt-1 text-sm text-[#9CA3AF]">Choose where this project belongs.</p></div>
-              <button type="button" aria-label="Close" onClick={() => setCategoryChooserOpen(false)} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white/[0.06] hover:text-white"><X className="h-4 w-4" /></button>
+              <div><h2 id="new-project-category-title" className="text-lg font-semibold text-[#FAFAFA]">New project</h2><p className="mt-1 text-sm text-[#A1A1AA]">Choose where this project belongs.</p></div>
+              <button type="button" aria-label="Close" onClick={() => setCategoryChooserOpen(false)} className="rounded-lg p-1.5 text-[#A1A1AA] hover:bg-white/[0.06] hover:text-white"><X className="h-4 w-4" /></button>
             </div>
             <div className="space-y-4">
-              <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Category
-                <select value={createCategoryMode ? "__create__" : chosenCategorySlug} onChange={(e) => { const v=e.target.value; setCreateCategoryMode(v === "__create__"); if(v !== "__create__") setChosenCategorySlug(v); }} className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30">
+              <label className="block text-xs font-medium uppercase tracking-wide text-[#A1A1AA]">Category
+                <select value={createCategoryMode ? "__create__" : chosenCategorySlug} onChange={(e) => { const v=e.target.value; setCreateCategoryMode(v === "__create__"); if(v !== "__create__") setChosenCategorySlug(v); }} className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#0E0E11] px-3 py-3 text-sm normal-case tracking-normal text-[#FAFAFA] outline-none focus:border-white/30">
                   {categories.map((cat) => <option key={cat.slug} value={cat.slug}>{cat.title}</option>)}
                   <option value="__create__">+ Create a new category…</option>
                 </select>
               </label>
               {createCategoryMode && (
                 <div className="space-y-3">
-                  <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Category title<input value={newCategoryTitle} onChange={(e) => { setNewCategoryTitle(e.target.value); setNewCategorySlug(slugifyCategory(e.target.value)); }} placeholder="e.g. Spatial Design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30" /></label>
-                  <label className="block text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">Slug<input value={newCategorySlug} onChange={(e) => setNewCategorySlug(e.target.value)} placeholder="spatial_design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#101215] px-3 py-3 text-sm normal-case tracking-normal text-[#F2F4F7] outline-none focus:border-white/30" /></label>
+                  <label className="block text-xs font-medium uppercase tracking-wide text-[#A1A1AA]">Category title<input value={newCategoryTitle} onChange={(e) => { setNewCategoryTitle(e.target.value); setNewCategorySlug(slugifyCategory(e.target.value)); }} placeholder="e.g. Spatial Design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#0E0E11] px-3 py-3 text-sm normal-case tracking-normal text-[#FAFAFA] outline-none focus:border-white/30" /></label>
+                  <label className="block text-xs font-medium uppercase tracking-wide text-[#A1A1AA]">Slug<input value={newCategorySlug} onChange={(e) => setNewCategorySlug(e.target.value)} placeholder="spatial_design" className="mt-2 w-full rounded-lg border border-white/[0.08] bg-[#0E0E11] px-3 py-3 text-sm normal-case tracking-normal text-[#FAFAFA] outline-none focus:border-white/30" /></label>
                 </div>
               )}
               {categoryChooserError && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{categoryChooserError}</p>}
-              <button type="button" disabled={categoryChooserBusy || (!createCategoryMode && !chosenCategorySlug)} onClick={() => void handleContinueGlobalCreate()} className="w-full rounded-lg bg-[#F2F4F7] px-4 py-3 text-sm font-medium text-[#101215] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">{categoryChooserBusy ? "Creating…" : createCategoryMode ? "Create category & continue" : "Continue to project editor"}</button>
+              <button type="button" disabled={categoryChooserBusy || (!createCategoryMode && !chosenCategorySlug)} onClick={() => void handleContinueGlobalCreate()} className="w-full rounded-lg bg-[#FAFAFA] px-4 py-3 text-sm font-medium text-[#0E0E11] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">{categoryChooserBusy ? "Creating…" : createCategoryMode ? "Create category & continue" : "Continue to project editor"}</button>
             </div>
           </section>
         </div>

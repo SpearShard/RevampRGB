@@ -99,7 +99,7 @@ export default function ProjectsView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className={ui.pageTitle}>Projects</h1>
-          <p className="mt-1 text-sm text-[#9CA3AF]">
+          <p className="mt-1 text-sm text-[#A1A1AA]">
             Manage portfolio entries, media sequences, and publication status.
           </p>
         </div>
@@ -109,13 +109,13 @@ export default function ProjectsView({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[220px] max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search projects…"
-              className="w-full rounded-lg bg-[#15171B] pl-9 pr-3 py-2 text-[13px] text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
+              className="w-full rounded-lg bg-[#121215] pl-9 pr-3 py-2 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 ease-in focus:outline-none focus:ring-2 focus:ring-white/30"
             />
           </div>
 
@@ -151,11 +151,11 @@ export default function ProjectsView({
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-[#6B7280] tabular-nums">
+          <span className="text-[13px] text-[#71717A] tabular-nums">
             {filtered.length} {filtered.length === 1 ? "project" : "projects"}
           </span>
 
-          <div className="flex items-center rounded-lg bg-[#15171B] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+          <div className="flex items-center rounded-lg bg-[#121215] p-0.5 ring-1 ring-inset ring-white/[0.08]">
             <button
               type="button"
               onClick={() => setViewMode("list")}
@@ -163,8 +163,8 @@ export default function ProjectsView({
               aria-label="List view"
               className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
                 viewMode === "list"
-                  ? "bg-[#23272E] text-[#F2F4F7]"
-                  : "text-[#6B7280] hover:text-[#D1D5DB]"
+                  ? "bg-[#202024] text-[#FAFAFA]"
+                  : "text-[#71717A] hover:text-[#D4D4D8]"
               }`}
             >
               <List className="h-4 w-4" />
@@ -176,8 +176,8 @@ export default function ProjectsView({
               aria-label="Grid view"
               className={`rounded-md p-1.5 transition-colors duration-150 ease-in ${
                 viewMode === "grid"
-                  ? "bg-[#23272E] text-[#F2F4F7]"
-                  : "text-[#6B7280] hover:text-[#D1D5DB]"
+                  ? "bg-[#202024] text-[#FAFAFA]"
+                  : "text-[#71717A] hover:text-[#D4D4D8]"
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -188,7 +188,7 @@ export default function ProjectsView({
 
       {/* Content */}
       {loading ? (
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07]">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex items-center gap-4 px-4 py-3.5 animate-pulse">
               <div className="h-11 w-16 rounded bg-white/[0.05]" />
@@ -200,11 +200,11 @@ export default function ProjectsView({
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl bg-[#15171B] p-12 text-center">
-          <p className="text-sm font-medium text-[#E5E7EB]">
+        <div className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-12 text-center">
+          <p className="text-sm font-medium text-[#E4E4E7]">
             No projects match your filters
           </p>
-          <p className="mt-1 text-[13px] text-[#9CA3AF]">
+          <p className="mt-1 text-[13px] text-[#A1A1AA]">
             Adjust your search or filter criteria, or create a new project.
           </p>
           <div className="mt-5 flex items-center justify-center gap-2.5">
@@ -225,7 +225,7 @@ export default function ProjectsView({
           </div>
         </div>
       ) : viewMode === "list" ? (
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07]">
           {filtered.map((project) => {
             const liveUrl = getPublicProjectUrl(
               project.category_slug,
@@ -234,14 +234,14 @@ export default function ProjectsView({
             return (
               <div
                 key={project.id}
-                className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 ease-in hover:bg-[#1C1F24]"
+                className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors duration-150 ease-in hover:bg-[#18181B]"
               >
                 <button
                   type="button"
                   onClick={() => onEditProject(project)}
                   className="flex min-w-0 flex-1 items-center gap-4 text-left"
                 >
-                  <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md bg-[#0B0C0E]">
+                  <div className="h-11 w-16 shrink-0 overflow-hidden rounded-md bg-[#09090B]">
                     {project.cover ? (
                       <img
                         src={project.cover}
@@ -251,10 +251,10 @@ export default function ProjectsView({
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#F2F4F7]">
+                    <p className="truncate text-sm font-medium text-[#FAFAFA]">
                       {project.title}
                     </p>
-                    <p className="truncate text-[13px] text-[#9CA3AF]">
+                    <p className="truncate text-[13px] text-[#A1A1AA]">
                       {project.categories?.title || project.category_slug}
                       {project.subtitle ? ` · ${project.subtitle}` : ""}
                     </p>
@@ -262,7 +262,7 @@ export default function ProjectsView({
                 </button>
 
                 <div className="flex items-center gap-5 shrink-0">
-                  <span className="hidden md:inline text-xs tabular-nums text-[#6B7280]">
+                  <span className="hidden md:inline text-xs tabular-nums text-[#71717A]">
                     #{project.sort_order}
                   </span>
                   <button
@@ -273,7 +273,7 @@ export default function ProjectsView({
                       void handleToggle(project);
                     }}
                     title={project.published ? "Switch to draft" : "Publish project"}
-                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 text-xs text-[#D1D5DB] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-[6px] bg-white/[0.03] px-2 py-0.5 text-[11.5px] font-medium text-[#D4D4D8] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
                   >
                     <span
                       className={"h-1.5 w-1.5 rounded-full " + (
@@ -281,7 +281,7 @@ export default function ProjectsView({
                           ? "bg-amber-400 animate-pulse"
                           : project.published
                             ? "bg-emerald-400"
-                            : "bg-[#6B7280]"
+                            : "bg-[#71717A]"
                       )}
                     />
                     <span>
@@ -298,7 +298,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onEditProject(project)}
                       title="Edit project"
-                      className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#F2F4F7]"
+                      className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#FAFAFA]"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -308,7 +308,7 @@ export default function ProjectsView({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="View live"
-                        className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#F2F4F7]"
+                        className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:bg-white/[0.08] hover:text-[#FAFAFA]"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -317,7 +317,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onRequestDelete(project)}
                       title="Delete project"
-                      className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-md p-1.5 text-[#71717A] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -337,12 +337,12 @@ export default function ProjectsView({
             return (
               <div
                 key={project.id}
-                className="group overflow-hidden rounded-xl bg-[#15171B] transition-colors duration-150 ease-in hover:bg-[#191C21]"
+                className="group overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] transition-colors duration-150 ease-in hover:bg-[#16161A]"
               >
                 <button
                   type="button"
                   onClick={() => onEditProject(project)}
-                  className="relative block aspect-[16/10] w-full overflow-hidden bg-[#0B0C0E] text-left"
+                  className="relative block aspect-[16/10] w-full overflow-hidden bg-[#09090B] text-left"
                 >
                   {project.cover ? (
                     <img
@@ -351,7 +351,7 @@ export default function ProjectsView({
                       className="h-full w-full object-cover transition-transform duration-300 ease-in group-hover:scale-[1.02]"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-xs text-[#6B7280]">
+                    <div className="flex h-full items-center justify-center text-xs text-[#71717A]">
                       No cover image
                     </div>
                   )}
@@ -363,10 +363,10 @@ export default function ProjectsView({
                     onClick={() => onEditProject(project)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate text-sm font-medium text-[#F2F4F7]">
+                    <p className="truncate text-sm font-medium text-[#FAFAFA]">
                       {project.title}
                     </p>
-                    <p className="mt-0.5 truncate text-[13px] text-[#9CA3AF]">
+                    <p className="mt-0.5 truncate text-[13px] text-[#A1A1AA]">
                       {project.categories?.title || project.category_slug}
                     </p></button>
                     
@@ -379,7 +379,7 @@ export default function ProjectsView({
                           void handleToggle(project);
                         }}
                         title={project.published ? "Switch to draft" : "Publish project"}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-0.5 text-xs text-[#D1D5DB] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/[0.03] px-2 py-0.5 text-[11.5px] font-medium text-[#D4D4D8] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
                       >
                         <span
                           className={"h-1.5 w-1.5 rounded-full " + (
@@ -387,7 +387,7 @@ export default function ProjectsView({
                               ? "bg-amber-400 animate-pulse"
                               : project.published
                                 ? "bg-emerald-400"
-                                : "bg-[#6B7280]"
+                                : "bg-[#71717A]"
                           )}
                         />
                         <span>
@@ -398,7 +398,7 @@ export default function ProjectsView({
                               : "Draft"}
                         </span>
                       </button>
-                      <span className="text-xs tabular-nums text-[#6B7280]">
+                      <span className="text-xs tabular-nums text-[#71717A]">
                         #{project.sort_order}
                       </span>
                     </div>
@@ -411,7 +411,7 @@ export default function ProjectsView({
                         target="_blank"
                         rel="noopener noreferrer"
                         title="View live"
-                        className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                        className="rounded-md p-1.5 text-[#71717A] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#FAFAFA]"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -420,7 +420,7 @@ export default function ProjectsView({
                       type="button"
                       onClick={() => onRequestDelete(project)}
                       title="Delete project"
-                      className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
+                      className="rounded-md p-1.5 text-[#71717A] transition-colors duration-150 ease-in hover:bg-red-500/15 hover:text-red-300"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

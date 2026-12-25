@@ -151,23 +151,23 @@ export default function CommandPalette({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-[#121215] ring-1 ring-white/[0.1] shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
-          <Search className="h-4 w-4 text-[#6B7280] shrink-0" />
+          <Search className="h-4 w-4 text-[#71717A] shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search projects or jump to a workspace…"
-            className="w-full bg-transparent text-sm text-[#F2F4F7] placeholder:text-[#6B7280] focus:outline-none"
+            className="w-full bg-transparent text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded-md p-1 text-[#6B7280] hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+            className="rounded-md p-1 text-[#71717A] hover:bg-white/[0.06] hover:text-[#FAFAFA]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -175,7 +175,7 @@ export default function CommandPalette({
 
         <div className="max-h-[58vh] overflow-y-auto p-2 space-y-4">
           <div>
-            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#71717A]">
               Navigation
             </p>
             <div className="mt-0.5 space-y-0.5">
@@ -189,10 +189,10 @@ export default function CommandPalette({
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors ${
                   activeIndex === 0
                     ? "bg-white/[0.1] text-white"
-                    : "text-[#F2F4F7] hover:bg-white/[0.06]"
+                    : "text-[#FAFAFA] hover:bg-white/[0.06]"
                 }`}
               >
-                <Plus className="h-4 w-4 text-[#9CA3AF]" />
+                <Plus className="h-4 w-4 text-[#A1A1AA]" />
                 <span>Create new project</span>
               </button>
 
@@ -212,10 +212,10 @@ export default function CommandPalette({
                     className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors ${
                       isActive
                         ? "bg-white/[0.1] text-white"
-                        : "text-[#D1D5DB] hover:bg-white/[0.06]"
+                        : "text-[#D4D4D8] hover:bg-white/[0.06]"
                     }`}
                   >
-                    <Icon className="h-4 w-4 text-[#6B7280]" />
+                    <Icon className="h-4 w-4 text-[#71717A]" />
                     <span>{item.label}</span>
                   </button>
                 );
@@ -231,25 +231,25 @@ export default function CommandPalette({
                 className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors ${
                   activeIndex === 1 + navItems.length
                     ? "bg-white/[0.1] text-white"
-                    : "text-[#D1D5DB] hover:bg-white/[0.06]"
+                    : "text-[#D4D4D8] hover:bg-white/[0.06]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
-                  <ExternalLink className="h-4 w-4 text-[#6B7280]" />
+                  <ExternalLink className="h-4 w-4 text-[#71717A]" />
                   <span>Open live website</span>
                 </span>
-                <span className="text-xs text-[#6B7280]">New tab</span>
+                <span className="text-xs text-[#71717A]">New tab</span>
               </button>
             </div>
           </div>
 
           <div>
-            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]">
+            <p className="px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[#71717A]">
               Projects
             </p>
             <div className="mt-0.5 space-y-0.5">
               {filteredProjects.length === 0 ? (
-                <p className="px-2.5 py-3 text-[13px] text-[#6B7280]">
+                <p className="px-2.5 py-3 text-[13px] text-[#71717A]">
                   No matching projects.
                 </p>
               ) : (
@@ -270,7 +270,7 @@ export default function CommandPalette({
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">
+                        <div className="h-8 w-11 shrink-0 overflow-hidden rounded bg-[#09090B]">
                           {proj.cover ? (
                             <img
                               src={proj.cover}
@@ -280,17 +280,17 @@ export default function CommandPalette({
                           ) : null}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
+                          <p className="truncate text-[13px] font-medium text-[#FAFAFA]">
                             {proj.title}
                           </p>
-                          <p className="truncate text-xs text-[#6B7280]">
+                          <p className="truncate text-xs text-[#71717A]">
                             {proj.categories?.title || proj.category_slug}
                           </p>
                         </div>
                       </div>
                       <span
                         className={`shrink-0 text-xs ${
-                          proj.published ? "text-emerald-400" : "text-[#6B7280]"
+                          proj.published ? "text-emerald-400" : "text-[#71717A]"
                         }`}
                       >
                         {proj.published ? "Published" : "Draft"}
@@ -303,7 +303,7 @@ export default function CommandPalette({
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2 text-[11px] text-[#6B7280]">
+        <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2 text-[11px] text-[#71717A]">
           <span>↑↓ navigate · ↵ open · esc close</span>
           <span className="tabular-nums">{filteredProjects.length} shown</span>
         </div>

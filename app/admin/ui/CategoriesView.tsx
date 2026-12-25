@@ -92,16 +92,16 @@ export default function CategoriesView({
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
         <h1 className={ui.pageTitle}>Categories</h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
+        <p className="mt-1 text-sm text-[#A1A1AA]">
           Organize portfolio projects into discipline groups for the public directory.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
         {/* Category List */}
-        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
+        <div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07]">
           {categories.length === 0 ? (
-            <div className="p-10 text-center text-[13px] text-[#6B7280]">
+            <div className="p-10 text-center text-[13px] text-[#71717A]">
               No categories found.
             </div>
           ) : (
@@ -117,48 +117,48 @@ export default function CategoriesView({
                     onClick={() =>
                       setExpandedSlug(isExpanded ? null : cat.slug)
                     }
-                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[#1C1F24]"
+                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[#18181B]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-[#6B7280] shrink-0" />
+                        <ChevronDown className="h-4 w-4 text-[#71717A] shrink-0" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-[#6B7280] shrink-0" />
+                        <ChevronRight className="h-4 w-4 text-[#71717A] shrink-0" />
                       )}
-                      <span className="text-xs tabular-nums text-[#6B7280] shrink-0 w-5">
+                      <span className="text-xs tabular-nums text-[#71717A] shrink-0 w-5">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#F2F4F7]">
+                        <p className="truncate text-sm font-medium text-[#FAFAFA]">
                           {cat.title}
                         </p>
-                        <p className="truncate text-xs text-[#6B7280]">
+                        <p className="truncate text-xs text-[#71717A]">
                           {cat.slug}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0 text-xs text-[#9CA3AF]">
+                    <div className="flex items-center gap-4 shrink-0 text-xs text-[#A1A1AA]">
                       <span className="tabular-nums">
                         {catProjects.length}{" "}
                         {catProjects.length === 1 ? "project" : "projects"}
                       </span>
-                      <span className="tabular-nums text-[#6B7280]">
+                      <span className="tabular-nums text-[#71717A]">
                         #{cat.sort_order}
                       </span>
                     </div>
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3 space-y-3">
+                    <div className="border-t border-white/[0.06] bg-[#0E0E11] px-4 py-3 space-y-3">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13px] text-[#9CA3AF]">Projects in {cat.title}</p>
-                        <button type="button" onClick={() => onCreateProject(cat.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F4F7] px-3 py-1.5 text-xs font-medium text-[#101215] transition-colors hover:bg-white">
+                        <p className="text-[13px] text-[#A1A1AA]">Projects in {cat.title}</p>
+                        <button type="button" onClick={() => onCreateProject(cat.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAFAFA] px-3 py-1.5 text-xs font-medium text-[#0E0E11] transition-colors hover:bg-white">
                           <Plus className="h-3.5 w-3.5" /> Add project
                         </button>
                       </div>
                       {catProjects.length === 0 ? (
-                        <p className="py-1 text-[13px] text-[#6B7280]">No projects assigned to this category yet.</p>
+                        <p className="py-1 text-[13px] text-[#71717A]">No projects assigned to this category yet.</p>
                       ) : (
                         <div className="divide-y divide-white/[0.05]">
                           {catProjects.map((proj) => (
@@ -166,10 +166,10 @@ export default function CategoriesView({
                               key={proj.id}
                               type="button"
                               onClick={() => onEditProject(proj)}
-                              className="flex w-full items-center justify-between gap-3 py-2.5 px-2 rounded-lg text-left transition-colors hover:bg-[#15171B]"
+                              className="flex w-full items-center justify-between gap-3 py-2.5 px-2 rounded-lg text-left transition-colors hover:bg-[#121215]"
                             >
                               <div className="flex items-center gap-3 min-w-0">
-                                <div className="h-8 w-12 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">
+                                <div className="h-8 w-12 shrink-0 overflow-hidden rounded bg-[#09090B]">
                                   {proj.cover ? (
                                     <img
                                       src={proj.cover}
@@ -179,15 +179,15 @@ export default function CategoriesView({
                                   ) : null}
                                 </div>
                                 <div className="min-w-0">
-                                  <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
+                                  <p className="truncate text-[13px] font-medium text-[#FAFAFA]">
                                     {proj.title}
                                   </p>
-                                  <p className="text-xs text-[#6B7280]">
+                                  <p className="text-xs text-[#71717A]">
                                     {proj.published ? "Published" : "Draft"} · #{proj.sort_order}
                                   </p>
                                 </div>
                               </div>
-                              <Pencil className="h-3.5 w-3.5 text-[#6B7280] shrink-0" />
+                              <Pencil className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
                             </button>
                           ))}
                         </div>
@@ -203,11 +203,11 @@ export default function CategoriesView({
         {/* Create Category Form */}
         <form
           onSubmit={handleCreate}
-          className="rounded-xl bg-[#15171B] p-6 space-y-5"
+          className="rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] p-6 space-y-5"
         >
           <div>
             <h2 className={ui.sectionTitle}>Add category</h2>
-            <p className="mt-1 text-[13px] text-[#9CA3AF]">
+            <p className="mt-1 text-[13px] text-[#A1A1AA]">
               Create a new discipline group for projects.
             </p>
           </div>

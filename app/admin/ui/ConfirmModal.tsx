@@ -40,22 +40,22 @@ export default function ConfirmModal({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-[#15171B] p-6 ring-1 ring-white/[0.1] shadow-2xl"
+        className="w-full max-w-md rounded-2xl bg-[#121215] p-6 ring-1 ring-white/[0.1] shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
-          <h3 className="text-base font-medium text-[#F2F4F7]">{title}</h3>
+          <h3 className="text-base font-medium text-[#FAFAFA]">{title}</h3>
           <button
             type="button"
             onClick={onCancel}
             disabled={busy}
             aria-label="Close dialog"
-            className="rounded-md p-1 text-[#6B7280] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+            className="rounded-md p-1 text-[#71717A] transition-colors hover:bg-white/[0.06] hover:text-[#FAFAFA]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-2.5 text-[13px] leading-relaxed text-[#9CA3AF]">
+        <p className="mt-2.5 text-[13px] leading-relaxed text-[#A1A1AA]">
           {description}
         </p>
 

@@ -127,18 +127,18 @@ function ScaledPreviewCanvas({
       } flex flex-col`}
     >
       {/* Simulated Browser / Status Bar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#0B0C0E] px-3 py-2 text-[11px] text-[#9CA3AF]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#09090B] px-3 py-2 text-[11px] text-[#A1A1AA]">
         <button
           type="button"
           onClick={() => onSelectField("category_slug")}
-          className="truncate font-medium text-[#E5E7EB] hover:text-white transition-colors"
+          className="truncate font-medium text-[#E4E4E7] hover:text-white transition-colors"
         >
           {values.categoryTitle || "Category"} · #{values.sort_order}
         </button>
         <button
           type="button"
           onClick={() => onSelectField(values.published ? "dir" : "published")}
-          className="flex items-center gap-1.5 truncate text-[#6B7280] hover:text-[#D1D5DB] transition-colors"
+          className="flex items-center gap-1.5 truncate text-[#71717A] hover:text-[#D4D4D8] transition-colors"
         >
           <span
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -212,18 +212,18 @@ export default function WebsiteReferencePanel({
 
   return (
     <>
-      <aside className="overflow-hidden rounded-xl bg-[#15171B] ring-1 ring-white/[0.07]">
+      <aside className="overflow-hidden rounded-[10px] bg-[#121215] ring-1 ring-inset ring-white/[0.07] ring-1 ring-white/[0.07]">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-3.5 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-            <span className="truncate text-[13px] font-medium text-[#E5E7EB]">
+            <span className="truncate text-[13px] font-medium text-[#E4E4E7]">
               Live Preview
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+            <div className="flex items-center rounded-lg bg-[#09090B] p-0.5 ring-1 ring-inset ring-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setViewport("desktop")}
@@ -231,8 +231,8 @@ export default function WebsiteReferencePanel({
                 aria-label="Desktop preview"
                 className={`rounded-md p-1 transition-colors duration-150 ease-in ${
                   viewport === "desktop"
-                    ? "bg-[#1C1F24] text-[#F2F4F7]"
-                    : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    ? "bg-[#18181B] text-[#FAFAFA]"
+                    : "text-[#71717A] hover:text-[#D4D4D8]"
                 }`}
               >
                 <Monitor className="h-3.5 w-3.5" />
@@ -244,8 +244,8 @@ export default function WebsiteReferencePanel({
                 aria-label="Mobile preview"
                 className={`rounded-md p-1 transition-colors duration-150 ease-in ${
                   viewport === "mobile"
-                    ? "bg-[#1C1F24] text-[#F2F4F7]"
-                    : "text-[#6B7280] hover:text-[#D1D5DB]"
+                    ? "bg-[#18181B] text-[#FAFAFA]"
+                    : "text-[#71717A] hover:text-[#D4D4D8]"
                 }`}
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -257,7 +257,7 @@ export default function WebsiteReferencePanel({
               onClick={() => setExpandedOpen(true)}
               title="Expand live preview"
               aria-label="Expand live preview"
-              className="rounded-md p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+              className="rounded-md p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#FAFAFA]"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -267,7 +267,7 @@ export default function WebsiteReferencePanel({
                 type="button"
                 onClick={onClose}
                 aria-label="Close preview"
-                className="rounded-md p-1.5 text-[#6B7280] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                className="rounded-md p-1.5 text-[#71717A] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -276,7 +276,7 @@ export default function WebsiteReferencePanel({
         </div>
 
         {/* True 1:1 Scaled Website Preview */}
-        <div className="bg-[#0B0C0E] p-3">
+        <div className="bg-[#09090B] p-3">
           <ScaledPreviewCanvas
             values={values}
             activeField={activeField}
@@ -295,29 +295,29 @@ export default function WebsiteReferencePanel({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
+            className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-[#121215] ring-1 ring-white/[0.1] shadow-2xl"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-[#D1D5DB]">
+                <div className="flex items-center gap-2 text-sm font-medium text-[#D4D4D8]">
                   <Eye className="h-4 w-4 text-emerald-400" />
                   <span>Live Website Preview</span>
                 </div>
 
-                <span className="hidden sm:inline text-[13px] text-[#9CA3AF]">
+                <span className="hidden sm:inline text-[13px] text-[#A1A1AA]">
                   {values.title.trim() || "Untitled Project"}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
+                <div className="flex items-center rounded-lg bg-[#09090B] p-0.5 ring-1 ring-inset ring-white/[0.08]">
                   <button
                     type="button"
                     onClick={() => setViewport("desktop")}
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
                       viewport === "desktop"
-                        ? "bg-[#1C1F24] text-[#F2F4F7]"
-                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                        ? "bg-[#18181B] text-[#FAFAFA]"
+                        : "text-[#71717A] hover:text-[#D4D4D8]"
                     }`}
                   >
                     <Monitor className="h-3.5 w-3.5" />
@@ -328,8 +328,8 @@ export default function WebsiteReferencePanel({
                     onClick={() => setViewport("mobile")}
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
                       viewport === "mobile"
-                        ? "bg-[#1C1F24] text-[#F2F4F7]"
-                        : "text-[#6B7280] hover:text-[#D1D5DB]"
+                        ? "bg-[#18181B] text-[#FAFAFA]"
+                        : "text-[#71717A] hover:text-[#D4D4D8]"
                     }`}
                   >
                     <Smartphone className="h-3.5 w-3.5" />
@@ -341,14 +341,14 @@ export default function WebsiteReferencePanel({
                   type="button"
                   onClick={() => setExpandedOpen(false)}
                   aria-label="Close expanded preview"
-                  className="rounded-lg p-1.5 text-[#9CA3AF] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+                  className="rounded-lg p-1.5 text-[#A1A1AA] transition-colors duration-150 ease-in hover:bg-white/[0.06] hover:text-[#FAFAFA]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto bg-[#0B0C0E] p-3 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-[#09090B] p-3 sm:p-5">
               <ScaledPreviewCanvas
                 values={values}
                 activeField={activeField}
