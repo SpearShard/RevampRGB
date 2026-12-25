@@ -11,12 +11,12 @@ function signature(params: Record<string, string>, secret: string) {
   return createHash("sha1").update(canonical + secret).digest("hex");
 }
 
-function cloudinaryPublicId(url: string, cloudName: string): string | null {
+function cloudinaryPublicId(url: string, cloudName: string): { publicId: string; resourceType: "image" | "video" } | null {
   try {
     const parsed = new URL(url);
     if (parsed.hostname !== "res.cloudinary.com") return null;
     const segments = parsed.pathname.split("/").filter(Boolean);
-    if (segments[0] !== cloudName || segments[1] !== "image" || segments[2] !== "upload") return null;
+    if (segments[0] !== cloudName || !["image", "video"].includes(segments[1]) || segments[2] !== "upload") return null;
 
     // Skip optional transformation components and the version segment.
     const versionIndex = segments.findIndex((segment, index) => index >= 3 && /^v\d+$/.test(segment));
@@ -25,7 +25,7 @@ function cloudinaryPublicId(url: string, cloudName: string): string | null {
     const publicId = publicIdWithExtension.replace(/\.[a-zA-Z0-9]+$/, "");
     // Only allow assets created inside this CMS-managed folder.
     if (!publicId.startsWith("revamprgb/") || publicId.includes("..")) return null;
-    return publicId;
+    return { publicId, resourceType: segments[1] as "image" | "video" };
   } catch {
     return null;
   }
@@ -49,11 +49,12 @@ export async function POST(request: NextRequest) {
     if (typeof url !== "string") {
       return NextResponse.json({ error: "A Cloudinary image URL is required." }, { status: 400 });
     }
-    const publicId = cloudinaryPublicId(url, cloudName);
-    if (!publicId) {
+    const asset = cloudinaryPublicId(url, cloudName);
+    if (!asset) {
       return NextResponse.json({ error: "This URL is not a CMS-managed Cloudinary asset." }, { status: 400 });
     }
 
+    const { publicId, resourceType } = asset;
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const params = { public_id: publicId, timestamp };
     const form = new FormData();
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     form.set("signature", signature(params, secret));
 
     const response = await fetch(
-      "https://api.cloudinary.com/v1_1/" + encodeURIComponent(cloudName) + "/image/destroy",
+      "https://api.cloudinary.com/v1_1/" + encodeURIComponent(cloudName) + "/" + resourceType + "/destroy",
       { method: "POST", body: form, cache: "no-store" }
     );
     const result = await response.json().catch(() => ({}));
