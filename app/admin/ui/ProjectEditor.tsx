@@ -586,6 +586,7 @@ export default function ProjectEditor({
               onChangeCover={setCover}
               onChangeImages={setImages}
               onFocusField={setActiveField}
+              onUploadAsset={trackUploadedAsset}
             />
           )}
 
