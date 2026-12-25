@@ -354,7 +354,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <main className="flex-1 px-4 py-8 sm:px-8 lg:px-12">
+        <main className={isEditing ? "flex-1 px-4 py-5 sm:px-6 lg:px-8" : "flex-1 px-4 py-8 sm:px-8 lg:px-12"}>
           {loadError && (
             <div className="mx-auto max-w-6xl mb-6 flex items-center justify-between gap-4 rounded-xl bg-red-500/10 px-4 py-3 text-[13px] text-red-300 ring-1 ring-inset ring-red-500/20">
               <span>{loadError}</span>

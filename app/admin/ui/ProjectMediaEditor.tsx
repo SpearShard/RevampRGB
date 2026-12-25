@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { AdminRole, EditableFieldKey } from "./types";
 import { ui } from "./tokens";
+import ConfirmModal from "./ConfirmModal";
 
 type Props = {
   mode: "cover" | "gallery";
@@ -57,6 +58,7 @@ export default function ProjectMediaEditor({
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [pendingRemoveIndex, setPendingRemoveIndex] = useState<number | null>(null);
 
   const uploadFiles = async (
     fileList: FileList | File[],
@@ -161,13 +163,17 @@ export default function ProjectMediaEditor({
     }
   };
 
-  const handleRemoveImage = async (index: number) => {
+  const handleRemoveImage = (index: number) => {
+    if (!images[index]) return;
+    setPendingRemoveIndex(index);
+  };
+
+  const confirmRemoveImage = async () => {
+    if (pendingRemoveIndex === null) return;
+    const index = pendingRemoveIndex;
+    setPendingRemoveIndex(null);
     const removed = images[index];
     if (!removed) return;
-    const confirmed = window.confirm(
-      "Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
-    );
-    if (!confirmed) return;
 
     const next = images.filter((_, idx) => idx !== index);
     // Update local editor state first so a deleted asset is not retained as the cover.
@@ -429,6 +435,16 @@ export default function ProjectMediaEditor({
           )}
         </div>
       )}
+      <ConfirmModal
+        open={pendingRemoveIndex !== null}
+        title="Remove image?"
+        description="Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
+        confirmLabel="Remove image"
+        cancelLabel="Keep image"
+        destructive
+        onConfirm={() => void confirmRemoveImage()}
+        onCancel={() => setPendingRemoveIndex(null)}
+      />
     </div>
   );
 }

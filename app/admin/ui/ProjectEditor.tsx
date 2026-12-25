@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -99,6 +99,7 @@ export default function ProjectEditor({
   const [error, setError] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const initialSnapshot = useMemo(() => {
     return JSON.stringify({
@@ -131,6 +132,49 @@ export default function ProjectEditor({
   });
 
   const isDirty = initialSnapshot !== currentSnapshot;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!saving && formRef.current) {
+          formRef.current.requestSubmit();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [saving]);
+
+  const validSpecsCount = useMemo(
+    () => specs.filter((row) => row.label.trim() && row.value.trim()).length,
+    [specs]
+  );
+
+  const getSectionIndicator = (id: EditorSectionId): React.ReactNode => {
+    if (id === "details") {
+      return !title.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Title required" /> : null;
+    }
+    if (id === "cover") {
+      return !cover.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Cover required" /> : <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />;
+    }
+    if (id === "gallery") {
+      return images.length > 0 ? <span className="text-[11px] tabular-nums text-[#6B7280]">{images.length}</span> : null;
+    }
+    if (id === "overview") {
+      return overview.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" /> : null;
+    }
+    if (id === "specs") {
+      return validSpecsCount > 0 ? <span className="text-[11px] tabular-nums text-[#6B7280]">{validSpecsCount}</span> : null;
+    }
+    if (id === "video") {
+      return video.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" /> : null;
+    }
+    if (id === "publishing") {
+      return <span className={"h-1.5 w-1.5 rounded-full " + (published ? "bg-emerald-400" : "bg-[#6B7280]")} title={published ? "Published" : "Draft"} />;
+    }
+    return null;
+  };
 
   const selectedCategoryTitle =
     categories.find((c) => c.slug === categorySlug)?.title || categorySlug;
@@ -260,7 +304,7 @@ export default function ProjectEditor({
   const normalizedVideoPreview = normalizeVideoUrl(video);
 
   return (
-    <form onSubmit={handleSave} className="mx-auto max-w-6xl space-y-8">
+    <form ref={formRef} onSubmit={handleSave} className="w-full space-y-5 pb-20">
       {/* Editor Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] pb-5">
         <div className="flex items-center gap-3 min-w-0">
@@ -345,7 +389,7 @@ export default function ProjectEditor({
       <div
         className={`grid grid-cols-1 gap-8 items-start ${
           previewOpen
-            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_520px]"
+            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[184px_minmax(0,1fr)_minmax(460px,42%)]"
             : "lg:grid-cols-[180px_minmax(0,1fr)]"
         }`}
       >
@@ -361,23 +405,28 @@ export default function ProjectEditor({
                 key={sec.id}
                 type="button"
                 onClick={() => handleSelectSection(sec)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-in ${
+                className={`flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-in ${
                   active
                     ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
                     : "text-[#9CA3AF] hover:bg-white/[0.04] hover:text-[#E5E7EB]"
                 }`}
               >
-                <span className="text-xs tabular-nums text-[#6B7280]">
-                  {idx + 1}.
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="text-xs tabular-nums text-[#6B7280]">
+                    {idx + 1}.
+                  </span>
+                  <span className="truncate">{sec.label}</span>
                 </span>
-                <span>{sec.label}</span>
+                <span className="flex shrink-0 items-center pl-1">
+                  {getSectionIndicator(sec.id)}
+                </span>
               </button>
             );
           })}
         </nav>
 
         {/* Focused Section Workspace */}
-        <div key={activeSection} className="min-w-0 space-y-6 cms-page-enter">
+        <div key={activeSection} className="min-w-0 space-y-6 cms-page-enter lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-2">
           {activeSection === "details" && (
             <section className="space-y-6">
               <div>
@@ -720,7 +769,7 @@ export default function ProjectEditor({
 
         {/* Contextual Website Reference & Live Preview Panel */}
         {previewOpen && (
-          <div className="xl:sticky xl:top-20 cms-page-enter">
+          <div className="cms-page-enter xl:sticky xl:top-20 xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto">
             <WebsiteReferencePanel
               activeField={activeField}
               onSelectField={(field) => { setActiveField(field); const sectionMap: Record<EditableFieldKey, EditorSectionId> = { title: "details", subtitle: "details", category_slug: "details", dir: "details", sort_order: "publishing", cover: "cover", images: "gallery", overview: "overview", specs: "specs", video: "video", published: "publishing" }; setActiveSection(sectionMap[field]); }}
@@ -743,6 +792,31 @@ export default function ProjectEditor({
           </div>
         )}
       </div>
+
+      {isDirty && (
+        <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#15171B]/95 px-4 py-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.65)] ring-1 ring-white/[0.12] backdrop-blur-md">
+          <span className="flex items-center gap-2 text-[13px] text-[#E5E7EB]">
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span>Unsaved changes</span>
+          </span>
+          <div className="h-4 w-px bg-white/[0.1]" />
+          <button
+            type="button"
+            onClick={handleBack}
+            className="rounded-full px-3 py-1 text-xs font-medium text-[#9CA3AF] transition-colors hover:bg-white/[0.06] hover:text-[#F2F4F7]"
+          >
+            Discard
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#F2F4F7] px-3.5 py-1 text-xs font-medium text-[#0B0C0E] transition-colors hover:bg-white disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{saving ? "Saving…" : isNew ? "Create" : "Save"}</span>
+          </button>
+        </div>
+      )}
 
       <ConfirmModal
         open={discardModalOpen}
