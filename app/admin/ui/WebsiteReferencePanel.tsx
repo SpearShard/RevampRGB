@@ -323,11 +323,11 @@ function LiveProjectPreview({
       className={`mx-auto overflow-y-auto rounded-lg bg-[#050507] text-[#F2F4F7] ring-1 ring-white/[0.08] ${
         viewport === "mobile"
           ? expanded
-            ? "w-[390px] max-h-[72vh]"
-            : "w-[260px] max-h-[460px]"
+            ? "w-[390px] max-h-[82vh]"
+            : "w-[260px] max-h-[540px]"
           : expanded
-            ? "w-full max-h-[72vh]"
-            : "w-full max-h-[460px]"
+            ? "w-full max-h-[82vh]"
+            : "w-full max-h-[540px]"
       }`}
     >
       {/* Simulated Public Top Bar */}
@@ -550,10 +550,10 @@ export default function WebsiteReferencePanel({
         className={`relative mx-auto overflow-hidden rounded-lg ring-1 ring-white/[0.08] ${
           viewport === "desktop"
             ? expanded
-              ? "aspect-[16/10] w-full max-w-4xl"
+              ? "aspect-[16/10] w-full max-w-none"
               : "aspect-[16/10] w-full"
             : expanded
-              ? "aspect-[390/844] max-w-[300px]"
+              ? "aspect-[390/844] w-full max-w-[390px]"
               : "aspect-[390/844] max-w-[230px]"
         }`}
       >
@@ -772,7 +772,7 @@ export default function WebsiteReferencePanel({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
+            className="flex h-[95vh] w-[96vw] max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-[#15171B] ring-1 ring-white/[0.1] shadow-2xl"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-3.5">
               <div className="flex items-center gap-3">
@@ -847,7 +847,7 @@ export default function WebsiteReferencePanel({
               </div>
             </div>
 
-            <div className="bg-[#0B0C0E] p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-[#0B0C0E] p-3 sm:p-5">
               {tab === "live" ? (
                 <LiveProjectPreview
                   values={values}
