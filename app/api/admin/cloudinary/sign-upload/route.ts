@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const project = String(body.project || "studio-project");
-    const filename = String(body.filename || "image");
+    const filename = String(body.filename || "image");\n    const resourceType = body.resourceType === "video" ? "video" : "image";
     const folder = "revamprgb/" + safeSegment(project);
     const name = safeSegment(filename.replace(/\.[^.]+$/, ""));
     const publicId = name + "-" + createHash("sha256").update(randomUUID()).digest("hex").slice(0, 16);
