@@ -164,6 +164,50 @@ export default function ProjectsDashboard({ email, role }: Props) {
     }
   };
 
+  
+  const handleTogglePublished = async (project: Project) => {
+    setLoadError(null);
+    const nextPublished = !project.published;
+    try {
+      const res = await fetch("/api/admin/projects", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: project.id,
+          category_slug: project.category_slug,
+          title: project.title,
+          subtitle: project.subtitle || "",
+          dir: project.dir,
+          cover: project.cover,
+          images: project.images || [],
+          description: project.description || [],
+          video: project.video || "",
+          sort_order: project.sort_order,
+          published: nextPublished,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update publication status.");
+      }
+      if (data.project) {
+        setProjects((prev) =>
+          prev.map((p) => (p.id === data.project.id ? data.project : p))
+        );
+      } else {
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === project.id ? { ...p, published: nextPublished } : p
+          )
+        );
+      }
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to update publication status."
+      );
+    }
+  };
+
   const handleEditProject = (project: Project) => {
     setActiveNav("projects");
     setEditingProject(project);
@@ -400,6 +444,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 loading={loading}
                 onEditProject={handleEditProject}
                 onRequestDelete={(p) => setDeleteTarget(p)}
+                onTogglePublished={handleTogglePublished}
               />
             ) : activeNav === "categories" ? (
               <CategoriesView

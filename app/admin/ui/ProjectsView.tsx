@@ -22,6 +22,7 @@ type Props = {
   loading: boolean;
   onEditProject: (project: Project) => void;
   onRequestDelete: (project: Project) => void;
+  onTogglePublished?: (project: Project) => Promise<void>;
 };
 
 export default function ProjectsView({
@@ -30,7 +31,19 @@ export default function ProjectsView({
   loading,
   onEditProject,
   onRequestDelete,
+  onTogglePublished,
 }: Props) {
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const handleToggle = async (project: Project) => {
+    if (!onTogglePublished || togglingId === project.id) return;
+    setTogglingId(project.id);
+    try {
+      await onTogglePublished(project);
+    } finally {
+      setTogglingId((curr) => (curr === project.id ? null : curr));
+    }
+  };
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -252,14 +265,33 @@ export default function ProjectsView({
                   <span className="hidden md:inline text-xs tabular-nums text-[#6B7280]">
                     #{project.sort_order}
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#9CA3AF] w-20">
+                  <button
+                    type="button"
+                    disabled={!onTogglePublished || togglingId === project.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleToggle(project);
+                    }}
+                    title={project.published ? "Switch to draft" : "Publish project"}
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 text-xs text-[#D1D5DB] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
+                  >
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        project.published ? "bg-emerald-400" : "bg-[#6B7280]"
-                      }`}
+                      className={"h-1.5 w-1.5 rounded-full " + (
+                        togglingId === project.id
+                          ? "bg-amber-400 animate-pulse"
+                          : project.published
+                            ? "bg-emerald-400"
+                            : "bg-[#6B7280]"
+                      )}
                     />
-                    {project.published ? "Published" : "Draft"}
-                  </span>
+                    <span>
+                      {togglingId === project.id
+                        ? "Updating…"
+                        : project.published
+                          ? "Published"
+                          : "Draft"}
+                    </span>
+                  </button>
 
                   <div className="flex items-center gap-1">
                     <button
@@ -336,16 +368,41 @@ export default function ProjectsView({
                     </p>
                     <p className="mt-0.5 truncate text-[13px] text-[#9CA3AF]">
                       {project.categories?.title || project.category_slug}
-                    </p>
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          project.published ? "bg-emerald-400" : "bg-[#6B7280]"
-                        }`}
-                      />
-                      {project.published ? "Published" : "Draft"} · #{project.sort_order}
-                    </p>
-                  </button>
+                    </p></button>
+                    
+                    <div className="mt-2.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={!onTogglePublished || togglingId === project.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleToggle(project);
+                        }}
+                        title={project.published ? "Switch to draft" : "Publish project"}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-0.5 text-xs text-[#D1D5DB] ring-1 ring-inset ring-white/[0.08] transition-colors duration-150 hover:bg-white/[0.09] hover:text-white disabled:opacity-50"
+                      >
+                        <span
+                          className={"h-1.5 w-1.5 rounded-full " + (
+                            togglingId === project.id
+                              ? "bg-amber-400 animate-pulse"
+                              : project.published
+                                ? "bg-emerald-400"
+                                : "bg-[#6B7280]"
+                          )}
+                        />
+                        <span>
+                          {togglingId === project.id
+                            ? "Updating…"
+                            : project.published
+                              ? "Published"
+                              : "Draft"}
+                        </span>
+                      </button>
+                      <span className="text-xs tabular-nums text-[#6B7280]">
+                        #{project.sort_order}
+                      </span>
+                    </div>
+                  
 
                   <div className="flex items-center gap-1 shrink-0">
                     {project.published && (
