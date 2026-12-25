@@ -93,7 +93,11 @@ export function normalizeVideoUrl(input: string): string {
       const id = url.pathname.replace("/", "");
       return id ? `https://www.youtube-nocookie.com/embed/${id}` : raw;
     }
-    if (url.hostname.includes("vimeo.com")) {\n      const id = url.pathname.split("/").filter(Boolean).find((part) => /^\\d+$/.test(part));\n      return id ? `https://player.vimeo.com/video/${id}` : raw;\n    }\n    if (url.hostname.includes("youtube.com")) {
+    if (url.hostname.includes("vimeo.com")) {
+      const id = url.pathname.split("/").filter(Boolean).find((part) => /^\d+$/.test(part));
+      return id ? `https://player.vimeo.com/video/${id}` : raw;
+    }
+    if (url.hostname.includes("youtube.com")) {
       const v = url.searchParams.get("v");
       if (v) return `https://www.youtube-nocookie.com/embed/${v}`;
       if (url.pathname.startsWith("/embed/")) {
