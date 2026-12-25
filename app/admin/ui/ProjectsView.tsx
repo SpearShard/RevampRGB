@@ -8,7 +8,6 @@ import {
   Pencil,
   Trash2,
   ArrowUpRight,
-  Plus,
 } from "lucide-react";
 import type { Category, Project } from "./types";
 import { getPublicProjectUrl } from "./types";
@@ -21,7 +20,6 @@ type Props = {
   projects: Project[];
   categories: Category[];
   loading: boolean;
-  onCreateProject: () => void;
   onEditProject: (project: Project) => void;
   onRequestDelete: (project: Project) => void;
 };
@@ -30,7 +28,6 @@ export default function ProjectsView({
   projects,
   categories,
   loading,
-  onCreateProject,
   onEditProject,
   onRequestDelete,
 }: Props) {
@@ -93,14 +90,6 @@ export default function ProjectsView({
             Manage portfolio entries, media sequences, and publication status.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCreateProject}
-          className={ui.btnPrimary}
-        >
-          <Plus className="h-4 w-4" />
-          <span>New project</span>
-        </button>
       </div>
 
       {/* Filter & View Toolbar */}
