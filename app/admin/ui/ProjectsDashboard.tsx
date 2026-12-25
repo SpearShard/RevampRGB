@@ -35,6 +35,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
     undefined
   );
   const [editorSessionKey, setEditorSessionKey] = useState(0);
+  const [newProjectCategorySlug, setNewProjectCategorySlug] = useState<string | undefined>(undefined);
 
   // Delete confirmation modal
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
@@ -107,8 +108,9 @@ export default function ProjectsDashboard({ email, role }: Props) {
     setMobileMenuOpen(false);
   };
 
-  const handleCreateProject = () => {
+  const handleCreateProject = (categorySlug?: string) => {
     setActiveNav("projects");
+    setNewProjectCategorySlug(categorySlug);
     setEditingProject(null);
     setEditorSessionKey((k) => k + 1);
   };
@@ -299,6 +301,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 key={editorSessionKey}
                 project={editingProject}
                 categories={categories}
+                initialCategorySlug={newProjectCategorySlug}
                 role={role}
                 onSaved={handleProjectSaved}
                 onCancel={() => setEditingProject(undefined)}
@@ -311,7 +314,6 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 projects={projects}
                 categories={categories}
                 loading={loading}
-                onCreateProject={handleCreateProject}
                 onEditProject={handleEditProject}
                 onNavigate={handleSelectNav}
               />
@@ -320,7 +322,6 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 projects={projects}
                 categories={categories}
                 loading={loading}
-                onCreateProject={handleCreateProject}
                 onEditProject={handleEditProject}
                 onRequestDelete={(p) => setDeleteTarget(p)}
               />
@@ -330,6 +331,7 @@ export default function ProjectsDashboard({ email, role }: Props) {
                 projects={projects}
                 onCategoryCreated={handleCategoryCreated}
                 onEditProject={handleEditProject}
+                onCreateProject={handleCreateProject}
               />
             ) : activeNav === "media" ? (
               <MediaLibraryView
