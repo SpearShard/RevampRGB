@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Monitor, Smartphone, X, Maximize2, Eye, MapPin } from "lucide-react";
+import { Monitor, Smartphone, X, Maximize2, Eye } from "lucide-react";
 import type { EditableFieldKey, SpecRow } from "./types";
 import { getPublicProjectUrl, normalizeVideoUrl } from "./types";
 import Select from "./Select";
 
 type ViewportMode = "desktop" | "mobile";
-type PreviewTab = "live" | "map";
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Point = { x: number; y: number };
@@ -503,7 +502,6 @@ export default function WebsiteReferencePanel({
   values,
 }: Props) {
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
-  const [tab, setTab] = useState<PreviewTab>("live");
   const [expandedOpen, setExpandedOpen] = useState(false);
 
   const mapping = FIELD_MAPPINGS[activeField];
@@ -544,129 +542,12 @@ export default function WebsiteReferencePanel({
     };
   });
 
-  const renderMapView = (expanded: boolean) => (
-    <div className="bg-[#0B0C0E] p-3">
-      <div
-        className={`relative mx-auto overflow-hidden rounded-lg ring-1 ring-white/[0.08] ${
-          viewport === "desktop"
-            ? expanded
-              ? "aspect-[16/10] w-full max-w-none"
-              : "aspect-[16/10] w-full"
-            : expanded
-              ? "aspect-[390/844] w-full max-w-[390px]"
-              : "aspect-[390/844] max-w-[230px]"
-        }`}
-      >
-        <img
-          src={spec.screenshot}
-          alt={`${mapping.title} on ${viewport} website`}
-          className="h-full w-full object-cover object-top"
-        />
-
-        <svg
-          viewBox={`0 0 ${vbWidth} ${vbHeight}`}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <marker
-              id={`arrow-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"}`}
-              markerWidth="8"
-              markerHeight="8"
-              refX="6"
-              refY="4"
-              orient="auto"
-            >
-              <path d="M0,1 L7,4 L0,7 Z" fill={mapping.accentColor} />
-            </marker>
-            <mask
-              id={`cutout-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"}`}
-            >
-              <rect width={vbWidth} height={vbHeight} fill="white" />
-              <rect
-                x={spec.target.x}
-                y={spec.target.y}
-                width={spec.target.w}
-                height={spec.target.h}
-                rx={viewport === "desktop" ? 10 : 8}
-                fill="black"
-              />
-            </mask>
-          </defs>
-
-          <rect
-            width={vbWidth}
-            height={vbHeight}
-            fill="rgba(0,0,0,0.45)"
-            mask={`url(#cutout-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"})`}
-          />
-
-          <rect
-            x={spec.target.x}
-            y={spec.target.y}
-            width={spec.target.w}
-            height={spec.target.h}
-            rx={viewport === "desktop" ? 10 : 8}
-            fill={`${mapping.accentColor}16`}
-            stroke={mapping.accentColor}
-            strokeWidth={viewport === "desktop" ? 3 : 2.5}
-          />
-
-          <line
-            x1={spec.marker.x}
-            y1={spec.marker.y}
-            x2={endX}
-            y2={endY}
-            stroke={mapping.accentColor}
-            strokeWidth={viewport === "desktop" ? 3 : 2.2}
-            strokeDasharray={viewport === "desktop" ? "6 4" : "4 3"}
-            markerEnd={`url(#arrow-${mapping.field}-${viewport}-${expanded ? "lg" : "sm"})`}
-          />
-
-          <circle
-            cx={spec.marker.x}
-            cy={spec.marker.y}
-            r={viewport === "desktop" ? 10 : 7}
-            fill="#0B0C0E"
-            stroke={mapping.accentColor}
-            strokeWidth={viewport === "desktop" ? 3 : 2}
-          />
-        </svg>
-      </div>
-    </div>
-  );
-
   return (
     <>
       <aside className="rounded-xl bg-[#15171B] overflow-hidden ring-1 ring-white/[0.07]">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
-          <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
-            <button
-              type="button"
-              onClick={() => setTab("live")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
-                tab === "live"
-                  ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                  : "text-[#6B7280] hover:text-[#D1D5DB]"
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Live Preview</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("map")}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors duration-150 ease-in ${
-                tab === "map"
-                  ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                  : "text-[#6B7280] hover:text-[#D1D5DB]"
-              }`}
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span>Site Map</span>
-            </button>
-          </div>
+          <div className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB]"><Eye className="h-3.5 w-3.5 text-emerald-400" /><span>Live Website</span></div>
 
           <div className="flex items-center gap-1 shrink-0">
             <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
@@ -721,31 +602,15 @@ export default function WebsiteReferencePanel({
           </div>
         </div>
 
-        {/* Preview Surface */}
-        {tab === "live" ? (
-          <div className="bg-[#0B0C0E] p-3">
-            <LiveProjectPreview
-              values={values}
-              activeField={activeField}
-              viewport={viewport}
-              expanded={false}
-            />
-          </div>
-        ) : (
-          renderMapView(false)
-        )}
+        {/* Single dynamic live website canvas */}
+        <div className="bg-[#0B0C0E] p-3">
+          <LiveProjectPreview values={values} activeField={activeField} viewport={viewport} expanded={false} />
+        </div>
 
         {/* Context Footer */}
         <div className="space-y-3 border-t border-white/[0.07] px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-medium text-[#F2F4F7]">
-              {spec.targetLabel}
-            </span>
-            <span className="text-xs text-[#6B7280]">{mapping.surfaceName}</span>
-          </div>
-          <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
-            {mapping.explanation}
-          </p>
+          <div className="text-[13px] font-medium text-[#F2F4F7]">Live content · Updates as you edit</div>
+          <p className="text-[13px] leading-relaxed text-[#9CA3AF]">The canvas renders the project title, cover, narrative, specifications, gallery sequence, and video from current editor values.</p>
 
           <div className="pt-1">
             <label
@@ -776,32 +641,7 @@ export default function WebsiteReferencePanel({
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-3.5">
               <div className="flex items-center gap-3">
-                <div className="flex items-center rounded-lg bg-[#0B0C0E] p-0.5 ring-1 ring-inset ring-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={() => setTab("live")}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors duration-150 ease-in ${
-                      tab === "live"
-                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                        : "text-[#6B7280] hover:text-[#D1D5DB]"
-                    }`}
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    <span>Live Preview</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTab("map")}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors duration-150 ease-in ${
-                      tab === "map"
-                        ? "bg-[#1C1F24] text-[#F2F4F7] font-medium"
-                        : "text-[#6B7280] hover:text-[#D1D5DB]"
-                    }`}
-                  >
-                    <MapPin className="h-3.5 w-3.5" />
-                    <span>Site Map</span>
-                  </button>
-                </div>
+                <div className="flex items-center gap-2 text-sm font-medium text-[#D1D5DB]"><Eye className="h-4 w-4 text-emerald-400" /><span>Live Website Preview</span></div>
 
                 <span className="hidden sm:inline text-[13px] text-[#9CA3AF]">
                   {values.title.trim() || "Untitled Project"}
@@ -848,16 +688,7 @@ export default function WebsiteReferencePanel({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto bg-[#0B0C0E] p-3 sm:p-5">
-              {tab === "live" ? (
-                <LiveProjectPreview
-                  values={values}
-                  activeField={activeField}
-                  viewport={viewport}
-                  expanded={true}
-                />
-              ) : (
-                renderMapView(true)
-              )}
+              <LiveProjectPreview values={values} activeField={activeField} viewport={viewport} expanded={true} />
             </div>
           </div>
         </div>
