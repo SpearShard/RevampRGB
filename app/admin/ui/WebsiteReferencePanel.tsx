@@ -324,10 +324,10 @@ function LiveProjectPreview({
         viewport === "mobile"
           ? expanded
             ? "w-[390px] max-h-[82vh]"
-            : "w-[260px] max-h-[460px]"
+            : "w-[260px] max-h-[540px]"
           : expanded
             ? "w-full max-h-[82vh]"
-            : "w-full max-h-[460px]"
+            : "w-full max-h-[540px]"
       }`}
     >
       {/* Simulated Public Top Bar */}
