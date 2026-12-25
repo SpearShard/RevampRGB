@@ -347,7 +347,7 @@ export function ProjectDetailViewDesktop({
             <div
               onClick={overviewField.onClick}
               title={overviewField.title}
-              className={`space-y-5 lg:col-span-7 ${overviewField.className}`}
+              className={`space-y-5 ${metadata.length > 0 ? "lg:col-span-7" : "lg:col-span-12"} ${overviewField.className}`}
             >
               {overviewField.badge}
               {mainDescription.length > 0 ? (
@@ -385,25 +385,6 @@ export function ProjectDetailViewDesktop({
                         </div>
                       </div>
                     ))}
-                  </div>
-                </div>
-              </div>
-            ) : allMediaImages[0] ? (
-              <div className="lg:col-span-4 lg:col-start-9">
-                <div
-                  onClick={specsField.onClick}
-                  title={specsField.title}
-                  className={specsField.className}
-                >
-                  {specsField.badge}
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[22px] border border-white/10 bg-[#090a0f] shadow-[0_24px_70px_rgba(0,0,0,0.45)]">
-                    <MediaImg
-                      src={allMediaImages[0]}
-                      alt={`${project.title} visual`}
-                      sizes="(min-width: 1024px) 32vw, 100vw"
-                      isPreview={isPreview}
-                      className="object-cover"
-                    />
                   </div>
                 </div>
               </div>
@@ -750,23 +731,6 @@ export function ProjectDetailViewMobile({
                   </div>
                 </div>
               ))}
-            </section>
-          </div>
-        ) : allMediaImages[0] ? (
-          <div
-            onClick={specsField.onClick}
-            title={specsField.title}
-            className={specsField.className}
-          >
-            {specsField.badge}
-            <section className="relative aspect-[4/3] overflow-hidden rounded-[20px] border border-white/10 bg-[#090a0f]">
-              <MediaImg
-                src={allMediaImages[0]}
-                alt={`${project.title} visual`}
-                sizes="100vw"
-                isPreview={isPreview}
-                className="object-cover"
-              />
             </section>
           </div>
         ) : isPreview ? (
