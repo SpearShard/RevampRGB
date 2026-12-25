@@ -607,26 +607,6 @@ export default function WebsiteReferencePanel({
           <LiveProjectPreview values={values} activeField={activeField} viewport={viewport} expanded={false} />
         </div>
 
-        {/* Context Footer */}
-        <div className="space-y-3 border-t border-white/[0.07] px-4 py-3.5">
-          <div className="text-[13px] font-medium text-[#F2F4F7]">Live content · Updates as you edit</div>
-          <p className="text-[13px] leading-relaxed text-[#9CA3AF]">The canvas renders the project title, cover, narrative, specifications, gallery sequence, and video from current editor values.</p>
-
-          <div className="pt-1">
-            <label
-              htmlFor="ref-field-select"
-              className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[#6B7280]"
-            >
-              Inspect Field
-            </label>
-            <Select
-              id="ref-field-select"
-              value={activeField}
-              onChange={(v) => onSelectField(v as EditableFieldKey)}
-              options={fieldOptions}
-            />
-          </div>
-        </div>
       </aside>
 
       {/* Large Expanded Preview Modal */}
