@@ -389,7 +389,7 @@ export default function ProjectEditor({
       <div
         className={`grid grid-cols-1 gap-8 items-start ${
           previewOpen
-            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[184px_minmax(0,1fr)_minmax(460px,42%)]"
+            ? "lg:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[184px_minmax(0,1fr)_minmax(560px,48%)]"
             : "lg:grid-cols-[180px_minmax(0,1fr)]"
         }`}
       >
