@@ -11,6 +11,7 @@ import {
   Save,
   Trash2,
   AlertCircle,
+  Upload,
 } from "lucide-react";
 import type {
   AdminRole,
@@ -100,6 +101,8 @@ export default function ProjectEditor({
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [discardModalOpen, setDiscardModalOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const videoFileRef = useRef<HTMLInputElement>(null);
+  const [videoUploading, setVideoUploading] = useState(false);
 
   const initialSnapshot = useMemo(() => {
     return JSON.stringify({
@@ -658,7 +661,7 @@ export default function ProjectEditor({
               <div>
                 <h2 className={ui.sectionTitle}>Video Embed</h2>
                 <p className="mt-1 text-[13px] text-[#9CA3AF]">
-                  Paste a YouTube watch, share, or embed URL. It is automatically normalized for privacy-enhanced playback.
+                  Add YouTube, Vimeo, or a locally uploaded video. Local files are stored in Cloudinary.
                 </p>
               </div>
 
