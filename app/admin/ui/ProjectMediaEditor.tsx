@@ -3,7 +3,6 @@
 import React, { useRef, useState } from "react";
 import {
   Upload,
-  Link2,
   Star,
   GripVertical,
   Trash2,
@@ -50,8 +49,6 @@ export default function ProjectMediaEditor({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
-  const [urlInput, setUrlInput] = useState("");
-  const [coverUrlInput, setCoverUrlInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{
     done: number;
@@ -162,27 +159,6 @@ export default function ProjectMediaEditor({
       setUploading(false);
       setUploadProgress(null);
     }
-  };
-
-  const handleAddGalleryUrl = () => {
-    const trimmed = urlInput.trim();
-    if (!trimmed) return;
-    setError(null);
-    onChangeImages([...images, trimmed]);
-    if (!cover) {
-      onChangeCover(trimmed);
-    }
-    setUrlInput("");
-    onFocusField("images");
-  };
-
-  const handleSetCoverUrl = () => {
-    const trimmed = coverUrlInput.trim();
-    if (!trimmed) return;
-    setError(null);
-    onChangeCover(trimmed);
-    setCoverUrlInput("");
-    onFocusField("cover");
   };
 
   const handleRemoveImage = async (index: number) => {
@@ -297,52 +273,6 @@ export default function ProjectMediaEditor({
             )}
           </div>
 
-          <div className="space-y-4 max-w-xl">
-            <div className="space-y-1.5">
-              <label htmlFor="cover-url-input" className={ui.label}>
-                Cover Image URL
-              </label>
-              <input
-                id="cover-url-input"
-                type="url"
-                value={cover}
-                onFocus={() => onFocusField("cover")}
-                onChange={(e) => onChangeCover(e.target.value)}
-                placeholder="https://res.cloudinary.com/..."
-                className={ui.input}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="cover-replace-url" className={ui.label}>
-                Replace via URL
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id="cover-replace-url"
-                  type="url"
-                  value={coverUrlInput}
-                  onFocus={() => onFocusField("cover")}
-                  onChange={(e) => setCoverUrlInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleSetCoverUrl();
-                    }
-                  }}
-                  placeholder="Paste new cover URL…"
-                  className={ui.input}
-                />
-                <button
-                  type="button"
-                  onClick={handleSetCoverUrl}
-                  className={ui.btnTonal}
-                >
-                  Apply
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       ) : (
         <div
@@ -412,34 +342,6 @@ export default function ProjectMediaEditor({
               )}
             </div>
           )}
-
-          {/* Add by URL */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
-              <input
-                type="url"
-                value={urlInput}
-                onFocus={() => onFocusField("images")}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddGalleryUrl();
-                  }
-                }}
-                placeholder="Add gallery image by URL…"
-                className="w-full rounded-lg bg-[#15171B] pl-10 pr-3.5 py-2.5 text-sm text-[#F2F4F7] placeholder:text-[#6B7280] ring-1 ring-inset ring-white/[0.08] focus:outline-none focus:ring-2 focus:ring-white/30"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAddGalleryUrl}
-              className={ui.btnTonal}
-            >
-              Add URL
-            </button>
-          </div>
 
           {/* Gallery Grid */}
           {images.length === 0 ? (
