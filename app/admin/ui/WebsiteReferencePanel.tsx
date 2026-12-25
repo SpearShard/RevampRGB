@@ -123,7 +123,7 @@ function ScaledPreviewCanvas({
   return (
     <div
       className={`overflow-hidden rounded-lg bg-[#050507] ring-1 ring-white/[0.08] ${
-        expanded ? "max-h-[82vh]" : "max-h-[560px]"
+        expanded ? "max-h-[82vh]" : "max-h-[680px]"
       } flex flex-col`}
     >
       {/* Simulated Browser / Status Bar */}
