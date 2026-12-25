@@ -103,6 +103,41 @@ export default function ProjectEditor({
   const formRef = useRef<HTMLFormElement>(null);
   const videoFileRef = useRef<HTMLInputElement>(null);
   const [videoUploading, setVideoUploading] = useState(false);
+  const uploadedAssetsKey = `rgb-cms-uploaded-assets:${project?.id || "new"}`;
+  const uploadedAssetsRef = useRef<string[]>([]);
+  const trackUploadedAsset = (url: string) => {
+    if (!url) return;
+    const assets = Array.from(new Set([...uploadedAssetsRef.current, url]));
+    uploadedAssetsRef.current = assets;
+    try { window.localStorage.setItem(uploadedAssetsKey, JSON.stringify(assets)); } catch {}
+  };
+  const deleteTrackedAssets = async () => {
+    const assets = uploadedAssetsRef.current;
+    try {
+      const stored = window.localStorage.getItem(uploadedAssetsKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) uploadedAssetsRef.current = Array.from(new Set([...assets, ...parsed.filter((v) => typeof v === "string")]));
+      }
+    } catch {}
+    const pending = uploadedAssetsRef.current;
+    const results = await Promise.allSettled(pending.map((url) => fetch("/api/admin/cloudinary/delete", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
+    })));
+    const failed = pending.filter((_, i) => results[i].status === "rejected" || (results[i].status === "fulfilled" && !results[i].value.ok));
+    uploadedAssetsRef.current = failed;
+    try {
+      if (failed.length) window.localStorage.setItem(uploadedAssetsKey, JSON.stringify(failed));
+      else window.localStorage.removeItem(uploadedAssetsKey);
+    } catch {}
+    return failed.length === 0;
+  };
+  useEffect(() => {
+    // A reload means this editor session was abandoned; clean assets uploaded during it.
+    void deleteTrackedAssets();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
 
   const initialSnapshot = useMemo(() => {
     return JSON.stringify({
@@ -294,6 +329,8 @@ export default function ProjectEditor({
         throw new Error(data.error || "Failed to save project.");
       }
 
+      try { window.localStorage.removeItem(uploadedAssetsKey); } catch {}
+      uploadedAssetsRef.current = [];
       setSaveNotice("Changes saved.");
       onSaved(data.project);
     } catch (err) {
@@ -535,6 +572,7 @@ export default function ProjectEditor({
               onChangeCover={setCover}
               onChangeImages={setImages}
               onFocusField={setActiveField}
+              onUploadAsset={trackUploadedAsset}
             />
           )}
 
@@ -828,8 +866,10 @@ export default function ProjectEditor({
         confirmLabel="Discard changes"
         cancelLabel="Keep editing"
         destructive
-        onConfirm={() => {
+        onConfirm={async () => {
           setDiscardModalOpen(false);
+          const cleaned = await deleteTrackedAssets();
+          if (!cleaned) setError("Some uploaded assets could not be deleted from Cloudinary. Try discarding again.");
           onCancel();
         }}
         onCancel={() => setDiscardModalOpen(false)}
