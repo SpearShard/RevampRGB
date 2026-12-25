@@ -3,35 +3,19 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { projectSlug } from "@/app/utils/projectSlugs";
 import { useProjectsData } from "@/app/hooks/useProjectsData";
-
-type Project = {
-  title: string;
-  subtitle?: string;
-  dir: string;
-  cover: string;
-  images: string[];
-  description: string[];
-  video?: string;
-};
-
-type ProjectCategory = {
-  title: string;
-  projects: Project[];
-};
+import {
+  ProjectDetailViewMobile,
+  RGB_SIGNATURES,
+  type ProjectViewCategory,
+  type ProjectViewItem,
+} from "@/app/components/ProjectDetailView";
 
 type PageProps = {
   params: Promise<{ category: string; project: string }>;
 };
-
-const RGB_SIGNATURES = [
-  { soft: "rgba(255, 36, 51, 0.16)" },
-  { soft: "rgba(31, 242, 97, 0.14)" },
-  { soft: "rgba(0, 86, 230, 0.18)" },
-];
 
 export default function DetailMobile({ params }: PageProps) {
   const router = useRouter();
@@ -48,7 +32,7 @@ export default function DetailMobile({ params }: PageProps) {
 
   const category = projectsData[
     categorySlug as keyof typeof projectsData
-  ] as ProjectCategory | undefined;
+  ] as { title: string; projects: ProjectViewItem[] } | undefined;
 
   const project = category?.projects?.find(
     (item) => projectSlug(item.dir) === selectedProjectSlug
@@ -57,7 +41,7 @@ export default function DetailMobile({ params }: PageProps) {
   let globalShardIndex = 0;
   let runningIdx = 0;
   for (const [catKey, catVal] of Object.entries(projectsData)) {
-    const cat = catVal as Partial<ProjectCategory>;
+    const cat = catVal as Partial<{ projects: ProjectViewItem[] }>;
     if (!Array.isArray(cat.projects)) continue;
     for (const item of cat.projects) {
       if (catKey === categorySlug && projectSlug(item.dir) === selectedProjectSlug) {
@@ -68,12 +52,18 @@ export default function DetailMobile({ params }: PageProps) {
   }
   const accent = RGB_SIGNATURES[globalShardIndex % RGB_SIGNATURES.length];
 
-  const allCategories = Object.entries(projectsData)
-    .filter(([, val]) => val && typeof val === "object" && "projects" in val && Array.isArray((val as ProjectCategory).projects))
+  const allCategories: ProjectViewCategory[] = Object.entries(projectsData)
+    .filter(
+      ([, val]) =>
+        val &&
+        typeof val === "object" &&
+        "projects" in val &&
+        Array.isArray((val as { projects: ProjectViewItem[] }).projects)
+    )
     .map(([key, val]) => ({
       slug: key,
-      title: (val as ProjectCategory).title,
-      projects: (val as ProjectCategory).projects,
+      title: (val as { title: string }).title,
+      projects: (val as { projects: ProjectViewItem[] }).projects,
     }));
 
   useEffect(() => {
@@ -91,21 +81,7 @@ export default function DetailMobile({ params }: PageProps) {
     );
   }, [categorySlug, selectedProjectSlug, project]);
 
-  const descriptionItems = project?.description ?? [];
-  const metadata: Array<[string, string]> = [];
-  const mainDescription: string[] = [];
-
-  descriptionItems.forEach((item) => {
-    const match = item.match(/^\s*([^:\n-]+?)(?:\s*:\s*|\s+-\s+)(.+)$/);
-    if (match && match[1].trim().length <= 36) {
-      metadata.push([match[1].trim(), match[2].trim()]);
-    } else {
-      mainDescription.push(item);
-    }
-  });
-
   const allMediaImages = project?.images ?? [];
-  const galleryImages = project?.video ? allMediaImages : allMediaImages.slice(1);
   const currentProjectIndex =
     category?.projects.findIndex((item) => item.title === project?.title) ?? -1;
 
@@ -148,178 +124,23 @@ export default function DetailMobile({ params }: PageProps) {
   const chapterNumber = String(currentProjectIndex + 1).padStart(2, "0");
 
   return (
-    <main className="relative isolate min-h-screen overflow-x-hidden bg-transparent px-4 pb-4 pt-20 font-sans text-[#f4f4f6] selection:bg-white selection:text-[#050505]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10"
-        style={{
-          background: `radial-gradient(ellipse at 50% 10%, ${accent.soft}, transparent 60%)`,
+    <>
+      <ProjectDetailViewMobile
+        project={project}
+        categoryTitle={category.title}
+        categorySlug={categorySlug}
+        selectedProjectSlug={selectedProjectSlug}
+        chapterNumber={chapterNumber}
+        accentSoft={accent.mobileSoft}
+        contentReady={contentReady}
+        allCategories={allCategories}
+        mode="live"
+        onBackClick={() => {
+          window.dispatchEvent(new CustomEvent("rgb:enter-project"));
+          router.push("/project");
         }}
+        onOpenLightbox={selectLightboxSlide}
       />
-
-      <div className="mb-5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent("rgb:enter-project"));
-            router.push("/project");
-          }}
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#090a0f]/75 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-white/85 backdrop-blur-md active:scale-95"
-        >
-          <ArrowLeft size={14} />
-          <span>Works</span>
-        </button>
-
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#090a0f]/70 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-white/65 backdrop-blur-md">
-          <span>{category.title}</span>
-          <span className="text-white/30">·</span>
-          <span className="tabular-nums text-white/50">{chapterNumber}</span>
-        </div>
-      </div>
-
-      <header className="mb-5 space-y-2">
-        <h1 className="text-[clamp(2rem,8.5vw,3rem)] font-medium leading-[0.98] tracking-[-0.03em] text-white">
-          {project.title}
-        </h1>
-        {project.subtitle && (
-          <p className="text-sm font-light leading-relaxed text-white/65">
-            {project.subtitle}
-          </p>
-        )}
-      </header>
-
-      <button
-        type="button"
-        onClick={() => selectLightboxSlide(0)}
-        className="relative block aspect-[4/3] w-full overflow-hidden rounded-[22px] border border-white/12 bg-[#090a0f] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
-      >
-        <Image
-          src={project.cover}
-          alt={project.title}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
-        <span className="pointer-events-none absolute bottom-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/85 backdrop-blur-md">
-          <ArrowUpRight size={14} />
-        </span>
-      </button>
-
-      <div
-        className={`mt-7 space-y-7 transition-opacity duration-500 ${
-          contentReady ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {mainDescription.length > 0 && (
-          <section className="space-y-3.5 rounded-[20px] border border-white/10 bg-[#090a0f]/90 p-5">
-            {mainDescription.map((paragraph, idx) => (
-              <p key={idx} className="text-[13.5px] font-light leading-[1.7] text-white/80">
-                {paragraph}
-              </p>
-            ))}
-          </section>
-        )}
-
-        {metadata.length > 0 ? (
-          <section className="divide-y divide-white/10 rounded-[20px] border border-white/10 bg-[#090a0f]/90 px-5">
-            {metadata.map(([label, value], idx) => (
-              <div key={idx} className="py-3">
-                <div className="text-[9.5px] font-medium uppercase tracking-[0.2em] text-white/45">
-                  {label}
-                </div>
-                <div className="mt-0.5 text-xs font-normal text-white/90">{value}</div>
-              </div>
-            ))}
-          </section>
-        ) : allMediaImages[0] ? (
-          <section className="relative aspect-[4/3] overflow-hidden rounded-[20px] border border-white/10 bg-[#090a0f]">
-            <Image src={allMediaImages[0]} alt={project.title + " visual"} fill sizes="100vw" className="object-cover" />
-          </section>
-        ) : null}
-
-        {project.video && (
-          <section className="overflow-hidden rounded-[20px] border border-white/12 bg-black">
-            {(project.video.includes("youtube.com") || project.video.includes("youtube-nocookie.com")) || project.video.includes("vimeo.com") ? (
-              <iframe
-                src={project.video}
-                title={`${project.title} video`}
-                className="aspect-video w-full"
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <video
-                src={project.video}
-                controls
-                playsInline
-                className="aspect-video w-full object-cover"
-              />
-            )}
-          </section>
-        )}
-
-        {galleryImages.length > 0 && (
-          <section className="grid grid-cols-2 gap-3">
-            {galleryImages.map((src, idx) => {
-              const globalImgIdx = allMediaImages.indexOf(src);
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => selectLightboxSlide(globalImgIdx >= 0 ? globalImgIdx : 0)}
-                  className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] border border-white/10 bg-[#090a0f]"
-                >
-                  <Image
-                    src={src}
-                    alt={`${project.title} view ${idx + 2}`}
-                    fill
-                    sizes="50vw"
-                    className="object-cover"
-                  />
-                </button>
-              );
-            })}
-          </section>
-        )}
-
-        <section className="space-y-4 border-t border-white/10 pt-6">
-          <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/45">
-            All Projects
-          </div>
-          <div className="space-y-3">
-            {allCategories.map((cat) => (
-              <div
-                key={cat.slug}
-                className="rounded-[18px] border border-white/10 bg-[#090a0f]/90 p-4"
-              >
-                <div className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-white/50">
-                  {cat.title}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {cat.projects.map((item) => {
-                    const slug = projectSlug(item.dir);
-                    const isCurrent = cat.slug === categorySlug && slug === selectedProjectSlug;
-                    return (
-                      <Link
-                        key={slug}
-                        href={`/project/${cat.slug}/${slug}`}
-                        className={`rounded-full px-3 py-1.5 text-xs transition-colors ${
-                          isCurrent
-                            ? "bg-white font-medium text-[#050505]"
-                            : "border border-white/12 bg-white/[0.04] text-white/80 active:bg-white/15"
-                        }`}
-                      >
-                        {item.title}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
 
       {lightboxIndex !== null && allMediaImages[lightboxIndex] && (
         <div
@@ -338,11 +159,9 @@ export default function DetailMobile({ params }: PageProps) {
                 panRef.current = null;
               } else if (e.touches.length === 1) {
                 const now = Date.now();
-                if (now - lastTapRef.current < 260) {
-                  setZoomScale((s) => (s > 1.2 ? 1 : 2.3));
+                if (now - lastTapRef.current < 280) {
+                  setZoomScale((prev) => (prev > 1.05 ? 1 : 2.2));
                   setPanOffset({ x: 0, y: 0 });
-                  lastTapRef.current = 0;
-                  return;
                 }
                 lastTapRef.current = now;
                 panRef.current = {
@@ -359,7 +178,11 @@ export default function DetailMobile({ params }: PageProps) {
                 const dy = e.touches[0].clientY - e.touches[1].clientY;
                 const next = Math.max(
                   1,
-                  Math.min(4.5, (Math.hypot(dx, dy) / Math.max(10, pinchRef.current.dist)) * pinchRef.current.startScale)
+                  Math.min(
+                    4.5,
+                    (Math.hypot(dx, dy) / Math.max(10, pinchRef.current.dist)) *
+                      pinchRef.current.startScale
+                  )
                 );
                 setZoomScale(next);
                 if (next <= 1.02) setPanOffset({ x: 0, y: 0 });
@@ -434,9 +257,8 @@ export default function DetailMobile({ params }: PageProps) {
               <X size={16} />
             </button>
           </div>
-
         </div>
       )}
-    </main>
+    </>
   );
 }

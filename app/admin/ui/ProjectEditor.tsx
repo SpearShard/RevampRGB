@@ -723,7 +723,7 @@ export default function ProjectEditor({
           <div className="xl:sticky xl:top-20 cms-page-enter">
             <WebsiteReferencePanel
               activeField={activeField}
-              onSelectField={setActiveField}
+              onSelectField={(field) => { setActiveField(field); const sectionMap: Record<EditableFieldKey, EditorSectionId> = { title: "details", subtitle: "details", category_slug: "details", dir: "details", sort_order: "publishing", cover: "cover", images: "gallery", overview: "overview", specs: "specs", video: "video", published: "publishing" }; setActiveSection(sectionMap[field]); }}
               onClose={() => setPreviewOpen(false)}
               values={{
                 title,
