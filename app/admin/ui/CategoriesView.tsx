@@ -11,6 +11,7 @@ type Props = {
   projects: Project[];
   onCategoryCreated: (category: Category) => void;
   onEditProject: (project: Project) => void;
+  onCreateProject: (categorySlug: string) => void;
 };
 
 export default function CategoriesView({
@@ -18,6 +19,7 @@ export default function CategoriesView({
   projects,
   onCategoryCreated,
   onEditProject,
+  onCreateProject,
 }: Props) {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -148,11 +150,15 @@ export default function CategoriesView({
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3">
+                    <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-[13px] text-[#9CA3AF]">Projects in {cat.title}</p>
+                        <button type="button" onClick={() => onCreateProject(cat.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F4F7] px-3 py-1.5 text-xs font-medium text-[#101215] transition-colors hover:bg-white">
+                          <Plus className="h-3.5 w-3.5" /> Add project
+                        </button>
+                      </div>
                       {catProjects.length === 0 ? (
-                        <p className="py-1 text-[13px] text-[#6B7280]">
-                          No projects assigned to this category yet.
-                        </p>
+                        <p className="py-1 text-[13px] text-[#6B7280]">No projects assigned to this category yet.</p>
                       ) : (
                         <div className="divide-y divide-white/[0.05]">
                           {catProjects.map((proj) => (
