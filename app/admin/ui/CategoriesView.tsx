@@ -10,7 +10,8 @@ type Props = {
   categories: Category[];
   projects: Project[];
   onCategoryCreated: (category: Category) => void;
-  onCategoryUpdated: (category: Category) => void;\n  onCategoryDeleted: (slug: string) => void;
+  onCategoryUpdated: (category: Category) => void;
+  onCategoryDeleted: (slug: string) => void;
   onEditProject: (project: Project) => void;
   onCreateProject: (categorySlug: string) => void;
 };
