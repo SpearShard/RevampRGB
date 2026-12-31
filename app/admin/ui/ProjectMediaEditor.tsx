@@ -184,22 +184,11 @@ export default function ProjectMediaEditor({
     if (cover === removed) onChangeCover(next[0] || "");
     onFocusField("images");
 
-    if (!removed.includes("res.cloudinary.com")) return;
-    try {
-      const res = await fetch("/api/admin/cloudinary/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: removed }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Image was removed from the editor, but Cloudinary deletion failed.");
-      } else {
-        setError(null);
-      }
-    } catch {
-      setError("Image was removed from the editor, but Cloudinary deletion could not be confirmed.");
-    }
+    // Deletion is intentionally staged with the project edit. Removing the asset
+    // from Cloudinary before the project is saved can break the live page if the
+    // user cancels or the save fails. Asset cleanup should happen after a successful
+    // save and only after confirming the URL is not referenced by another project.
+    setError(null);
   };
 
   const handleDropReorder = (targetIndex: number) => {
