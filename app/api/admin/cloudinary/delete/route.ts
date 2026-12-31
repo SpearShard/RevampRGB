@@ -55,6 +55,38 @@ export async function POST(request: NextRequest) {
     }
 
     const { publicId, resourceType } = asset;
+
+    // Never destroy an asset while any project record still references it.
+    // Compare Cloudinary public IDs so transformed delivery URLs are covered too.
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "");
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const accessToken = jar.get("rgb-cms-access")?.value;
+    if (!supabaseUrl || !supabaseKey || !accessToken) {
+      return NextResponse.json({ error: "CMS database session is missing. Sign in again before deleting media." }, { status: 401 });
+    }
+    const projectsResponse = await fetch(
+      supabaseUrl + "/rest/v1/projects?select=cover,images",
+      { headers: { apikey: supabaseKey, Authorization: "Bearer " + accessToken }, cache: "no-store" },
+    );
+    if (!projectsResponse.ok) {
+      return NextResponse.json({ error: "Could not verify whether this media is still in use. Deletion was blocked." }, { status: 502 });
+    }
+    const projects = await projectsResponse.json().catch(() => null);
+    if (!Array.isArray(projects)) {
+      return NextResponse.json({ error: "Could not verify project media references. Deletion was blocked." }, { status: 502 });
+    }
+    const referenced = projects.some((project) => {
+      const urls = [project.cover, ...(Array.isArray(project.images) ? project.images : [])];
+      return urls.some((candidate) => {
+        if (typeof candidate !== "string") return false;
+        const candidateAsset = cloudinaryPublicId(candidate, cloudName);
+        return candidateAsset?.publicId === publicId && candidateAsset.resourceType === resourceType;
+      });
+    });
+    if (referenced) {
+      return NextResponse.json({ error: "This asset is still referenced by a project. Save the project changes first; deletion was blocked." }, { status: 409 });
+    }
+
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const params = { public_id: publicId, timestamp };
     const form = new FormData();
