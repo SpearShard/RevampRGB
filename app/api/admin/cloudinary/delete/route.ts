@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     // Never destroy an asset while any project record still references it.
     // Compare Cloudinary public IDs so transformed delivery URLs are covered too.
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "");
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const accessToken = jar.get("rgb-cms-access")?.value;
     if (!supabaseUrl || !supabaseKey || !accessToken) {
