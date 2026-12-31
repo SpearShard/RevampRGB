@@ -251,7 +251,22 @@ export default function ProjectsDashboard({ email, role }: Props) {
         throw new Error(data.error || "Failed to delete project.");
       }
 
+      // The project record is gone now. Remove its CMS-managed Cloudinary assets
+      // only after the database deletion succeeds; the API also protects assets
+      // that remain referenced by another project.
+      const projectMedia = Array.from(new Set([deleteTarget.cover, ...(deleteTarget.images || [])]))
+        .filter((url) => typeof url === "string" && url.startsWith("https://res.cloudinary.com/") && url.includes("/revamprgb/"));
+      const cleanupResults = await Promise.allSettled(projectMedia.map((url) => fetch("/api/admin/cloudinary/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      })));
+      const cleanupFailed = cleanupResults.some((result) => result.status === "rejected" || (result.status === "fulfilled" && !result.value.ok));
+
       setProjects((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      if (cleanupFailed) {
+        setLoadError("Project deleted, but some Cloudinary media could not be cleaned up. Assets still used by other projects are intentionally retained.");
+      }
       if (editingProject && editingProject.id === deleteTarget.id) {
         setEditingProject(undefined);
       }
