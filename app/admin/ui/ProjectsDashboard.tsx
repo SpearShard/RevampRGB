@@ -232,6 +232,14 @@ export default function ProjectsDashboard({ email, role }: Props) {
     setEditingProject(saved);
   };
 
+  const handleCategoryUpdated = (cat: Category) => {
+    setCategories((prev) => prev.map((item) => item.slug === cat.slug ? cat : item).sort((a, b) => a.sort_order - b.sort_order));
+  };
+
+  const handleCategoryDeleted = (slug: string) => {
+    setCategories((prev) => prev.filter((item) => item.slug !== slug));
+  };
+
   const handleCategoryCreated = (cat: Category) => {
     setCategories((prev) =>
       [...prev, cat].sort((a, b) => a.sort_order - b.sort_order)
