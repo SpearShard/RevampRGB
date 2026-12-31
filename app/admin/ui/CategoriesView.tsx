@@ -20,6 +20,8 @@ export default function CategoriesView({
   categories,
   projects,
   onCategoryCreated,
+  onCategoryUpdated,
+  onCategoryDeleted,
   onEditProject,
   onCreateProject,
 }: Props) {
@@ -30,9 +32,7 @@ export default function CategoriesView({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [expandedSlug, setExpandedSlug] = useState<string | null>(
-    categories[0]?.slug || null
-  );
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(categories[0]?.slug || null);
 
   const updateCategory = async (cat: Category, changes: { title?: string; sort_order?: number }) => {
     setError(null); setSuccess(null);
@@ -83,254 +83,43 @@ export default function CategoriesView({
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (!slugEdited) {
-      setSlug(slugifyCategory(val));
-    }
+    if (!slugEdited) setSlug(slugifyCategory(val));
   };
 
   const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    const cleanTitle = title.trim();
-    const cleanSlug = slug.trim().toLowerCase();
-
-    if (!cleanTitle) {
-      setError("Category title is required.");
-      return;
-    }
-    if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(cleanSlug)) {
-      setError(
-        "Slug must be lowercase letters, numbers, and underscores only (e.g. architecture_design)."
-      );
-      return;
-    }
-
+    e.preventDefault(); setError(null); setSuccess(null);
+    const cleanTitle = title.trim(); const cleanSlug = slug.trim().toLowerCase();
+    if (!cleanTitle) { setError("Category title is required."); return; }
+    if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(cleanSlug)) { setError("Slug must be lowercase letters, numbers, and underscores only (e.g. architecture_design)."); return; }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/admin/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: cleanTitle,
-          slug: cleanSlug,
-          sort_order: Number.isFinite(sortOrder) ? sortOrder : categories.length + 1,
-        }),
-      });
+      const res = await fetch("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: cleanTitle, slug: cleanSlug, sort_order: Number.isFinite(sortOrder) ? sortOrder : categories.length + 1 }) });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to create category.");
-      }
-
-      onCategoryCreated(data.category);
-      setTitle("");
-      setSlug("");
-      setSlugEdited(false);
-      setSortOrder(categories.length + 2);
-      setSuccess(`Created "${data.category.title}".`);
-      setExpandedSlug(data.category.slug);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create category.");
-    } finally {
-      setSubmitting(false);
-    }
+      if (!res.ok) throw new Error(data.error || "Failed to create category.");
+      onCategoryCreated(data.category); setTitle(""); setSlug(""); setSlugEdited(false); setSortOrder(categories.length + 2); setSuccess(`Created "${data.category.title}".`); setExpandedSlug(data.category.slug);
+    } catch (err) { setError(err instanceof Error ? err.message : "Failed to create category."); }
+    finally { setSubmitting(false); }
   };
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div>
-        <h1 className={ui.pageTitle}>Categories</h1>
-        <p className="mt-1 text-sm text-[#9CA3AF]">
-          Organize portfolio projects into discipline groups for the public directory.
-        </p>
-      </div>
-
+      <div><h1 className={ui.pageTitle}>Categories</h1><p className="mt-1 text-sm text-[#9CA3AF]">Organize portfolio projects into discipline groups for the public directory.</p></div>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-        {/* Category List */}
         <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-[#15171B]">
-          {categories.length === 0 ? (
-            <div className="p-10 text-center text-[13px] text-[#6B7280]">
-              No categories found.
-            </div>
-          ) : (
-            categories.map((cat, idx) => {
-              const catProjects = projects.filter(
-                (p) => p.category_slug === cat.slug
-              );
-              const isExpanded = expandedSlug === cat.slug;
-              return (
-                <div key={cat.slug}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpandedSlug(isExpanded ? null : cat.slug)
-                    }
-                    className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[#1C1F24]"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-[#6B7280] shrink-0" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-[#6B7280] shrink-0" />
-                      )}
-                      <span className="text-xs tabular-nums text-[#6B7280] shrink-0 w-5">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#F2F4F7]">
-                          {cat.title}
-                        </p>
-                        <p className="truncate text-xs text-[#6B7280]">
-                          {cat.slug}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 shrink-0 text-xs text-[#9CA3AF]">
-                      <span className="tabular-nums">
-                        {catProjects.length}{" "}
-                        {catProjects.length === 1 ? "project" : "projects"}
-                      </span>
-                      <span className="tabular-nums text-[#6B7280]">
-                        #{cat.sort_order}
-                      </span>
-                    </div>
-                  </button>
-
-                  {isExpanded && (
-                    <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3 space-y-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13px] text-[#9CA3AF]">Projects in {cat.title}</p>
-                        <button type="button" onClick={() => onCreateProject(cat.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F4F7] px-3 py-1.5 text-xs font-medium text-[#101215] transition-colors hover:bg-white">
-                          <Plus className="h-3.5 w-3.5" /> Add project
-                        </button>
-                      </div>
-                      {catProjects.length === 0 ? (
-                        <p className="py-1 text-[13px] text-[#6B7280]">No projects assigned to this category yet.</p>
-                      ) : (
-                        <div className="divide-y divide-white/[0.05]">
-                          {catProjects.map((proj) => (
-                            <button
-                              key={proj.id}
-                              type="button"
-                              onClick={() => onEditProject(proj)}
-                              className="flex w-full items-center justify-between gap-3 py-2.5 px-2 rounded-lg text-left transition-colors hover:bg-[#15171B]"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div className="h-8 w-12 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">
-                                  {proj.cover ? (
-                                    <img
-                                      src={proj.cover}
-                                      alt=""
-                                      className="h-full w-full object-cover"
-                                    />
-                                  ) : null}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="truncate text-[13px] font-medium text-[#F2F4F7]">
-                                    {proj.title}
-                                  </p>
-                                  <p className="text-xs text-[#6B7280]">
-                                    {proj.published ? "Published" : "Draft"} · #{proj.sort_order}
-                                  </p>
-                                </div>
-                              </div>
-                              <Pencil className="h-3.5 w-3.5 text-[#6B7280] shrink-0" />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
+          {categories.length === 0 ? <div className="p-10 text-center text-[13px] text-[#6B7280]">No categories found.</div> : categories.map((cat, idx) => {
+            const catProjects = projects.filter((p) => p.category_slug === cat.slug); const isExpanded = expandedSlug === cat.slug;
+            return <div key={cat.slug}>
+              <div className="flex w-full items-center justify-between gap-4 px-4 py-3.5 hover:bg-[#1C1F24]">
+                <button type="button" onClick={() => setExpandedSlug(isExpanded ? null : cat.slug)} className="flex items-center gap-3 min-w-0 text-left">
+                  {isExpanded ? <ChevronDown className="h-4 w-4 text-[#6B7280] shrink-0" /> : <ChevronRight className="h-4 w-4 text-[#6B7280] shrink-0" />}<span className="text-xs tabular-nums text-[#6B7280] shrink-0 w-5">{String(idx + 1).padStart(2, "0")}</span><div className="min-w-0"><p className="truncate text-sm font-medium text-[#F2F4F7]">{cat.title}</p><p className="truncate text-xs text-[#6B7280]">{cat.slug}</p></div>
+                </button>
+                <div className="flex items-center gap-3 shrink-0 text-xs text-[#9CA3AF]"><span>{catProjects.length} {catProjects.length === 1 ? "project" : "projects"}</span><span className="text-[#6B7280]">#{cat.sort_order}</span><button type="button" title="Rename category" onClick={() => renameCategory(cat)} className="p-1 hover:text-white"><Pencil className="h-3.5 w-3.5" /></button><button type="button" title="Move category up" disabled={idx === 0} onClick={() => reorderCategory(cat, categories[idx - 1])} className="p-1 disabled:opacity-30">↑</button><button type="button" title="Move category down" disabled={idx === categories.length - 1} onClick={() => reorderCategory(cat, categories[idx + 1])} className="p-1 disabled:opacity-30">↓</button><button type="button" title="Delete category" onClick={() => deleteCategory(cat, catProjects.length)} className="p-1 text-red-300 disabled:opacity-30">×</button></div>
+              </div>
+              {isExpanded && <div className="border-t border-white/[0.06] bg-[#101215] px-4 py-3 space-y-3"><div className="flex items-center justify-between gap-3"><p className="text-[13px] text-[#9CA3AF]">Projects in {cat.title}</p><button type="button" onClick={() => onCreateProject(cat.slug)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F4F7] px-3 py-1.5 text-xs font-medium text-[#101215]"> <Plus className="h-3.5 w-3.5" /> Add project</button></div>{catProjects.length === 0 ? <p className="py-1 text-[13px] text-[#6B7280]">No projects assigned to this category yet.</p> : <div className="divide-y divide-white/[0.05]">{catProjects.map((proj) => <button key={proj.id} type="button" onClick={() => onEditProject(proj)} className="flex w-full items-center justify-between gap-3 py-2.5 px-2 rounded-lg text-left hover:bg-[#15171B]"><div className="flex items-center gap-3 min-w-0"><div className="h-8 w-12 shrink-0 overflow-hidden rounded bg-[#0B0C0E]">{proj.cover ? <img src={proj.cover} alt="" className="h-full w-full object-cover" /> : null}</div><div className="min-w-0"><p className="truncate text-[13px] font-medium text-[#F2F4F7]">{proj.title}</p><p className="text-xs text-[#6B7280]">{proj.published ? "Published" : "Draft"} · #{proj.sort_order}</p></div></div><Pencil className="h-3.5 w-3.5 text-[#6B7280] shrink-0" /></button>)}</div>}</div>}
+            </div>;
+          })}
         </div>
-
-        {/* Create Category Form */}
-        <form
-          onSubmit={handleCreate}
-          className="rounded-xl bg-[#15171B] p-6 space-y-5"
-        >
-          <div>
-            <h2 className={ui.sectionTitle}>Add category</h2>
-            <p className="mt-1 text-[13px] text-[#9CA3AF]">
-              Create a new discipline group for projects.
-            </p>
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-2 rounded-lg bg-red-500/10 px-3 py-2.5 text-[13px] text-red-300 ring-1 ring-inset ring-red-500/20">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {success && (
-            <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2.5 text-[13px] text-emerald-300 ring-1 ring-inset ring-emerald-500/20">
-              <Check className="h-4 w-4 shrink-0" />
-              <span>{success}</span>
-            </div>
-          )}
-
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="cat-title" className={ui.label}>
-                Title
-              </label>
-              <input
-                id="cat-title"
-                type="text"
-                value={title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="e.g. Spatial Design"
-                className={ui.input}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="cat-slug" className={ui.label}>
-                Slug
-              </label>
-              <input
-                id="cat-slug"
-                type="text"
-                value={slug}
-                onChange={(e) => {
-                  setSlugEdited(true);
-                  setSlug(e.target.value);
-                }}
-                placeholder="spatial_design"
-                className={ui.input}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="cat-order" className={ui.label}>
-                Sort Order
-              </label>
-              <input
-                id="cat-order"
-                type="number"
-                min={0}
-                value={sortOrder}
-                onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
-                className={ui.input}
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className={`${ui.btnPrimary} w-full`}
-          >
-            <Plus className="h-4 w-4" />
-            <span>{submitting ? "Creating…" : "Create category"}</span>
-          </button>
-        </form>
+        <form onSubmit={handleCreate} className="rounded-xl bg-[#15171B] p-6 space-y-5"><div><h2 className={ui.sectionTitle}>Add category</h2><p className="mt-1 text-[13px] text-[#9CA3AF]">Create a new discipline group for projects.</p></div>{error && <div className="flex items-start gap-2 rounded-lg bg-red-500/10 px-3 py-2.5 text-[13px] text-red-300"><AlertCircle className="h-4 w-4 shrink-0 mt-0.5" /><span>{error}</span></div>}{success && <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2.5 text-[13px] text-emerald-300"><Check className="h-4 w-4 shrink-0" /><span>{success}</span></div>}<div className="space-y-4"><div className="space-y-1.5"><label htmlFor="cat-title" className={ui.label}>Title</label><input id="cat-title" type="text" value={title} onChange={(e) => handleTitleChange(e.target.value)} placeholder="e.g. Spatial Design" className={ui.input} /></div><div className="space-y-1.5"><label htmlFor="cat-slug" className={ui.label}>Slug</label><input id="cat-slug" type="text" value={slug} onChange={(e) => { setSlugEdited(true); setSlug(e.target.value); }} placeholder="spatial_design" className={ui.input} /></div><div className="space-y-1.5"><label htmlFor="cat-order" className={ui.label}>Sort Order</label><input id="cat-order" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} className={ui.input} /></div></div><button type="submit" disabled={submitting} className={`${ui.btnPrimary} w-full`}><Plus className="h-4 w-4" /><span>{submitting ? "Creating…" : "Create category"}</span></button></form>
       </div>
     </div>
   );
