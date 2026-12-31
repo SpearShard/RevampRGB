@@ -50,6 +50,14 @@ async function supabaseRequest(url: string, key: string, accessToken: string, pa
   });
 }
 
+async function categoryExists(url: string, key: string, accessToken: string, slug: unknown) {
+  if (typeof slug !== "string" || !slug.trim()) return false;
+  const result = await supabaseRequest(url, key, accessToken, "categories?select=slug&slug=eq." + encodeURIComponent(slug.trim()));
+  if (!result.ok) throw new Error("Could not validate the selected category.");
+  const rows = await result.json().catch(() => null);
+  return Array.isArray(rows) && rows.length > 0;
+}
+
 export async function GET() {
   const auth = await requireCmsAccess();
   if ("error" in auth) return auth.error;
