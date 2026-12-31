@@ -17,11 +17,22 @@ function projectPayload(body: Record<string, unknown>, partial = false) {
     if (typeof payload.dir !== "string" || !payload.dir.trim()) throw new Error("Project directory key is required.");
     if (typeof payload.cover !== "string" || !payload.cover.trim()) throw new Error("Add a cover image URL.");
   }
+  for (const field of ["category_slug", "title", "subtitle", "dir", "cover", "video"] as const) {
+    if (field in payload && payload[field] !== null && typeof payload[field] !== "string") {
+      throw new Error(field + " must be text.");
+    }
+  }
   if ("images" in payload && (!Array.isArray(payload.images) || !payload.images.every((item) => typeof item === "string"))) {
     throw new Error("Images must be a list of URLs.");
   }
   if ("description" in payload && (!Array.isArray(payload.description) || !payload.description.every((item) => typeof item === "string"))) {
     throw new Error("Descriptions must be a list of text paragraphs.");
+  }
+  if ("sort_order" in payload && (!Number.isInteger(payload.sort_order) || Number(payload.sort_order) < 0)) {
+    throw new Error("Sort order must be a non-negative integer.");
+  }
+  if ("published" in payload && typeof payload.published !== "boolean") {
+    throw new Error("Published must be a boolean.");
   }
   return payload;
 }
