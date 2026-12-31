@@ -43,6 +43,24 @@ export default function CategoriesView({
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update category."); }
   };
 
+  const reorderCategory = async (cat: Category, neighbor: Category) => {
+    setError(null); setSuccess(null);
+    const temporaryOrder = Math.max(0, ...categories.map((item) => item.sort_order)) + categories.length + 100;
+    const patch = async (slug: string, sort_order: number) => {
+      const res = await fetch("/api/admin/categories", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, sort_order }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not reorder categories.");
+      return data.category as Category;
+    };
+    try {
+      await patch(cat.slug, temporaryOrder);
+      const updatedNeighbor = await patch(neighbor.slug, cat.sort_order);
+      const updatedCat = await patch(cat.slug, neighbor.sort_order);
+      onCategoryUpdated(updatedNeighbor); onCategoryUpdated(updatedCat);
+      setSuccess("Category order updated.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not reorder categories."); }
+  };
+
   const renameCategory = async (cat: Category) => {
     const next = window.prompt("Rename category", cat.title);
     if (next === null || next.trim() === cat.title) return;
