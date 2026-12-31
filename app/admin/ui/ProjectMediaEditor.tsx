@@ -150,7 +150,7 @@ export default function ProjectMediaEditor({
     } catch (err) {
       // Clean up any assets that succeeded before another file in the batch failed.
       const completedUrls = uploadedUrls.filter(Boolean);
-      await Promise.allSettled(
+      const cleanupResults = await Promise.allSettled(
         completedUrls.map((url) =>
           fetch("/api/admin/cloudinary/delete", {
             method: "POST",
@@ -159,7 +159,13 @@ export default function ProjectMediaEditor({
           })
         )
       );
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      const cleanupFailed = cleanupResults.some(
+        (result) => result.status === "rejected" || !result.value.ok
+      );
+      const uploadError = err instanceof Error ? err.message : "Upload failed.";
+      setError(cleanupFailed
+        ? uploadError + " Some successfully uploaded files could not be cleaned up from Cloudinary."
+        : uploadError);
     } finally {
       setUploading(false);
       setUploadProgress(null);
