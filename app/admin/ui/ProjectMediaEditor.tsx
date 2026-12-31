@@ -150,7 +150,7 @@ export default function ProjectMediaEditor({
     } catch (err) {
       // Clean up any assets that succeeded before another file in the batch failed.
       const completedUrls = uploadedUrls.filter(Boolean);
-      await Promise.allSettled(
+      const cleanupResults = await Promise.allSettled(
         completedUrls.map((url) =>
           fetch("/api/admin/cloudinary/delete", {
             method: "POST",
@@ -159,7 +159,13 @@ export default function ProjectMediaEditor({
           })
         )
       );
-      setError(err instanceof Error ? err.message : "Upload failed.");
+      const cleanupFailed = cleanupResults.some(
+        (result) => result.status === "rejected" || !result.value.ok
+      );
+      const uploadError = err instanceof Error ? err.message : "Upload failed.";
+      setError(cleanupFailed
+        ? uploadError + " Some successfully uploaded files could not be cleaned up from Cloudinary."
+        : uploadError);
     } finally {
       setUploading(false);
       setUploadProgress(null);
@@ -184,22 +190,11 @@ export default function ProjectMediaEditor({
     if (cover === removed) onChangeCover(next[0] || "");
     onFocusField("images");
 
-    if (!removed.includes("res.cloudinary.com")) return;
-    try {
-      const res = await fetch("/api/admin/cloudinary/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: removed }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Image was removed from the editor, but Cloudinary deletion failed.");
-      } else {
-        setError(null);
-      }
-    } catch {
-      setError("Image was removed from the editor, but Cloudinary deletion could not be confirmed.");
-    }
+    // Deletion is intentionally staged with the project edit. Removing the asset
+    // from Cloudinary before the project is saved can break the live page if the
+    // user cancels or the save fails. Asset cleanup should happen after a successful
+    // save and only after confirming the URL is not referenced by another project.
+    setError(null);
   };
 
   const handleDropReorder = (targetIndex: number) => {
@@ -441,7 +436,7 @@ export default function ProjectMediaEditor({
       <ConfirmModal
         open={pendingRemoveIndex !== null}
         title="Remove image?"
-        description="Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
+        description="Remove this image from the project gallery? The change will take effect when you save the project."
         confirmLabel="Remove image"
         cancelLabel="Keep image"
         destructive
