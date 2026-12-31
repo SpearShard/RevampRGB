@@ -9,7 +9,8 @@ import { ui } from "./tokens";
 type Props = {
   categories: Category[];
   projects: Project[];
-  onCategoryCreated: (category: Category) => void;\n  onCategoryUpdated: (category: Category) => void;\n  onCategoryDeleted: (slug: string) => void;
+  onCategoryCreated: (category: Category) => void;
+  onCategoryUpdated: (category: Category) => void;\n  onCategoryDeleted: (slug: string) => void;
   onEditProject: (project: Project) => void;
   onCreateProject: (categorySlug: string) => void;
 };
