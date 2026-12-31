@@ -9,7 +9,7 @@ import { ui } from "./tokens";
 type Props = {
   categories: Category[];
   projects: Project[];
-  onCategoryCreated: (category: Category) => void;
+  onCategoryCreated: (category: Category) => void;\n  onCategoryUpdated: (category: Category) => void;\n  onCategoryDeleted: (slug: string) => void;
   onEditProject: (project: Project) => void;
   onCreateProject: (categorySlug: string) => void;
 };
@@ -31,6 +31,35 @@ export default function CategoriesView({
   const [expandedSlug, setExpandedSlug] = useState<string | null>(
     categories[0]?.slug || null
   );
+
+  const updateCategory = async (cat: Category, changes: { title?: string; sort_order?: number }) => {
+    setError(null); setSuccess(null);
+    try {
+      const res = await fetch("/api/admin/categories", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: cat.slug, ...changes }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update category.");
+      onCategoryUpdated(data.category);
+      setSuccess(`Updated "${data.category.title}".`);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update category."); }
+  };
+
+  const renameCategory = async (cat: Category) => {
+    const next = window.prompt("Rename category", cat.title);
+    if (next === null || next.trim() === cat.title) return;
+    await updateCategory(cat, { title: next.trim() });
+  };
+
+  const deleteCategory = async (cat: Category, count: number) => {
+    if (count > 0) { setError("Move or delete the projects in this category before deleting it."); return; }
+    if (!window.confirm(`Delete category "${cat.title}"? This cannot be undone.`)) return;
+    try {
+      const res = await fetch("/api/admin/categories?slug=" + encodeURIComponent(cat.slug), { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not delete category.");
+      onCategoryDeleted(cat.slug); setSuccess(`Deleted "${cat.title}".`);
+      if (expandedSlug === cat.slug) setExpandedSlug(null);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not delete category."); }
+  };
 
   const handleTitleChange = (val: string) => {
     setTitle(val);
