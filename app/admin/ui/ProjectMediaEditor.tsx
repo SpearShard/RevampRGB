@@ -430,7 +430,7 @@ export default function ProjectMediaEditor({
       <ConfirmModal
         open={pendingRemoveIndex !== null}
         title="Remove image?"
-        description="Remove this image from the gallery and permanently delete its Cloudinary asset? This cannot be undone."
+        description="Remove this image from the project gallery? The change will take effect when you save the project."
         confirmLabel="Remove image"
         cancelLabel="Keep image"
         destructive
